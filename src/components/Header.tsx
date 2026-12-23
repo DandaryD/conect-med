@@ -12,15 +12,15 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/85 backdrop-blur border-b border-violet-100">
-      <div className="mx-auto max-w-6xl px-4 h-16 flex items-center gap-4">
+      <div className="mx-auto max-w-7xl px-5 md:px-10 h-[4.5rem] flex items-center gap-4">
         <Link href="/" className="flex items-center gap-2 font-display font-extrabold text-xl tracking-tight">
           <span className="grid place-items-center size-9 rounded-2xl bg-brand text-white text-lg">✚</span>
           conect<span className="text-brand">.MED</span>
         </Link>
         <nav className="hidden md:flex items-center gap-5 text-sm font-medium ml-4">
-          <Link href="/especialidades" className="hover:text-brand">Especialidades</Link>
-          <Link href="/agendar" className="hover:text-brand">Agendar consulta</Link>
-          <Link href="/pronto-atendimento" className="hover:text-brand">Pronto atendimento</Link>
+          <Link href="/cadastrar" className="hover:text-brand">Para Empresas</Link>
+          <Link href="/cadastrar" className="hover:text-brand">Profissionais</Link>
+          <Link href="/agendar" className="hover:text-brand">Pacientes</Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           {/* Sino de notificações */}
@@ -59,7 +59,7 @@ export default function Header() {
           ) : (
             <>
               <Link href="/entrar" className="text-sm font-semibold hover:text-brand px-2">Entrar</Link>
-              <Link href="/cadastrar" className="btn !px-5 !py-2.5 text-sm">Criar conta</Link>
+              <Link href="/cadastrar" className="btn !px-5 !py-2.5 text-sm">Baixe o app</Link>
             </>
           )}
         </div>

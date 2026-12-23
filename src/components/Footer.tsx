@@ -1,26 +1,45 @@
 import Link from "next/link";
-// Rodapé institucional. Em emergência, o caminho é o 192 (SAMU) — aviso obrigatório em telemedicina.
+// Rodapé institucional amplo, no mesmo desenho da referência: ajuda,
+// colunas de conteúdo/institucional, app e aviso de emergência.
+const COLS: [string, [string, string][]][] = [
+  ["Conteúdo", [["conect.MED News", "/"], ["Hub de conteúdo", "/especialidades"], ["Blog de saúde", "/especialidades"]]],
+  ["Oferta para empresas", [["Para empregadores", "/cadastrar"], ["Para operadoras de saúde", "/cadastrar"], ["Para parceiros de saúde", "/cadastrar"]]],
+  ["Profissionais de saúde", [["Login", "/entrar"], ["Venha fazer parte", "/cadastrar"], ["Suporte para profissionais", "/entrar"]]],
+  ["Institucional", [["Trabalhe conosco", "/cadastrar"], ["Ouvidoria", "/entrar"], ["Políticas e termos", "/entrar"]]],
+];
 export default function Footer() {
   return (
-    <footer className="border-t border-violet-100 bg-white mt-16">
-      <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 md:grid-cols-3 text-sm">
+    <footer className="bg-[#041526] text-white mt-0">
+      <div className="mx-auto max-w-7xl px-5 md:px-10 py-16 grid gap-12 lg:grid-cols-[1.2fr_2fr]">
         <div>
-          <p className="font-display font-extrabold text-lg">conect<span className="text-brand">.MED</span></p>
-          <p className="text-slate-600 mt-2">Teleconsulta com profissionais verificados, sem sair de casa. Receita digital e prontuário no seu painel.</p>
+          <p className="font-display font-extrabold text-3xl">conect<span className="text-[#a98afb]">.MED</span></p>
+          <p className="text-white/65 mt-4 max-w-sm leading-relaxed">Precisa de ajuda? Suporte 24h por dia, 7 dias por semana, no app ou com o nosso time.</p>
+          <div className="flex flex-wrap gap-3 mt-7">
+            <span className="rounded-2xl bg-white text-[#041526] font-bold px-5 py-3"> App Store <span className="text-amber-500">★ 4,8</span></span>
+            <span className="rounded-2xl bg-white text-[#041526] font-bold px-5 py-3">▶ Google Play</span>
+          </div>
+          <div className="rounded-3xl bg-red-500/10 border border-red-400/30 p-5 mt-8 max-w-sm">
+            <strong className="text-red-300">🚨 Emergência?</strong>
+            <p className="text-white/75 text-sm mt-1.5 leading-relaxed">Dor no peito, falta de ar intensa ou risco de vida: ligue <strong>192 (SAMU)</strong>. Teleconsulta não substitui atendimento de emergência.</p>
+          </div>
         </div>
-        <nav className="grid gap-2 content-start">
-          <strong>Atendimento</strong>
-          <Link href="/especialidades" className="text-slate-600 hover:text-brand">Especialidades</Link>
-          <Link href="/agendar" className="text-slate-600 hover:text-brand">Agendar consulta</Link>
-          <Link href="/pronto-atendimento" className="text-slate-600 hover:text-brand">Pronto atendimento</Link>
-          <Link href="/cadastrar" className="text-slate-600 hover:text-brand">Trabalhe conosco</Link>
-        </nav>
-        <div className="rounded-3xl bg-red-50 border border-red-100 p-4">
-          <strong className="text-red-700">🚨 Emergência?</strong>
-          <p className="text-slate-700 mt-1">Dor no peito, falta de ar intensa ou risco de vida: ligue <strong>192 (SAMU)</strong> ou procure o pronto-socorro mais próximo. Teleconsulta não substitui atendimento de emergência.</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-10">
+          {COLS.map(([title, links]) => (
+            <nav key={title} className="grid gap-3.5 content-start text-sm">
+              <strong className="text-base">{title}</strong>
+              {links.map(([label, href]) => (
+                <Link key={label} href={href} className="text-white/60 hover:text-white transition">{label}</Link>
+              ))}
+            </nav>
+          ))}
         </div>
       </div>
-      <p className="text-center text-xs text-slate-400 pb-6">conect.MED — plataforma original de teleconsulta. Seus dados de saúde são protegidos (LGPD).</p>
+      <div className="border-t border-white/10">
+        <p className="mx-auto max-w-7xl px-5 md:px-10 py-6 text-xs text-white/45 flex flex-wrap gap-x-6 gap-y-2 justify-between">
+          <span>conect.MED — plataforma de teleconsulta. Seus dados de saúde são protegidos (LGPD).</span>
+          <span>Segurança certificada · Preferências de cookies</span>
+        </p>
+      </div>
     </footer>
   );
 }

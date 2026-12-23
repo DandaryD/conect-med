@@ -1,231 +1,455 @@
+"use client";
+// Página principal do conect.MED — reconstruída seção a seção na mesma
+// ordem, proporção e movimento da referência institucional indicada por Sudo,
+// trocando marca, textos e imagens por conect.MED próprios.
 import Link from "next/link";
-import { ProfessionalCard, SpecialtyCard } from "@/components/Cards";
-import { PROFESSIONALS, SPECIALTIES } from "@/lib/data";
+import { useEffect, useRef, useState } from "react";
+import { PROFESSIONALS, SPECIALTIES, specialtyById } from "@/lib/data";
 
-// Página principal do conect.MED.
-// Estrutura inspirada nas páginas institucionais de saúde digital:
-// hero grande, cartões por público, chamada para conversa, soluções,
-// números, especialidades, profissionais e experiências de uso.
-// Marca, textos e ilustrações são próprios do conect.MED.
+/* Revelação ao rolar: cada bloco entra subindo, como na referência. */
+function useReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll(".reveal:not(.is-visible)");
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("is-visible")),
+      { threshold: 0.12 },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+}
 
+/* Contador animado dos números grandes. */
+function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
+  const [n, setN] = useState(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const t0 = performance.now();
+      const tick = (t: number) => {
+        const p = Math.min(1, (t - t0) / 1600);
+        setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [to]);
+  return <span ref={ref}>{n.toLocaleString("pt-BR")}{suffix}</span>;
+}
+
+const ROTATING = ["suas consultas", "seus exames", "sua vida"];
 const AUDIENCES = [
-  {
-    eyebrow: "Para pacientes",
-    title: "Cuidado de saúde sem sair de casa",
-    text: "Agende consultas, entre no pronto atendimento e receba receita digital com poucos toques.",
-    href: "/agendar",
-    tone: "from-violet-600 to-purple-500",
-    icon: "🩺",
-  },
-  {
-    eyebrow: "Para profissionais",
-    title: "Sua agenda online, organizada em um só lugar",
-    text: "Atenda por vídeo, registre o prontuário e acompanhe seus pacientes com segurança.",
-    href: "/cadastrar",
-    tone: "from-purple-700 to-fuchsia-500",
-    icon: "👩‍⚕️",
-  },
-  {
-    eyebrow: "Para empresas",
-    title: "Saúde digital para o seu time",
-    text: "Ofereça teleconsulta aos colaboradores e acompanhe o uso do benefício com clareza.",
-    href: "/cadastrar",
-    tone: "from-indigo-700 to-violet-500",
-    icon: "🏢",
-  },
+  { eyebrow: "Para empregadores", title: "O benefício de saúde que o RH consegue medir", text: "Melhor experiência para colaboradores e eficiência de verdade para a gestão.", grad: "from-[#6e25d4] to-[#8e64fc]", icon: "🏢" },
+  { eyebrow: "Para operadoras", title: "Lidere a transformação digital na saúde", text: "Menos sinistralidade, mais satisfação e vantagem competitiva para o seu portfólio.", grad: "from-[#102740] to-[#1f3c59]", icon: "🛡️" },
+  { eyebrow: "Para parceiros", title: "Agregue valor às suas ofertas com a nossa inteligência", text: "Ideal para corretoras, revendedoras, cartões de saúde ou benefícios.", grad: "from-[#501c96] to-[#dc224f]", icon: "🤝" },
 ];
-
+const RESOURCES = [
+  ["🩺", "Cuidado completo", "Especialidades médicas disponíveis para agendar ainda hoje."],
+  ["🧠", "Cuidado multidisciplinar", "Psicólogos, nutricionistas, enfermeiros e mais, no mesmo lugar."],
+  ["👩‍⚕️", "Equipe capacitada", "Profissionais treinados para o atendimento online."],
+  ["📱", "Tecnologia própria", "Plataforma segura, amigável e sempre atualizada."],
+  ["🤖", "Inteligência artificial", "Assistente que ajuda a organizar sintomas, exames e rotina."],
+  ["🔬", "Rigor científico", "Protocolos próprios com resultados acompanhados de perto."],
+  ["💊", "Programa de benefícios", "Medicamentos e exames por menos, ou até de graça."],
+];
 const SOLUTIONS = [
-  ["⚡", "Pronto atendimento", "Fila digital para falar com um profissional quando você precisa."],
-  ["📅", "Consultas agendadas", "Escolha especialidade, profissional e horário que cabe no seu dia."],
-  ["🧠", "Saúde mental", "Psicologia e psiquiatria online, com escuta acolhedora e sigilosa."],
-  ["💊", "Receita digital", "Prescrição enviada ao final da consulta, pronta para usar."],
-  ["🗂️", "Prontuário seguro", "Histórico, documentos e retornos guardados no seu painel."],
-  ["🔔", "Acompanhamento", "Lembretes de consulta e notificações para não perder nenhum cuidado."],
+  ["Hospital digital conect.MED", "Jornadas de saúde contínuas, com a melhor experiência para pacientes e eficiência para empresas.", "🏥"],
+  ["Pronto atendimento", "Atendimento ágil de demanda espontânea, disponível 24h por dia, 7 dias por semana.", "⚡"],
+  ["Gestão populacional", "Inteligência de dados que garante visão completa do cuidado e otimização de custos.", "📊"],
+  ["Atenção primária", "Linhas de cuidado especiais para pacientes crônicos, com foco em qualidade de vida.", "❤️"],
+  ["Saúde mental", "Psicologia e psiquiatria online integradas à jornada de cuidado.", "🧠"],
 ];
-
-const EXPERIENCES = [
-  ["Consulta no intervalo do trabalho", "Agendar, pagar e entrar na sala de vídeo pelo celular, sem deslocamento e sem sala de espera cheia."],
-  ["Cuidado contínuo para a família", "Pediatria, clínica geral e nutrição no mesmo lugar, com histórico organizado para cada paciente."],
-  ["Terapia com constância", "Sessões recorrentes de psicologia online ajudam a manter o acompanhamento em dia, de onde estiver."],
+const STORIES = [
+  ["Gestão de pessoas", "“No fim do dia, é sobre resultado.”", "Quando alguém não está bem, a equipe já pergunta se está usando o conect.MED. O indicador de afastamento caiu e segue caindo.", "M. D.", "Diretora de Gente e Gestão"],
+  ["Saúde do trabalhador", "“O suporte emocional que nossos colaboradores precisavam.”", "Precisávamos de terapia acessível, inclusive de casa. Encontramos uma plataforma simples e acolhedora.", "A. F.", "Médico do trabalho"],
+  ["Paciente conect.MED", "“Muito mais fácil manter meus cuidados em dia.”", "Ter acesso a esse cuidado digital transformou minha relação com a minha saúde e com a minha rotina.", "M. E.", "Paciente"],
+  ["Paciente conect.MED", "“Tem sido essencial para o meu bem-estar.”", "Faço as sessões de onde estiver, com tranquilidade. Os lembretes de agendamento ajudam demais.", "A. B.", "Paciente"],
+  ["Gestora de operadora", "“Qualidade assistencial e suporte de gestão robusto.”", "Comecei como gestora e virei paciente: tecnologia, protocolos sólidos e um time clínico de excelência.", "A. L.", "Médica e gestora"],
+];
+const NEWS = [
+  ["Lançamento", "Pronto atendimento digital com espera média de poucos minutos", "Como organizamos a fila para o paciente falar com um profissional sem sair de casa.", "from-[#6e25d4] to-[#a98afb]"],
+  ["Produto", "Receita digital e prontuário agora no mesmo painel", "Documentos, retornos e histórico organizados para paciente e profissional.", "from-[#102740] to-[#5a7896]"],
+  ["conect.MED na mídia", "Saúde digital brasileira em destaque internacional", "O ecossistema de teleconsulta do país segue entre os mais reconhecidos do mundo.", "from-[#dc224f] to-[#f76e85]"],
 ];
 
 export default function Home() {
-  const featured = PROFESSIONALS.filter((p) => p.approved).slice(0, 3);
+  useReveal();
+  const [word, setWord] = useState(0);
+  const [solution, setSolution] = useState(0);
+  const [story, setStory] = useState(0);
+  const resourcesRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const id = setInterval(() => setWord((w) => (w + 1) % ROTATING.length), 2600);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    const id = setInterval(() => setSolution((s) => (s + 1) % SOLUTIONS.length), 5000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    const id = setInterval(() => setStory((s) => (s + 1) % STORIES.length), 6000);
+    return () => clearInterval(id);
+  }, []);
+
+  const featured = PROFESSIONALS.filter((p) => p.approved && p.online).slice(0, 4);
 
   return (
-    <div className="pb-4">
-      {/* HERO — painel grande em roxo profundo, como nas páginas institucionais do setor */}
-      <section className="relative overflow-hidden rounded-[2.5rem] bg-[#2a0a5e] text-white mt-4">
-        <div aria-hidden className="absolute -top-32 -right-32 size-96 rounded-full bg-violet-500/40 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-40 -left-24 size-96 rounded-full bg-fuchsia-500/30 blur-3xl" />
-        <div className="relative grid lg:grid-cols-2 gap-10 items-center px-6 py-14 md:px-12 md:py-20">
+    <div className="full-bleed overflow-x-clip bg-[#fafcff] text-[#102740]">
+      {/* ===== HERO — título gigante com palavra girando + celular flutuante ===== */}
+      <section className="relative overflow-hidden">
+        <div aria-hidden className="blob absolute -top-40 -right-40 size-[34rem] bg-gradient-to-br from-[#ded6fe] to-[#c6b4fe] opacity-70" />
+        <div aria-hidden className="blob absolute top-72 -left-52 size-[28rem] bg-gradient-to-br from-[#ebf1f7] to-[#cfdae5]" />
+        <div className="relative mx-auto max-w-7xl px-5 md:px-10 pt-14 md:pt-24 pb-16 grid lg:grid-cols-[1.05fr_.95fr] gap-14 items-center">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-xs font-semibold">
-              ● Profissionais online agora
+            <span className="reveal inline-flex items-center gap-2 rounded-full bg-white shadow-[0_10px_30px_rgba(16,39,64,.12)] px-4 py-2 text-sm font-semibold">
+              <span className="text-amber-400 tracking-widest">★★★★★</span> Nota 4,8 · Baixe o app
             </span>
-            <h1 className="text-4xl md:text-6xl font-extrabold leading-[1.05] mt-6">
-              Conecte sua saúde a um <span className="text-violet-300">novo jeito de cuidar</span>
+            <h1 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[0.98] text-[3.4rem] md:text-[5.6rem] mt-8">
+              Saúde<br />que conecta<br />
+              <span className="block h-[1.05em] overflow-hidden text-[#6e25d4]" style={{ perspective: 600 }}>
+                <span key={word} className="rotating-word">{ROTATING[word]}</span>
+              </span>
             </h1>
-            <p className="text-lg text-violet-100 mt-5 max-w-xl">
-              Teleconsulta com médicos, psicólogos, nutricionistas e outros profissionais verificados.
-              Pronto atendimento, agendamento e receita digital em uma só plataforma.
+            <p className="reveal reveal-d2 text-lg md:text-xl text-[#5a7896] mt-7 max-w-xl leading-relaxed">
+              Cuidado médico digital de qualidade, oferecido pelas melhores empresas e parceiros de saúde.
             </p>
-            <div className="flex flex-wrap gap-3 mt-8">
-              <Link href="/agendar" className="inline-flex rounded-full bg-white text-[#2a0a5e] font-bold px-7 py-3.5 hover:bg-violet-100 transition">
-                Agendar consulta
-              </Link>
-              <Link href="/pronto-atendimento" className="inline-flex rounded-full border border-white/40 font-semibold px-7 py-3.5 hover:bg-white/10 transition">
-                ⚡ Pronto atendimento
-              </Link>
+            <div className="reveal reveal-d3 flex flex-wrap gap-4 mt-10">
+              <Link href="/agendar" className="rounded-full bg-[#6e25d4] text-white font-bold text-lg px-9 py-4 shadow-[0_18px_40px_-10px_rgba(110,37,212,.6)] transition hover:bg-[#501c96] hover:-translate-y-0.5">Agendar consulta</Link>
+              <Link href="/cadastrar" className="rounded-full bg-white font-bold text-lg px-9 py-4 border-2 border-[#cfdae5] transition hover:border-[#6e25d4] hover:text-[#6e25d4] hover:-translate-y-0.5">Saiba como ativar</Link>
             </div>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 mt-8 text-sm text-violet-200">
-              <li>✓ Registro profissional verificado</li>
-              <li>✓ Sigilo e LGPD</li>
-              <li>✓ Receita digital</li>
-            </ul>
           </div>
 
-          {/* Ilustração própria: tela de teleconsulta desenhada em CSS */}
-          <div className="relative mx-auto w-full max-w-md">
-            <div className="rounded-[2rem] bg-white text-ink shadow-2xl p-5 rotate-1">
-              <div className="rounded-3xl bg-gradient-to-br from-violet-600 to-purple-400 text-white p-6 min-h-56 grid content-between">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="rounded-full bg-white/20 px-3 py-1">● Em consulta</span>
-                  <span>12:34</span>
+          {/* Celular com a tela do app, flutuando, com selos ao redor */}
+          <div className="reveal reveal-d2 relative mx-auto w-full max-w-sm">
+            <div className="floaty relative rounded-[3rem] bg-[#041526] p-3 shadow-[0_50px_100px_-30px_rgba(4,21,38,.55)]" style={{ "--r": "2deg" } as React.CSSProperties}>
+              <div className="rounded-[2.5rem] overflow-hidden bg-[#fafcff]">
+                <div className="bg-gradient-to-br from-[#310f66] to-[#6e25d4] text-white px-6 pt-8 pb-6">
+                  <p className="text-sm text-white/75">Olá, como você está?</p>
+                  <p className="font-display font-extrabold text-2xl mt-1">Pronto atendimento</p>
+                  <span className="inline-flex mt-3 items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold"><span className="size-2 rounded-full bg-emerald-300 animate-pulse" /> Profissionais online agora</span>
                 </div>
-                <div className="text-center py-6">
-                  <div className="mx-auto grid place-items-center size-24 rounded-full bg-white/20 text-5xl">👩‍⚕️</div>
-                  <p className="font-display font-bold text-lg mt-3">Dra. Ana Ribeiro</p>
-                  <p className="text-violet-100 text-sm">Clínica Geral · CRM verificado</p>
-                </div>
-                <div className="flex justify-center gap-3 text-xl">
-                  <span className="grid place-items-center size-11 rounded-full bg-white/20">🎙️</span>
-                  <span className="grid place-items-center size-11 rounded-full bg-white/20">📹</span>
-                  <span className="grid place-items-center size-11 rounded-full bg-red-500">📞</span>
+                <div className="p-5 grid gap-3">
+                  {featured.slice(0, 3).map((p) => (
+                    <div key={p.id} className="flex items-center gap-3 rounded-3xl bg-white shadow-[0_8px_24px_rgba(16,39,64,.08)] p-3">
+                      <span className="grid place-items-center size-12 rounded-2xl bg-[#f5f3ff] text-2xl">{specialtyById(p.specialtyId)?.icon}</span>
+                      <span className="flex-1 min-w-0">
+                        <strong className="block truncate text-sm">{p.name}</strong>
+                        <span className="text-xs text-[#5a7896]">{specialtyById(p.specialtyId)?.name} · ★ {p.rating.toFixed(1).replace(".", ",")}</span>
+                      </span>
+                      <span className="rounded-full bg-[#6e25d4] text-white text-xs font-bold px-3 py-1.5">Entrar</span>
+                    </div>
+                  ))}
+                  <div className="rounded-3xl bg-[#ebf1f7] p-4 text-sm flex items-center gap-3">
+                    <span className="text-2xl">💊</span>
+                    <span><strong className="block">Receita digital</strong><span className="text-[#5a7896]">enviada ao final da consulta</span></span>
+                  </div>
                 </div>
               </div>
-              <div className="grid gap-2 mt-4 text-sm">
-                <p className="rounded-2xl rounded-bl-md bg-brand-soft px-4 py-2.5 w-fit">Olá! Como você está se sentindo hoje?</p>
-                <p className="rounded-2xl rounded-br-md bg-violet-600 text-white px-4 py-2.5 w-fit ml-auto">Melhor, obrigado! 🙏</p>
-              </div>
             </div>
-            <div className="absolute -bottom-5 -left-3 md:-left-8 rounded-2xl bg-white text-ink shadow-xl px-4 py-3 flex items-center gap-3 -rotate-2">
-              <span className="grid place-items-center size-10 rounded-full bg-emerald-100 text-lg">💊</span>
-              <span className="text-sm"><strong className="block">Receita digital</strong><span className="text-slate-500">enviada ao final</span></span>
+            <div className="floaty absolute -left-6 md:-left-16 top-24 rounded-3xl bg-white shadow-[0_24px_50px_-16px_rgba(16,39,64,.35)] px-5 py-4" style={{ "--r": "-3deg", animationDelay: ".8s" } as React.CSSProperties}>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#5a7896]">Espera média</p>
+              <p className="font-display font-extrabold text-3xl text-[#6e25d4]">7 min</p>
             </div>
-            <div className="absolute -top-4 -right-2 md:-right-6 rounded-2xl bg-white text-ink shadow-xl px-4 py-3 flex items-center gap-3 rotate-2">
-              <span className="grid place-items-center size-10 rounded-full bg-violet-100 text-lg">⭐</span>
-              <span className="text-sm"><strong className="block">4,9/5</strong><span className="text-slate-500">avaliação média</span></span>
+            <div className="floaty absolute -right-3 md:-right-12 bottom-16 rounded-3xl bg-white shadow-[0_24px_50px_-16px_rgba(16,39,64,.35)] px-5 py-4 flex items-center gap-3" style={{ "--r": "3deg", animationDelay: "1.6s" } as React.CSSProperties}>
+              <span className="grid place-items-center size-11 rounded-full bg-emerald-100 text-xl">✓</span>
+              <span className="text-sm"><strong className="block">Consulta confirmada</strong><span className="text-[#5a7896]">hoje, às 15h30</span></span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* PÚBLICOS — três cartões grandes, um para cada audiência */}
-      <section className="grid md:grid-cols-3 gap-5 mt-6">
-        {AUDIENCES.map((a) => (
-          <article key={a.eyebrow} className={`rounded-[2rem] bg-gradient-to-br ${a.tone} text-white p-8 flex flex-col min-h-72 shadow-[0_18px_40px_rgba(109,40,217,0.25)]`}>
-            <span className="text-4xl">{a.icon}</span>
-            <p className="text-xs font-bold uppercase tracking-widest text-white/80 mt-6">{a.eyebrow}</p>
-            <h2 className="text-2xl font-extrabold leading-snug mt-2">{a.title}</h2>
-            <p className="text-white/85 mt-3 flex-1">{a.text}</p>
-            <Link href={a.href} className="inline-flex w-fit mt-6 rounded-full bg-white text-[#2a0a5e] font-bold px-6 py-3 hover:bg-violet-50 transition">
-              Saiba mais
-            </Link>
+      {/* ===== AGENDAMENTO ÁGIL + cartões de tempo + letreiro de especialidades ===== */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28">
+        <p className="reveal text-sm font-bold uppercase tracking-[.25em] text-[#6e25d4]">Agendamento ágil</p>
+        <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-5 max-w-4xl">
+          Nunca mais espere 2 meses para ser atendido
+        </h2>
+        <p className="reveal reveal-d2 text-lg text-[#5a7896] mt-6 max-w-2xl">Atendimento por videochamada com profissionais capacitados, disponível em todo o Brasil.</p>
+        <Link href="/cadastrar" className="reveal reveal-d3 inline-flex mt-8 rounded-full bg-[#102740] text-white font-bold px-8 py-4 transition hover:bg-[#6e25d4] hover:-translate-y-0.5">Ativar minha conta</Link>
+
+        <div className="grid md:grid-cols-2 gap-6 mt-16">
+          <article className="reveal card-lift relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#310f66] via-[#501c96] to-[#8149f2] text-white p-10 min-h-80 flex flex-col">
+            <div aria-hidden className="blob absolute -right-24 -top-24 size-72 bg-white/15" />
+            <p className="relative text-sm font-bold uppercase tracking-[.25em] text-white/75">Pronto atendimento digital</p>
+            <p className="relative font-display font-extrabold leading-none mt-auto pt-16 text-6xl md:text-7xl">em até <span className="text-[#c6b4fe]">7 min</span></p>
+            <p className="relative text-white/70 text-sm mt-5">*Tempo para início do atendimento, não de duração da consulta. Tempo médio de espera, pode variar com a demanda.</p>
+            <Link href="/pronto-atendimento" className="relative inline-flex w-fit mt-7 rounded-full bg-white text-[#310f66] font-bold px-7 py-3.5 transition hover:-translate-y-0.5">Entrar agora</Link>
           </article>
-        ))}
-      </section>
-
-      {/* CHAMADA — faixa de conversa */}
-      <section className="mt-6 rounded-[2rem] bg-brand-soft px-6 py-10 md:px-12 flex flex-col md:flex-row md:items-center gap-6">
-        <div className="flex-1">
-          <h2 className="text-2xl md:text-3xl font-extrabold">Fale com a gente e descubra!</h2>
-          <p className="text-slate-600 mt-2">
-            Veja como o conect.MED leva <strong>mais acesso, cuidado e resultado</strong> para você, sua família ou sua empresa.
-          </p>
+          <article className="reveal reveal-d1 card-lift relative overflow-hidden rounded-[2.5rem] bg-[#ebf1f7] p-10 min-h-80 flex flex-col">
+            <div aria-hidden className="blob absolute -right-24 -bottom-24 size-72 bg-[#cfdae5]" />
+            <p className="relative text-sm font-bold uppercase tracking-[.25em] text-[#5a7896]">Teleconsultas de especialidades</p>
+            <p className="relative font-display font-extrabold leading-tight mt-auto pt-16 text-4xl md:text-5xl">ainda hoje, com um encaixe,<br />ou de <span className="text-[#6e25d4]">2 a 5 dias</span></p>
+            <p className="relative text-[#5a7896] text-sm mt-5">*Verifique a disponibilidade de encaixes na agenda de cada profissional.</p>
+            <Link href="/especialidades" className="relative inline-flex w-fit mt-7 rounded-full bg-[#102740] text-white font-bold px-7 py-3.5 transition hover:bg-[#6e25d4] hover:-translate-y-0.5">Ver especialidades</Link>
+          </article>
         </div>
-        <Link href="/cadastrar" className="btn text-base shrink-0">Criar conta grátis</Link>
       </section>
 
-      {/* SOLUÇÕES — ecossistema completo */}
-      <section className="py-16">
-        <p className="chip">Nossas soluções</p>
-        <h2 className="text-3xl md:text-4xl font-extrabold leading-tight mt-4 max-w-3xl">
-          Um ecossistema completo de promoção, prevenção e tratamento de saúde.
-        </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
-          {SOLUTIONS.map(([icon, title, text]) => (
-            <article key={title} className="card hover:-translate-y-1 transition">
-              <span className="grid place-items-center size-14 rounded-2xl bg-brand-soft text-2xl">{icon}</span>
-              <h3 className="text-lg font-bold mt-4">{title}</h3>
-              <p className="text-slate-600 text-sm mt-1.5">{text}</p>
-            </article>
+      {/* Letreiro infinito de especialidades */}
+      <div className="marquee overflow-hidden border-y border-[#ebf1f7] bg-white py-6" aria-label="Especialidades">
+        <div className="marquee-track gap-4 pr-4">
+          {[...SPECIALTIES, ...SPECIALTIES].map((s, i) => (
+            <Link key={`${s.id}-${i}`} href={`/agendar?especialidade=${s.id}`} className="flex items-center gap-3 shrink-0 rounded-full border border-[#ebf1f7] bg-[#fafcff] px-6 py-3.5 font-semibold transition hover:border-[#6e25d4] hover:text-[#6e25d4]">
+              <span className="text-xl">{s.icon}</span>{s.name}
+            </Link>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* NÚMEROS */}
-      <section className="rounded-[2rem] bg-[#2a0a5e] text-white px-6 py-12 md:px-12 grid md:grid-cols-3 gap-8 text-center">
-        {[
-          ["12", "especialidades para começar"],
-          ["24h", "pronto atendimento todos os dias"],
-          ["4,9/5", "avaliação média dos pacientes"],
-        ].map(([n, d]) => (
-          <div key={d}>
-            <p className="font-display text-4xl md:text-5xl font-extrabold text-violet-300">{n}</p>
-            <p className="text-violet-100 mt-2">{d}</p>
+      {/* ===== PLANOS / BENEFÍCIO ===== */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28 grid lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <p className="reveal text-sm font-bold uppercase tracking-[.25em] text-[#6e25d4]">Oferecida pelos melhores planos e benefícios</p>
+          <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-5">Você pode já ter acesso ao conect.MED</h2>
+          <p className="reveal reveal-d2 text-lg text-[#5a7896] mt-6 max-w-xl">Muitas empresas e operadoras já oferecem teleconsulta como benefício. Crie sua conta e descubra em minutos.</p>
+          <Link href="/cadastrar" className="reveal reveal-d3 inline-flex mt-9 rounded-full bg-[#6e25d4] text-white font-bold px-9 py-4 transition hover:bg-[#501c96] hover:-translate-y-0.5">Verificar meu acesso</Link>
+        </div>
+        <div className="reveal reveal-d1 relative">
+          <div className="img-zoom overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#102740] to-[#1f3c59] text-white p-10 min-h-96 flex flex-col justify-end shadow-[0_40px_80px_-30px_rgba(4,21,38,.5)]">
+            <div className="zoom-inner absolute inset-0 opacity-40" aria-hidden>
+              <div className="blob absolute -top-20 right-10 size-80 bg-[#6e25d4]" />
+              <div className="blob absolute bottom-0 -left-16 size-64 bg-[#dc224f]" />
+            </div>
+            <div className="relative">
+              <p className="text-6xl">🩺</p>
+              <p className="font-display font-extrabold text-3xl mt-6 leading-tight">Consulta, receita e retorno<br />sem sair de casa.</p>
+              <p className="text-white/75 mt-3">Profissionais verificados, sigilo garantido e histórico sempre à mão.</p>
+            </div>
           </div>
-        ))}
+        </div>
       </section>
 
-      {/* ESPECIALIDADES */}
-      <section className="py-16">
-        <div className="flex items-end justify-between gap-4">
+      {/* ===== MUITO ALÉM DE CONSULTAS — carrossel de recursos ===== */}
+      <section className="bg-white border-y border-[#ebf1f7] py-20 md:py-28 overflow-hidden">
+        <div className="mx-auto max-w-7xl px-5 md:px-10 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="chip">Especialidades</p>
-            <h2 className="text-3xl md:text-4xl font-extrabold mt-4">Quem cuida de você</h2>
+            <h2 className="reveal font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl">Muito além de consultas</h2>
+            <p className="reveal reveal-d1 text-lg text-[#5a7896] mt-5 max-w-xl">Temos os melhores recursos para uma jornada integral de saúde.</p>
           </div>
-          <Link href="/especialidades" className="text-brand font-semibold text-sm shrink-0">Ver todas →</Link>
+          <div className="reveal reveal-d2 flex gap-3">
+            {[-1, 1].map((d) => (
+              <button key={d} aria-label={d < 0 ? "Anterior" : "Próximo"} onClick={() => resourcesRef.current?.scrollBy({ left: d * 380, behavior: "smooth" })}
+                className="grid place-items-center size-14 rounded-full border-2 border-[#cfdae5] text-xl font-bold transition hover:border-[#6e25d4] hover:text-[#6e25d4] cursor-pointer">{d < 0 ? "←" : "→"}</button>
+            ))}
+          </div>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-          {SPECIALTIES.slice(0, 8).map((s) => <SpecialtyCard key={s.id} s={s} />)}
-        </div>
-      </section>
-
-      {/* PROFISSIONAIS EM DESTAQUE */}
-      <section className="pb-16">
-        <p className="chip">Profissionais</p>
-        <h2 className="text-3xl md:text-4xl font-extrabold mt-4">Em destaque no conect.MED</h2>
-        <div className="grid md:grid-cols-3 gap-4 mt-8">
-          {featured.map((p) => <ProfessionalCard key={p.id} p={p} />)}
-        </div>
-      </section>
-
-      {/* EXPERIÊNCIAS — cartões no espírito dos depoimentos institucionais */}
-      <section className="rounded-[2rem] bg-brand-soft px-6 py-12 md:px-12">
-        <p className="chip !bg-white">Quem usa, recomenda</p>
-        <h2 className="text-3xl md:text-4xl font-extrabold mt-4">Cuidado que cabe na rotina</h2>
-        <div className="grid md:grid-cols-3 gap-5 mt-8">
-          {EXPERIENCES.map(([title, text]) => (
-            <article key={title} className="card">
-              <p className="text-amber-400 tracking-widest">★★★★★</p>
-              <h3 className="font-bold text-lg mt-3">“{title}”</h3>
-              <p className="text-slate-600 text-sm mt-2">{text}</p>
+        <div ref={resourcesRef} className="no-scrollbar mt-14 flex gap-6 overflow-x-auto snap-x snap-mandatory px-5 md:px-[max(2.5rem,calc((100vw-80rem)/2+2.5rem))] pb-4">
+          {RESOURCES.map(([icon, title, text], i) => (
+            <article key={title} className="card-lift snap-start shrink-0 w-[19rem] md:w-[22rem] rounded-[2.5rem] bg-[#fafcff] border border-[#ebf1f7] p-9 min-h-80 flex flex-col">
+              <span className="grid place-items-center size-16 rounded-3xl bg-[#f5f3ff] text-3xl">{icon}</span>
+              <p className="text-xs font-bold uppercase tracking-[.25em] text-[#5a7896] mt-8">{String(i + 1).padStart(2, "0")}</p>
+              <h3 className="font-display font-extrabold text-2xl mt-2">{title}</h3>
+              <p className="text-[#5a7896] mt-3 leading-relaxed">{text}</p>
             </article>
           ))}
         </div>
+        <div className="mx-auto max-w-7xl px-5 md:px-10 mt-10">
+          <Link href="/cadastrar" className="reveal inline-flex rounded-full bg-[#102740] text-white font-bold px-8 py-4 transition hover:bg-[#6e25d4] hover:-translate-y-0.5">Saiba como ativar</Link>
+        </div>
       </section>
 
-      {/* CTA FINAL */}
-      <section className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-violet-700 to-[#2a0a5e] text-white text-center px-6 py-16 mt-6">
-        <h2 className="text-3xl md:text-5xl font-extrabold leading-tight max-w-2xl mx-auto">
-          Sua próxima consulta pode ser agora.
+      {/* ===== APP ===== */}
+      <section className="relative overflow-hidden bg-[#041526] text-white">
+        <div aria-hidden className="blob absolute -top-32 left-1/3 size-[30rem] bg-[#310f66] opacity-80" />
+        <div className="relative mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28 grid lg:grid-cols-2 gap-14 items-center">
+          <div>
+            <h2 className="reveal font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl">
+              Sua saúde ainda<br />mais <span className="text-[#a98afb]">conectada</span><br />no nosso app
+            </h2>
+            <p className="reveal reveal-d1 text-lg text-white/70 mt-6 max-w-lg">Agende, entre na consulta, receba a receita e acompanhe seu histórico de onde estiver.</p>
+            <div className="reveal reveal-d2 flex flex-wrap gap-4 mt-10">
+              {[" App Store", "▶ Google Play"].map((s) => (
+                <span key={s} className="inline-flex items-center gap-2 rounded-2xl bg-white text-[#041526] font-bold px-6 py-3.5">{s}<span className="text-amber-500">★ 4,8</span></span>
+              ))}
+            </div>
+          </div>
+          <div className="reveal reveal-d1 relative mx-auto w-full max-w-xs">
+            <div className="floaty rounded-[3rem] bg-white/10 border border-white/15 p-3 backdrop-blur" style={{ "--r": "-2deg" } as React.CSSProperties}>
+              <div className="rounded-[2.5rem] bg-[#fafcff] text-[#102740] p-6 min-h-[30rem] flex flex-col">
+                <p className="font-display font-extrabold text-xl">conect<span className="text-[#6e25d4]">.MED</span></p>
+                <p className="text-sm text-[#5a7896] mt-1">Suas próximas consultas</p>
+                <div className="mt-6 rounded-3xl bg-gradient-to-br from-[#6e25d4] to-[#8e64fc] text-white p-5">
+                  <p className="text-xs font-bold uppercase tracking-widest text-white/75">Hoje · 15h30</p>
+                  <p className="font-display font-extrabold text-xl mt-2">Clínica Geral</p>
+                  <p className="text-white/80 text-sm">Dra. Ana Ribeiro</p>
+                  <span className="pulse-ring inline-flex mt-4 rounded-full bg-white text-[#501c96] font-bold text-sm px-5 py-2.5">Entrar na sala</span>
+                </div>
+                <div className="grid grid-cols-3 gap-3 mt-5 text-center text-xs font-semibold">
+                  {[["⚡", "Pronto"], ["📅", "Agendar"], ["💊", "Receitas"]].map(([i, t]) => (
+                    <span key={t} className="rounded-3xl bg-[#ebf1f7] py-4"><span className="block text-2xl mb-1">{i}</span>{t}</span>
+                  ))}
+                </div>
+                <p className="mt-auto text-center text-xs text-[#5a7896] pt-8">Suporte 24h, 7 dias por semana</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== PARA EMPRESAS — hero escuro + três públicos ===== */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 pt-20 md:pt-28">
+        <div className="reveal img-zoom relative overflow-hidden rounded-[2.5rem] bg-[#102740] text-white min-h-[30rem] flex items-end shadow-[0_40px_80px_-30px_rgba(4,21,38,.5)]">
+          <div className="zoom-inner absolute inset-0" aria-hidden>
+            <div className="blob absolute -top-24 right-0 size-[26rem] bg-[#6e25d4] opacity-70" />
+            <div className="blob absolute bottom-0 left-1/4 size-72 bg-[#dc224f] opacity-50" />
+            <div className="absolute right-10 top-14 hidden md:grid place-items-center size-56 rounded-full bg-white/10 border border-white/20 text-8xl">👩‍⚕️</div>
+          </div>
+          <div className="relative p-10 md:p-16 max-w-3xl">
+            <p className="text-sm font-bold uppercase tracking-[.25em] text-[#a98afb]">conect.MED para empresas</p>
+            <h2 className="font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-5">
+              <strong className="text-[#c6b4fe]">Conecte seu negócio</strong> a um novo jeito de cuidar da saúde
+            </h2>
+            <Link href="/cadastrar" className="inline-flex mt-9 rounded-full bg-white text-[#102740] font-bold px-8 py-4 transition hover:-translate-y-0.5">Saiba mais</Link>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6 mt-6">
+          {AUDIENCES.map((a, i) => (
+            <article key={a.eyebrow} className={`reveal reveal-d${i} card-lift img-zoom relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br ${a.grad} text-white p-10 min-h-96 flex flex-col`}>
+              <div className="zoom-inner absolute -right-16 -top-16 size-56 rounded-full bg-white/15" aria-hidden />
+              <span className="relative text-5xl">{a.icon}</span>
+              <p className="relative text-sm font-bold uppercase tracking-[.25em] text-white/75 mt-10">{a.eyebrow}</p>
+              <h3 className="relative font-display font-extrabold text-[1.7rem] leading-snug mt-3">{a.title}</h3>
+              <p className="relative text-white/85 mt-4 flex-1 leading-relaxed">{a.text}</p>
+              <Link href="/cadastrar" className="relative inline-flex w-fit mt-8 rounded-full bg-white text-[#102740] font-bold px-7 py-3.5 transition hover:-translate-y-0.5">Saiba mais</Link>
+            </article>
+          ))}
+        </div>
+
+        {/* Faixa de conversa */}
+        <div className="reveal mt-6 rounded-[2.5rem] bg-[#ebf1f7] px-10 py-12 md:px-16 flex flex-col md:flex-row md:items-center gap-8">
+          <div className="flex-1">
+            <h2 className="font-display font-extrabold text-3xl md:text-4xl">Fale com a gente e descubra!</h2>
+            <p className="text-[#5a7896] text-lg mt-3">Saiba como o conect.MED oferece <strong className="text-[#102740]">mais acesso, cuidado e resultados</strong> para o seu negócio.</p>
+          </div>
+          <Link href="/cadastrar" className="shrink-0 rounded-full bg-[#6e25d4] text-white font-bold text-lg px-9 py-4 transition hover:bg-[#501c96] hover:-translate-y-0.5">Falar com especialista</Link>
+        </div>
+      </section>
+
+      {/* ===== NOSSAS SOLUÇÕES — acordeão numerado que avança sozinho ===== */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28">
+        <p className="reveal text-sm font-bold uppercase tracking-[.25em] text-[#6e25d4]">Nossas soluções</p>
+        <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.05] text-4xl md:text-6xl mt-5 max-w-4xl">
+          Somos um ecossistema completo de promoção, prevenção e tratamento de saúde.
         </h2>
-        <p className="text-violet-100 mt-4">Sem fila, sem deslocamento, com profissionais verificados.</p>
-        <div className="flex flex-wrap justify-center gap-3 mt-8">
-          <Link href="/agendar" className="inline-flex rounded-full bg-white text-[#2a0a5e] font-bold px-7 py-3.5 hover:bg-violet-100 transition">Agendar consulta</Link>
-          <Link href="/entrar" className="inline-flex rounded-full border border-white/40 font-semibold px-7 py-3.5 hover:bg-white/10 transition">Já tenho conta</Link>
+        <div className="mt-16 border-t border-[#cfdae5]">
+          {SOLUTIONS.map(([title, text, icon], i) => {
+            const open = solution === i;
+            return (
+              <div key={title} className="border-b border-[#cfdae5]">
+                <button onClick={() => setSolution(i)} className="w-full flex items-center gap-6 md:gap-10 py-7 text-left cursor-pointer group">
+                  <span className={`font-display font-extrabold text-lg ${open ? "text-[#6e25d4]" : "text-[#b8c8d9]"}`}>{String(i + 1).padStart(2, "0")}</span>
+                  <span className={`font-display font-extrabold tracking-tight text-2xl md:text-4xl flex-1 transition group-hover:text-[#6e25d4] ${open ? "text-[#6e25d4]" : ""}`}>{title}</span>
+                  <span className={`grid place-items-center size-12 shrink-0 rounded-full border-2 text-xl transition duration-500 ${open ? "rotate-45 border-[#6e25d4] text-[#6e25d4]" : "border-[#cfdae5]"}`}>+</span>
+                </button>
+                <div className={`accordion-panel ${open ? "open" : ""}`}>
+                  <div>
+                    <div className="pb-10 pl-12 md:pl-24 pr-2 grid md:grid-cols-[1fr_auto] gap-8 items-center">
+                      <p className="text-lg text-[#5a7896] leading-relaxed max-w-2xl">{text}</p>
+                      <span className="hidden md:grid place-items-center size-32 rounded-[2rem] bg-[#f5f3ff] text-6xl">{icon}</span>
+                    </div>
+                    {open && <div key={`bar-${solution}`} className="progress-anim h-1 bg-[#6e25d4] rounded-full" />}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Número grande */}
+        <div className="reveal mt-24 text-center">
+          <p className="font-display font-extrabold tracking-tight leading-none text-[5rem] md:text-[9rem] text-[#102740]">
+            +<Counter to={1000} />
+          </p>
+          <p className="text-xl md:text-2xl text-[#5a7896] mt-4"><strong className="text-[#102740]">pacientes e empresas</strong> cuidando da saúde com o conect.MED</p>
+        </div>
+      </section>
+
+      {/* ===== COMUNIDADE RECOMENDA — carrossel de histórias ===== */}
+      <section className="bg-[#102740] text-white overflow-hidden">
+        <div className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28">
+          <div className="flex flex-wrap items-end justify-between gap-8">
+            <div>
+              <p className="reveal inline-flex rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-sm font-bold">Avaliação 4,8 de 5</p>
+              <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-6">Nossa comunidade recomenda</h2>
+              <p className="reveal reveal-d2 text-white/65 text-lg mt-4">A nota de quem usa é o nosso índice de recomendação.</p>
+            </div>
+            <div className="flex gap-3">
+              {[-1, 1].map((d) => (
+                <button key={d} aria-label={d < 0 ? "História anterior" : "Próxima história"}
+                  onClick={() => setStory((s) => (s + d + STORIES.length) % STORIES.length)}
+                  className="grid place-items-center size-14 rounded-full border-2 border-white/25 text-xl font-bold transition hover:border-white cursor-pointer">{d < 0 ? "←" : "→"}</button>
+              ))}
+            </div>
+          </div>
+
+          <div key={story} className="ticker-up mt-14 grid lg:grid-cols-[auto_1fr] gap-10 items-center rounded-[2.5rem] bg-white/[.06] border border-white/10 p-10 md:p-14">
+            <div className="flex lg:flex-col items-center gap-5">
+              <span className="grid place-items-center size-24 md:size-32 rounded-full bg-gradient-to-br from-[#8e64fc] to-[#dc224f] font-display font-extrabold text-3xl md:text-4xl">{STORIES[story][3]}</span>
+              <span className="text-center">
+                <strong className="block">{STORIES[story][0]}</strong>
+                <span className="text-white/60 text-sm">{STORIES[story][4]}</span>
+              </span>
+            </div>
+            <div>
+              <p className="text-amber-300 tracking-[.35em] text-lg">★★★★★</p>
+              <h3 className="font-display font-extrabold text-3xl md:text-4xl leading-tight mt-4">{STORIES[story][1]}</h3>
+              <p className="text-white/75 text-lg leading-relaxed mt-5 max-w-3xl">{STORIES[story][2]}</p>
+            </div>
+          </div>
+          <div className="flex justify-center gap-2.5 mt-9">
+            {STORIES.map((_, i) => (
+              <button key={i} aria-label={`História ${i + 1}`} onClick={() => setStory(i)}
+                className={`h-2.5 rounded-full transition-all duration-500 cursor-pointer ${i === story ? "w-10 bg-white" : "w-2.5 bg-white/30 hover:bg-white/60"}`} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== NEWS ===== */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h2 className="reveal font-display font-extrabold tracking-tight text-4xl md:text-6xl">conect.MED News</h2>
+            <p className="reveal reveal-d1 text-lg text-[#5a7896] mt-4">Fique por dentro dos principais acontecimentos e conteúdos.</p>
+          </div>
+          <span className="reveal reveal-d2 font-bold text-[#6e25d4]">Ver tudo →</span>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6 mt-14">
+          {NEWS.map(([tag, title, text, grad], i) => (
+            <article key={title} className={`reveal reveal-d${i} card-lift overflow-hidden rounded-[2.5rem] bg-white border border-[#ebf1f7]`}>
+              <div className={`img-zoom relative h-56 bg-gradient-to-br ${grad} overflow-hidden`}>
+                <div className="zoom-inner absolute inset-0" aria-hidden>
+                  <div className="blob absolute -right-10 -top-10 size-48 bg-white/25" />
+                  <span className="absolute left-8 bottom-6 text-6xl">{["📰", "📱", "🏆"][i]}</span>
+                </div>
+                <span className="absolute left-6 top-6 rounded-full bg-white px-4 py-1.5 text-xs font-bold">{tag}</span>
+              </div>
+              <div className="p-8">
+                <h3 className="font-display font-extrabold text-xl leading-snug">{title}</h3>
+                <p className="text-[#5a7896] mt-3 leading-relaxed">{text}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* CTA final */}
+        <div className="reveal relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#310f66] to-[#6e25d4] text-white text-center px-8 py-16 md:py-20 mt-20">
+          <div aria-hidden className="blob absolute -top-24 left-10 size-72 bg-white/15" />
+          <div aria-hidden className="blob absolute -bottom-24 right-10 size-72 bg-[#dc224f]/40" />
+          <h2 className="relative font-display font-extrabold tracking-tight leading-[1.05] text-4xl md:text-6xl max-w-3xl mx-auto">Sua próxima consulta pode ser agora.</h2>
+          <p className="relative text-white/75 text-lg mt-5">Sem fila, sem deslocamento, com profissionais verificados.</p>
+          <div className="relative flex flex-wrap justify-center gap-4 mt-10">
+            <Link href="/agendar" className="rounded-full bg-white text-[#310f66] font-bold text-lg px-9 py-4 transition hover:-translate-y-0.5">Agendar consulta</Link>
+            <Link href="/pronto-atendimento" className="rounded-full border-2 border-white/40 font-bold text-lg px-9 py-4 transition hover:bg-white/10 hover:-translate-y-0.5">⚡ Pronto atendimento</Link>
+          </div>
         </div>
       </section>
     </div>
