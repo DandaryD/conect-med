@@ -1,0 +1,21 @@
+# Changelog — conect.MED
+
+## 1.0.0 — 2026-12-23
+
+Primeira versão completa, construída do zero (identidade original roxa `#6d28d9`).
+
+- **Páginas:** landing, entrar, cadastrar (paciente/profissional), especialidades
+  com busca, agendar em 4 passos, pronto atendimento com fila, sala de espera com
+  teste de câmera/microfone, consulta por vídeo com chat, painéis de paciente,
+  profissional (agenda, prontuário, receita imprimível/PDF) e admin (aprovação de
+  profissionais, consultas, financeiro com taxa de 10%).
+- **Notificações:** sino no cabeçalho com contador de não lidas.
+- **API routes** no próprio Next: health, specialties, professionals, appointments,
+  notifications, auth/demo, payments/checkout, admin/overview.
+- **Modo demo** sem variáveis: estado em `localStorage`, checkout Pix/cartão
+  aprovado na hora sem cobrança, vídeo com câmera local (fallback visual).
+- **Produção preparada por variáveis:** Supabase (`supabase/schema.sql` com 10
+  tabelas + RLS + seed), vídeo LiveKit ou Daily, pagamento Mercado Pago
+  (preferência Pix/cartão criada no servidor). `.env.example` sem segredos.
+- **Qualidade:** código comentado em português, testes vitest das regras puras e
+  do catálogo, build de produção verde.

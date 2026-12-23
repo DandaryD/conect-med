@@ -1,0 +1,71 @@
+"use client";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { specialtyById } from "@/lib/data";
+import { updateState, useDemoState } from "@/lib/store";
+import { formatDateBR } from "@/lib/utils";
+
+// Sala de espera: testa câmera/microfone e aguarda o profissional chamar.
+function SalaInner() {
+  const id = useSearchParams().get("consulta") ?? "";
+  const state = useDemoState();
+  const apt = state.appointments.find((a) => a.id === id) ?? state.appointments[0];
+  const prof = state.professionals.find((p) => p.id === apt?.professionalId);
+  const [cam, setCam] = useState(false);
+  const [mic, setMic] = useState(true);
+  const [seconds, setSeconds] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => { clearInterval(t); streamRef.current?.getTracks().forEach((tr) => tr.stop()); };
+  }, []);
+
+  async function toggleCam() {
+    if (cam) {
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null; setCam(false); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: mic });
+      streamRef.current = stream;
+      if (videoRef.current) videoRef.current.srcObject = stream;
+      setCam(true);
+    } catch { setCam(false); } // sem permissão: segue com avatar
+  }
+
+  if (!apt) return <p className="py-16 text-center text-slate-500">Nenhuma consulta encontrada. <Link className="text-brand font-semibold" href="/agendar">Agendar</Link></p>;
+
+  return (
+    <div className="py-12 max-w-2xl mx-auto text-center">
+      <span className="chip">Sala de espera</span>
+      <h1 className="text-3xl font-extrabold mt-3">Quase lá, {apt.patientName.split(" ")[0]}!</h1>
+      <p className="text-slate-600 mt-2">
+        {specialtyById(apt.specialtyId)?.name} com <strong>{prof?.name}</strong> · {formatDateBR(apt.date)} às {apt.time}
+      </p>
+
+      <div className="relative card !p-0 overflow-hidden mt-8 aspect-video bg-ink grid place-items-center">
+        <video ref={videoRef} autoPlay muted playsInline className={`absolute inset-0 size-full object-cover ${cam ? "" : "hidden"}`} />
+        {!cam && <div className="text-white"><p className="text-6xl">🎥</p><p className="text-sm text-violet-200 mt-2">Câmera desligada — teste antes de entrar</p></div>}
+        <span className="absolute top-4 left-4 chip !bg-white/90">⏱ Aguardando há {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
+      </div>
+
+      <div className="flex justify-center gap-3 mt-6">
+        <button className="btn-ghost" onClick={toggleCam}>{cam ? "📷 Desligar câmera" : "📷 Testar câmera"}</button>
+        <button className="btn-ghost" onClick={() => setMic((v) => !v)}>{mic ? "🎙️ Microfone ligado" : "🔇 Microfone mudo"}</button>
+      </div>
+
+      <Link href={`/consulta/${apt.id}`} className="btn mt-8 text-base px-10"
+        onClick={() => updateState((s) => ({ ...s, appointments: s.appointments.map((a) => a.id === apt.id ? { ...a, status: "in_progress" } : a) }))}>
+        Entrar na consulta →
+      </Link>
+      <p className="text-sm text-slate-500 mt-4">Procure um lugar silencioso e bem iluminado. Tenha exames e receitas anteriores à mão.</p>
+    </div>
+  );
+}
+
+export default function SalaDeEspera() {
+  return <Suspense fallback={<p className="py-16 text-center text-slate-500">Preparando sala…</p>}><SalaInner /></Suspense>;
+}

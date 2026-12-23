@@ -1,0 +1,30 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/archivo";
+
+/* Identidade conect.MED: roxo #6d28d9 sobre fundo claro, cartões bem arredondados. */
+@theme {
+  --color-brand: #6d28d9;
+  --color-brand-dark: #5b21b6;
+  --color-brand-soft: #ede9fe;
+  --color-ink: #1e1b2e;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Archivo Variable", "Inter Variable", sans-serif;
+}
+
+body { @apply bg-[#faf9ff] text-ink font-sans antialiased; }
+h1, h2, h3 { font-family: var(--font-display); }
+
+.card { @apply bg-white rounded-3xl border border-violet-100 shadow-[0_8px_30px_rgba(109,40,217,0.07)] p-6; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand text-white font-semibold px-6 py-3 transition hover:bg-brand-dark disabled:opacity-50 disabled:pointer-events-none cursor-pointer; }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full bg-white text-brand font-semibold px-6 py-3 border border-violet-200 transition hover:bg-brand-soft cursor-pointer; }
+.chip { @apply inline-flex items-center gap-1.5 rounded-full bg-brand-soft text-brand-dark text-xs font-semibold px-3 py-1; }
+.input { @apply w-full rounded-2xl border border-violet-200 bg-white px-4 py-3 outline-none focus:border-brand focus:ring-4 focus:ring-violet-100; }
+.label { @apply block text-sm font-semibold mb-1.5; }
+
+@media print {
+  /* Receita/prontuário: imprime só o documento (salvar como PDF pelo navegador). */
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0; box-shadow: none !important; border: none !important; }
+}
