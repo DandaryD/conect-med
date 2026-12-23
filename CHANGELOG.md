@@ -1,5 +1,14 @@
 # Changelog — conect.MED
 
+## 1.1.0 — 2026-12-23
+
+- **Página principal refeita** na estrutura institucional pedida por Sudo: hero
+  grande em roxo profundo com ilustração própria de teleconsulta, cartões por
+  público (pacientes, profissionais e empresas), faixa de conversa, soluções,
+  números, especialidades, profissionais em destaque, experiências de uso e
+  chamada final. Marca, textos e ilustrações próprios do conect.MED.
+- **Ícone da aba** (`icon.svg`) adicionado, corrigindo o 404 do favicon.
+
 ## 1.0.0 — 2026-12-23
 
 Primeira versão completa, construída do zero (identidade original roxa `#6d28d9`).
