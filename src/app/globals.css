@@ -109,3 +109,20 @@ html.health-cursor-on .health-cursor-dot{display:block;width:7px;height:7px;bord
 html.health-cursor-on .health-cursor-ring{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(110,37,212,.55);color:transparent;font-weight:800;transition:width .2s var(--ease-out),height .2s var(--ease-out),background-color .2s ease,color .2s ease}
 html.health-cursor-on .health-cursor-ring.health-ring-hover{width:52px;height:52px;background:rgba(110,37,212,.10);color:#6e25d4}
 @media (prefers-reduced-motion:reduce){.health-loader,.health-ecg{animation:none}.health-particles,.health-cursor-dot,.health-cursor-ring{display:none!important}}
+
+/* ===== Fundo ECG: batimento vermelho como monitor, mesmo fundo do site ===== */
+/* Camada fixa transparente (z-index:-1) acima do fundo atual do body e
+   abaixo de todo o conteúdo; só transform, sem repaint. */
+.ecg-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.ecg-trace{position:absolute;left:0;width:100%;height:120px;overflow:hidden}
+.ecg-trace-top{top:14%;opacity:.20}
+.ecg-trace-main{top:46%;opacity:.48;filter:drop-shadow(0 0 6px rgba(225,29,46,.45))}
+.ecg-trace-bottom{top:78%;opacity:.16}
+.ecg-track{display:flex;width:max-content;will-change:transform;animation:ecg-scroll 16s linear infinite}
+.ecg-trace-top .ecg-track{animation-duration:22s}
+.ecg-trace-bottom .ecg-track{animation-duration:26s;animation-direction:reverse}
+.ecg-strip{width:1440px;height:120px;flex:none}
+@keyframes ecg-scroll{from{transform:translateX(0)}to{transform:translateX(-1440px)}}
+@media (max-width:640px){.ecg-trace{height:84px}.ecg-strip{height:84px}.ecg-trace-main{opacity:.38}}
+@media (prefers-reduced-motion:reduce){.ecg-track{animation:none;will-change:auto}.ecg-trace-main{opacity:.28}}
+@media print{.ecg-background{display:none}}

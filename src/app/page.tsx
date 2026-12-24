@@ -187,7 +187,7 @@ export default function Home() {
   const featured = PROFESSIONALS.filter((p) => p.approved && p.online).slice(0, 4);
 
   return (
-    <div className="full-bleed overflow-x-clip bg-[#fafcff] text-[#102740]">
+    <div className="full-bleed overflow-x-clip text-[#102740]">
       <HealthMotion />
       {/* ===== HERO — título gigante com palavra girando + celular flutuante ===== */}
       <section className="relative overflow-hidden">
