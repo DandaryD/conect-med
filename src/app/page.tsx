@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PROFESSIONALS, SPECIALTIES, specialtyById } from "@/lib/data";
+import HealthMotion from "@/components/HealthMotion";
 
 /* Revelação ao rolar: cada bloco entra subindo, como na referência. */
 function useReveal() {
@@ -187,10 +188,11 @@ export default function Home() {
 
   return (
     <div className="full-bleed overflow-x-clip bg-[#fafcff] text-[#102740]">
+      <HealthMotion />
       {/* ===== HERO — título gigante com palavra girando + celular flutuante ===== */}
       <section className="relative overflow-hidden">
-        <div aria-hidden className="blob absolute -top-40 -right-40 size-[34rem] bg-gradient-to-br from-[#ded6fe] to-[#c6b4fe] opacity-70" />
-        <div aria-hidden className="blob absolute top-72 -left-52 size-[28rem] bg-gradient-to-br from-[#ebf1f7] to-[#cfdae5]" />
+        <div aria-hidden data-health-parallax="18" className="blob absolute -top-40 -right-40 size-[34rem] bg-gradient-to-br from-[#ded6fe] to-[#c6b4fe] opacity-70" />
+        <div aria-hidden data-health-parallax="12" className="blob absolute top-72 -left-52 size-[28rem] bg-gradient-to-br from-[#ebf1f7] to-[#cfdae5]" />
         <div className="relative mx-auto max-w-7xl px-5 md:px-10 pt-14 md:pt-24 pb-16 grid lg:grid-cols-[1.05fr_.95fr] gap-14 items-center">
           <div>
             <span className="reveal inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm font-semibold">
@@ -238,11 +240,11 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="floaty absolute -left-6 md:-left-16 top-24 rounded-3xl glass px-5 py-4" style={{ "--r": "-3deg", animationDelay: ".8s" } as React.CSSProperties}>
+            <div data-health-parallax="22" className="floaty absolute -left-6 md:-left-16 top-24 rounded-3xl glass px-5 py-4" style={{ "--r": "-3deg", animationDelay: ".8s" } as React.CSSProperties}>
               <p className="text-xs font-bold uppercase tracking-widest text-[#5a7896]">Espera média</p>
               <p className="font-display font-extrabold text-3xl text-[#6e25d4]">7 min</p>
             </div>
-            <div className="floaty absolute -right-3 md:-right-12 bottom-16 rounded-3xl glass px-5 py-4 flex items-center gap-3" style={{ "--r": "3deg", animationDelay: "1.6s" } as React.CSSProperties}>
+            <div data-health-parallax="16" className="floaty absolute -right-3 md:-right-12 bottom-16 rounded-3xl glass px-5 py-4 flex items-center gap-3" style={{ "--r": "3deg", animationDelay: "1.6s" } as React.CSSProperties}>
               <span className="grid place-items-center size-11 rounded-full bg-emerald-100 text-xl">✓</span>
               <span className="text-sm"><strong className="block">Consulta confirmada</strong><span className="text-[#5a7896]">hoje, às 15h30</span></span>
             </div>

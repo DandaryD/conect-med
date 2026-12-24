@@ -96,3 +96,16 @@ h1, h2, h3 { font-family: var(--font-display); }
   .notif-popover,.notif-popover-exit{animation:fade-only 120ms ease both}
   .notif-badge{animation:none}
 }
+
+/* ===== Animações tema saúde (equivalentes às do iTrevo) ===== */
+/* Preloader com batimento, partículas de cuidado, cursor cruz e parallax. */
+.health-loader{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:.35rem;background:linear-gradient(160deg,#fafcff,#f1eafd);animation:health-loader-out .45s var(--ease-out) .95s both}
+@keyframes health-loader-out{to{opacity:0;visibility:hidden}}
+.health-ecg{width:min(300px,70vw);stroke:#ef4465;stroke-dasharray:420;stroke-dashoffset:420;animation:health-ecg-draw .9s var(--ease-out) both;filter:drop-shadow(0 6px 14px rgba(239,68,101,.35))}
+@keyframes health-ecg-draw{to{stroke-dashoffset:0}}
+.health-particles{position:fixed;inset:0;z-index:1;pointer-events:none}
+.health-cursor-dot,.health-cursor-ring{display:none;position:fixed;left:0;top:0;z-index:80;pointer-events:none}
+html.health-cursor-on .health-cursor-dot{display:block;width:7px;height:7px;border-radius:50%;background:#6e25d4}
+html.health-cursor-on .health-cursor-ring{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(110,37,212,.55);color:transparent;font-weight:800;transition:width .2s var(--ease-out),height .2s var(--ease-out),background-color .2s ease,color .2s ease}
+html.health-cursor-on .health-cursor-ring.health-ring-hover{width:52px;height:52px;background:rgba(110,37,212,.10);color:#6e25d4}
+@media (prefers-reduced-motion:reduce){.health-loader,.health-ecg{animation:none}.health-particles,.health-cursor-dot,.health-cursor-ring{display:none!important}}
