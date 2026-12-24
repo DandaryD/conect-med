@@ -33,3 +33,4 @@ Primeira versão completa, construída do zero (identidade original roxa `#6d28d
 - Seção com selo em pílula, título central, botão rosa e notebook com sequência de telas próprias do conect.MED trocando ao rolar.
 
 - Cartões com efeito glassmorphism.
+- Transição direcional entre os passos do agendamento e popover de notificações nascendo do sino (badge com pop, Esc/clique fora fecham), respeitando `prefers-reduced-motion`.

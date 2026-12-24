@@ -70,3 +70,29 @@ h1, h2, h3 { font-family: var(--font-display); }
 @keyframes progress-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .progress-anim{transform-origin:left;animation:progress-bar 5s linear both}
 @media (prefers-reduced-motion:reduce){.floaty,.marquee-track,.blob,.pulse-ring::after,.rotating-word,.ticker-up,.progress-anim{animation:none}.reveal{opacity:1;transform:none;transition:opacity .2s ease}.card-lift,.img-zoom img,.img-zoom .zoom-inner,.accordion-panel{transition:none}.card-lift:hover,.img-zoom:hover img,.img-zoom:hover .zoom-inner{transform:none}}
+
+/* ===== Agendamento e notificações: movimento curto e direcional ===== */
+/* Passo do agendamento entra do lado para onde o fluxo anda; sem stagger
+   nas listas e sem bloquear o clique (só transform/opacity, 220ms). */
+@keyframes step-in-forward{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes step-in-backward{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.step-enter-forward{animation:step-in-forward 220ms var(--ease-out) both}
+.step-enter-backward{animation:step-in-backward 220ms var(--ease-out) both}
+/* Indicador de passos: preenchimento por scaleX (nunca largura). */
+.step-chip{transition:color 160ms ease}
+.step-fill{transform-origin:left;transition:transform 220ms var(--ease-out)}
+/* Popover de notificações nasce do sino (origem no canto superior direito);
+   saída mais rápida que a entrada. Badge dá um pop quando o número muda. */
+@keyframes notif-in{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:none}}
+@keyframes notif-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(0.96)}}
+.notif-popover{transform-origin:top right;animation:notif-in 180ms var(--ease-out) both}
+.notif-popover-exit{transform-origin:top right;animation:notif-out 120ms var(--ease-out) both;pointer-events:none}
+@keyframes badge-pop{from{transform:scale(0.6)}to{transform:none}}
+.notif-badge{animation:badge-pop 200ms var(--ease-out) both}
+@keyframes fade-only{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .step-enter-forward,.step-enter-backward{animation:fade-only 120ms ease both}
+  .step-fill{transition:none}
+  .notif-popover,.notif-popover-exit{animation:fade-only 120ms ease both}
+  .notif-badge{animation:none}
+}
