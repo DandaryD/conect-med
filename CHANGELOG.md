@@ -31,3 +31,5 @@ Primeira versão completa, construída do zero (identidade original roxa `#6d28d
 
 ## 2026-12-24 — Hero Agendamento ágil
 - Seção com selo em pílula, título central, botão rosa e notebook com sequência de telas próprias do conect.MED trocando ao rolar.
+
+- Cartões com efeito glassmorphism.

@@ -125,7 +125,7 @@ function NotebookSequence() {
                   <div className="relative flex h-full flex-col p-7 md:p-14">
                     <div className="flex items-center justify-between gap-4">
                       <span className="font-display text-lg md:text-2xl font-extrabold">conect.MED</span>
-                      <span className="rounded-full bg-white/15 px-4 py-1.5 text-xs md:text-sm font-bold">{b}</span>
+                      <span className="rounded-full glass-dark px-4 py-1.5 text-xs md:text-sm font-bold">{b}</span>
                     </div>
                     <div className="my-auto max-w-2xl">
                       <p className="text-xs md:text-sm font-bold uppercase tracking-[.3em] text-white/70">{String(i + 1).padStart(2, "0")} · {t}</p>
@@ -133,7 +133,7 @@ function NotebookSequence() {
                     </div>
                     <div className="grid grid-cols-3 gap-3 md:gap-5">
                       {["Consulta", "Documentos", "Retorno"].map((item) => (
-                        <span key={item} className="rounded-2xl md:rounded-3xl bg-white/15 px-4 py-3 md:py-5 text-center text-xs md:text-base font-bold backdrop-blur">{item}</span>
+                        <span key={item} className="rounded-2xl md:rounded-3xl glass-dark px-4 py-3 md:py-5 text-center text-xs md:text-base font-bold">{item}</span>
                       ))}
                     </div>
                   </div>
@@ -184,7 +184,7 @@ export default function Home() {
         <div aria-hidden className="blob absolute top-72 -left-52 size-[28rem] bg-gradient-to-br from-[#ebf1f7] to-[#cfdae5]" />
         <div className="relative mx-auto max-w-7xl px-5 md:px-10 pt-14 md:pt-24 pb-16 grid lg:grid-cols-[1.05fr_.95fr] gap-14 items-center">
           <div>
-            <span className="reveal inline-flex items-center gap-2 rounded-full bg-white shadow-[0_10px_30px_rgba(16,39,64,.12)] px-4 py-2 text-sm font-semibold">
+            <span className="reveal inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm font-semibold">
               <span className="text-amber-400 tracking-widest">★★★★★</span> Nota 4,8 · Baixe o app
             </span>
             <h1 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[0.98] text-[3.4rem] md:text-[5.6rem] mt-8">
@@ -209,11 +209,11 @@ export default function Home() {
                 <div className="bg-gradient-to-br from-[#310f66] to-[#6e25d4] text-white px-6 pt-8 pb-6">
                   <p className="text-sm text-white/75">Olá, como você está?</p>
                   <p className="font-display font-extrabold text-2xl mt-1">Pronto atendimento</p>
-                  <span className="inline-flex mt-3 items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold"><span className="size-2 rounded-full bg-emerald-300 animate-pulse" /> Profissionais online agora</span>
+                  <span className="inline-flex mt-3 items-center gap-2 rounded-full glass-dark px-3 py-1 text-xs font-semibold"><span className="size-2 rounded-full bg-emerald-300 animate-pulse" /> Profissionais online agora</span>
                 </div>
                 <div className="p-5 grid gap-3">
                   {featured.slice(0, 3).map((p) => (
-                    <div key={p.id} className="flex items-center gap-3 rounded-3xl bg-white shadow-[0_8px_24px_rgba(16,39,64,.08)] p-3">
+                    <div key={p.id} className="flex items-center gap-3 rounded-3xl glass p-3">
                       <span className="grid place-items-center size-12 rounded-2xl bg-[#f5f3ff] text-2xl">{specialtyById(p.specialtyId)?.icon}</span>
                       <span className="flex-1 min-w-0">
                         <strong className="block truncate text-sm">{p.name}</strong>
@@ -222,18 +222,18 @@ export default function Home() {
                       <span className="rounded-full bg-[#6e25d4] text-white text-xs font-bold px-3 py-1.5">Entrar</span>
                     </div>
                   ))}
-                  <div className="rounded-3xl bg-[#ebf1f7] p-4 text-sm flex items-center gap-3">
+                  <div className="rounded-3xl glass-soft p-4 text-sm flex items-center gap-3">
                     <span className="text-2xl">💊</span>
                     <span><strong className="block">Receita digital</strong><span className="text-[#5a7896]">enviada ao final da consulta</span></span>
                   </div>
                 </div>
               </div>
             </div>
-            <div className="floaty absolute -left-6 md:-left-16 top-24 rounded-3xl bg-white shadow-[0_24px_50px_-16px_rgba(16,39,64,.35)] px-5 py-4" style={{ "--r": "-3deg", animationDelay: ".8s" } as React.CSSProperties}>
+            <div className="floaty absolute -left-6 md:-left-16 top-24 rounded-3xl glass px-5 py-4" style={{ "--r": "-3deg", animationDelay: ".8s" } as React.CSSProperties}>
               <p className="text-xs font-bold uppercase tracking-widest text-[#5a7896]">Espera média</p>
               <p className="font-display font-extrabold text-3xl text-[#6e25d4]">7 min</p>
             </div>
-            <div className="floaty absolute -right-3 md:-right-12 bottom-16 rounded-3xl bg-white shadow-[0_24px_50px_-16px_rgba(16,39,64,.35)] px-5 py-4 flex items-center gap-3" style={{ "--r": "3deg", animationDelay: "1.6s" } as React.CSSProperties}>
+            <div className="floaty absolute -right-3 md:-right-12 bottom-16 rounded-3xl glass px-5 py-4 flex items-center gap-3" style={{ "--r": "3deg", animationDelay: "1.6s" } as React.CSSProperties}>
               <span className="grid place-items-center size-11 rounded-full bg-emerald-100 text-xl">✓</span>
               <span className="text-sm"><strong className="block">Consulta confirmada</strong><span className="text-[#5a7896]">hoje, às 15h30</span></span>
             </div>
@@ -259,14 +259,14 @@ export default function Home() {
         <NotebookSequence />
 
         <div className="grid md:grid-cols-2 gap-6 mt-20 text-left">
-          <article className="reveal card-lift relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#310f66] via-[#501c96] to-[#8149f2] text-white p-10 min-h-80 flex flex-col">
+          <article className="reveal card-lift relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#310f66]/90 via-[#501c96]/85 to-[#8149f2]/80 backdrop-blur-md border border-white/25 shadow-[0_24px_60px_-20px_rgba(80,28,150,.55)] text-white p-10 min-h-80 flex flex-col">
             <div aria-hidden className="blob absolute -right-24 -top-24 size-72 bg-white/15" />
             <p className="relative text-sm font-bold uppercase tracking-[.25em] text-white/75">Pronto atendimento digital</p>
             <p className="relative font-display font-extrabold leading-none mt-auto pt-16 text-6xl md:text-7xl">em até <span className="text-[#c6b4fe]">7 min</span></p>
             <p className="relative text-white/70 text-sm mt-5">*Tempo para início do atendimento, não de duração da consulta. Tempo médio de espera, pode variar com a demanda.</p>
             <Link href="/pronto-atendimento" className="relative inline-flex w-fit mt-7 rounded-full bg-white text-[#310f66] font-bold px-7 py-3.5 transition hover:-translate-y-0.5">Entrar agora</Link>
           </article>
-          <article className="reveal reveal-d1 card-lift relative overflow-hidden rounded-[2.5rem] bg-[#ebf1f7] p-10 min-h-80 flex flex-col">
+          <article className="reveal reveal-d1 card-lift relative overflow-hidden rounded-[2.5rem] glass-soft p-10 min-h-80 flex flex-col">
             <div aria-hidden className="blob absolute -right-24 -bottom-24 size-72 bg-[#cfdae5]" />
             <p className="relative text-sm font-bold uppercase tracking-[.25em] text-[#5a7896]">Teleconsultas de especialidades</p>
             <p className="relative font-display font-extrabold leading-tight mt-auto pt-16 text-4xl md:text-5xl">ainda hoje, com um encaixe,<br />ou de <span className="text-[#6e25d4]">2 a 5 dias</span></p>
@@ -326,7 +326,7 @@ export default function Home() {
         </div>
         <div ref={resourcesRef} className="no-scrollbar mt-14 flex gap-6 overflow-x-auto snap-x snap-mandatory px-5 md:px-[max(2.5rem,calc((100vw-80rem)/2+2.5rem))] pb-4">
           {RESOURCES.map(([icon, title, text], i) => (
-            <article key={title} className="card-lift snap-start shrink-0 w-[19rem] md:w-[22rem] rounded-[2.5rem] bg-[#fafcff] border border-[#ebf1f7] p-9 min-h-80 flex flex-col">
+            <article key={title} className="card-lift snap-start shrink-0 w-[19rem] md:w-[22rem] rounded-[2.5rem] glass-soft p-9 min-h-80 flex flex-col">
               <span className="grid place-items-center size-16 rounded-3xl bg-[#f5f3ff] text-3xl">{icon}</span>
               <p className="text-xs font-bold uppercase tracking-[.25em] text-[#5a7896] mt-8">{String(i + 1).padStart(2, "0")}</p>
               <h3 className="font-display font-extrabold text-2xl mt-2">{title}</h3>
@@ -350,12 +350,12 @@ export default function Home() {
             <p className="reveal reveal-d1 text-lg text-white/70 mt-6 max-w-lg">Agende, entre na consulta, receba a receita e acompanhe seu histórico de onde estiver.</p>
             <div className="reveal reveal-d2 flex flex-wrap gap-4 mt-10">
               {[" App Store", "▶ Google Play"].map((s) => (
-                <span key={s} className="inline-flex items-center gap-2 rounded-2xl bg-white text-[#041526] font-bold px-6 py-3.5">{s}<span className="text-amber-500">★ 4,8</span></span>
+                <span key={s} className="inline-flex items-center gap-2 rounded-2xl glass text-[#041526] font-bold px-6 py-3.5">{s}<span className="text-amber-500">★ 4,8</span></span>
               ))}
             </div>
           </div>
           <div className="reveal reveal-d1 relative mx-auto w-full max-w-xs">
-            <div className="floaty rounded-[3rem] bg-white/10 border border-white/15 p-3 backdrop-blur" style={{ "--r": "-2deg" } as React.CSSProperties}>
+            <div className="floaty rounded-[3rem] glass-dark p-3" style={{ "--r": "-2deg" } as React.CSSProperties}>
               <div className="rounded-[2.5rem] bg-[#fafcff] text-[#102740] p-6 min-h-[30rem] flex flex-col">
                 <p className="font-display font-extrabold text-xl">conect<span className="text-[#6e25d4]">.MED</span></p>
                 <p className="text-sm text-[#5a7896] mt-1">Suas próximas consultas</p>
@@ -367,7 +367,7 @@ export default function Home() {
                 </div>
                 <div className="grid grid-cols-3 gap-3 mt-5 text-center text-xs font-semibold">
                   {[["⚡", "Pronto"], ["📅", "Agendar"], ["💊", "Receitas"]].map(([i, t]) => (
-                    <span key={t} className="rounded-3xl bg-[#ebf1f7] py-4"><span className="block text-2xl mb-1">{i}</span>{t}</span>
+                    <span key={t} className="rounded-3xl glass-soft py-4"><span className="block text-2xl mb-1">{i}</span>{t}</span>
                   ))}
                 </div>
                 <p className="mt-auto text-center text-xs text-[#5a7896] pt-8">Suporte 24h, 7 dias por semana</p>
@@ -461,7 +461,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28">
           <div className="flex flex-wrap items-end justify-between gap-8">
             <div>
-              <p className="reveal inline-flex rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-sm font-bold">Avaliação 4,8 de 5</p>
+              <p className="reveal inline-flex rounded-full glass-dark px-4 py-1.5 text-sm font-bold">Avaliação 4,8 de 5</p>
               <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-6">Nossa comunidade recomenda</h2>
               <p className="reveal reveal-d2 text-white/65 text-lg mt-4">A nota de quem usa é o nosso índice de recomendação.</p>
             </div>
@@ -474,7 +474,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div key={story} className="ticker-up mt-14 grid lg:grid-cols-[auto_1fr] gap-10 items-center rounded-[2.5rem] bg-white/[.06] border border-white/10 p-10 md:p-14">
+          <div key={story} className="ticker-up mt-14 grid lg:grid-cols-[auto_1fr] gap-10 items-center rounded-[2.5rem] glass-dark p-10 md:p-14">
             <div className="flex lg:flex-col items-center gap-5">
               <span className="grid place-items-center size-24 md:size-32 rounded-full bg-gradient-to-br from-[#8e64fc] to-[#dc224f] font-display font-extrabold text-3xl md:text-4xl">{STORIES[story][3]}</span>
               <span className="text-center">
@@ -508,7 +508,7 @@ export default function Home() {
         </div>
         <div className="grid md:grid-cols-3 gap-6 mt-14">
           {NEWS.map(([tag, title, text, grad], i) => (
-            <article key={title} className={`reveal reveal-d${i} card-lift overflow-hidden rounded-[2.5rem] bg-white border border-[#ebf1f7]`}>
+            <article key={title} className={`reveal reveal-d${i} card-lift overflow-hidden rounded-[2.5rem] glass`}>
               <div className={`img-zoom relative h-56 bg-gradient-to-br ${grad} overflow-hidden`}>
                 <div className="zoom-inner absolute inset-0" aria-hidden>
                   <div className="blob absolute -right-10 -top-10 size-48 bg-white/25" />
