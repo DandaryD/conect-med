@@ -118,7 +118,7 @@ html.health-cursor-on .health-cursor-ring.health-ring-hover{width:52px;height:52
 .ecg-trace-top{top:14%;opacity:.20}
 .ecg-trace-main{top:46%;opacity:.48;filter:drop-shadow(0 0 6px rgba(225,29,46,.45))}
 .ecg-trace-bottom{top:78%;opacity:.16}
-.ecg-track{display:flex;width:max-content;will-change:transform;animation:ecg-scroll 16s linear infinite}
+.ecg-track{display:flex;width:max-content;will-change:transform;animation:ecg-scroll 5.04s linear infinite}
 .ecg-trace-top .ecg-track{animation-duration:22s}
 .ecg-trace-bottom .ecg-track{animation-duration:26s;animation-direction:reverse}
 .ecg-strip{width:1440px;height:120px;flex:none}

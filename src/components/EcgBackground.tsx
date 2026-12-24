@@ -10,10 +10,15 @@
 // repetido 4x por faixa de 1440px; duas faixas lado a lado permitem o
 // loop contínuo deslocando -50% sem salto visível.
 function beatPath(): string {
-  let d = "M0 60";
-  for (let i = 0; i < 4; i++) {
-    const x = i * 360;
-    d += ` H${x + 105} q16 -20 32 0 H${x + 168} l10 14 l15 -76 l15 88 l11 -26 H${x + 262} q20 -28 42 0 H${x + 360}`;
+  // Sinal fisiológico real, um batimento a cada 240px: linha de base,
+  // onda P (pequena e arredondada), segmento PR plano, complexo QRS
+  // estreito e alto (Q pequena, R pontiaguda, S abaixo da base),
+  // segmento ST plano e onda T arredondada, depois pausa até o
+  // próximo batimento. Ritmo regular de ~71 bpm na varredura.
+  let d = "M0 70";
+  for (let i = 0; i < 6; i++) {
+    const x = i * 240;
+    d += ` H${x + 50} q10 -13 20 0 H${x + 92} l5 7 l8 -69 l8 82 l6 -20 H${x + 147} q14 -25 28 0 H${x + 240}`;
   }
   return d;
 }
