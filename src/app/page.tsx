@@ -78,6 +78,82 @@ const NEWS = [
   ["conect.MED na mídia", "Saúde digital brasileira em destaque internacional", "O ecossistema de teleconsulta do país segue entre os mais reconhecidos do mundo.", "from-[#dc224f] to-[#f76e85]"],
 ];
 
+/* Notebook com sequência de telas próprias do conect.MED trocando ao rolar. */
+const NOTEBOOK_FRAMES = [
+  ["Início", "Olá! Como podemos cuidar de você hoje?", "⚡ Pronto atendimento", "from-[#310f66] to-[#6e25d4]"],
+  ["Especialidades", "Escolha a especialidade ideal para o seu momento.", "🩺 12 especialidades", "from-[#102740] to-[#5a7896]"],
+  ["Agendamento", "Horários disponíveis hoje e nos próximos dias.", "📅 Hoje · 15h30", "from-[#501c96] to-[#8e64fc]"],
+  ["Sala de espera", "Teste câmera e microfone antes de entrar.", "🎥 Tudo pronto", "from-[#0f766e] to-[#2dd4bf]"],
+  ["Videochamada", "Converse com o profissional sem sair de casa.", "● Consulta ao vivo", "from-[#1e3a8a] to-[#60a5fa]"],
+  ["Chat seguro", "Envie exames e mensagens durante o atendimento.", "💬 Mensagem enviada", "from-[#6e25d4] to-[#dc224f]"],
+  ["Receita digital", "Receba orientações e receita ao final da consulta.", "💊 Receita disponível", "from-[#b45309] to-[#f59e0b]"],
+  ["Seu histórico", "Consultas, documentos e retornos sempre à mão.", "✓ Cuidado em dia", "from-[#065f46] to-[#34d399]"],
+] as const;
+
+function NotebookSequence() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const el = wrapRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const total = Math.max(1, el.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / total));
+      setFrame(Math.min(NOTEBOOK_FRAMES.length - 1, Math.floor(progress * NOTEBOOK_FRAMES.length)));
+    };
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
+  }, []);
+  const [title] = NOTEBOOK_FRAMES[frame];
+  return (
+    <div ref={wrapRef} className="relative mt-16 h-[280vh]" aria-label="Demonstração da plataforma conect.MED ao rolar a página">
+      <div className="sticky top-24 md:top-28">
+        <div className="mx-auto max-w-5xl">
+          <div className="rounded-t-[1.8rem] md:rounded-t-[2.4rem] bg-[#102740] p-2.5 md:p-3 shadow-[0_50px_100px_-35px_rgba(4,21,38,.55)]">
+            <div className="relative aspect-[1280/907] overflow-hidden rounded-t-[1.3rem] md:rounded-t-[1.9rem] bg-[#fafcff]">
+              {NOTEBOOK_FRAMES.map(([t, tx, b, g], i) => (
+                <div key={t} aria-hidden={i !== frame}
+                  className={`absolute inset-0 bg-gradient-to-br ${g} text-white transition-opacity duration-500 ${i === frame ? "opacity-100" : "opacity-0"}`}>
+                  <div className="absolute -right-24 -top-24 size-80 rounded-full bg-white/15" />
+                  <div className="absolute -bottom-32 -left-20 size-96 rounded-full bg-black/15" />
+                  <div className="relative flex h-full flex-col p-7 md:p-14">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-display text-lg md:text-2xl font-extrabold">conect.MED</span>
+                      <span className="rounded-full bg-white/15 px-4 py-1.5 text-xs md:text-sm font-bold">{b}</span>
+                    </div>
+                    <div className="my-auto max-w-2xl">
+                      <p className="text-xs md:text-sm font-bold uppercase tracking-[.3em] text-white/70">{String(i + 1).padStart(2, "0")} · {t}</p>
+                      <p className="font-display mt-4 text-3xl md:text-6xl font-extrabold leading-[1.03] tracking-tight">{tx}</p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3 md:gap-5">
+                      {["Consulta", "Documentos", "Retorno"].map((item) => (
+                        <span key={item} className="rounded-2xl md:rounded-3xl bg-white/15 px-4 py-3 md:py-5 text-center text-xs md:text-base font-bold backdrop-blur">{item}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="mx-auto h-3 md:h-4 w-[104%] -translate-x-[2%] rounded-b-[2rem] bg-gradient-to-b from-[#cfdae5] to-[#8fa9bf] shadow-[0_25px_45px_-20px_rgba(4,21,38,.5)]" />
+          <div className="mt-7 flex items-center justify-center gap-2" aria-hidden>
+            {NOTEBOOK_FRAMES.map(([t], i) => (
+              <span key={t} className={`h-2 rounded-full transition-all duration-500 ${i === frame ? "w-10 bg-[rgb(239,68,101)]" : "w-2 bg-[rgb(163,184,204)]"}`} />
+            ))}
+          </div>
+          <p className="mt-3 text-center text-sm font-semibold text-[rgb(90,120,150)]">{title} · continue rolando</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   useReveal();
   const [word, setWord] = useState(0);
@@ -165,16 +241,24 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== AGENDAMENTO ÁGIL + cartões de tempo + letreiro de especialidades ===== */}
-      <section className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28">
-        <p className="reveal text-sm font-bold uppercase tracking-[.25em] text-[#6e25d4]">Agendamento ágil</p>
-        <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-5 max-w-4xl">
-          Nunca mais espere 2 meses para ser atendido
+      {/* ===== HERO AGENDAMENTO ÁGIL — selo, título, botão e notebook ===== */}
+      <section className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28 text-center">
+        <span className="reveal inline-flex items-center justify-center rounded-[22px] border border-[rgb(163,184,204)] bg-[rgba(250,252,255,0)] px-5 py-2 text-sm font-bold uppercase tracking-[.18em] text-[rgb(90,120,150)]">
+          Agendamento ágil
+        </span>
+        <h2 className="reveal reveal-d1 mx-auto mt-8 max-w-5xl text-center font-display text-4xl font-medium leading-[1.05] tracking-tight text-[rgb(90,120,150)] md:text-6xl">
+          <strong className="font-extrabold">Nunca mais espere 2&nbsp;meses</strong> para ser atendido
         </h2>
-        <p className="reveal reveal-d2 text-lg text-[#5a7896] mt-6 max-w-2xl">Atendimento por videochamada com profissionais capacitados, disponível em todo o Brasil.</p>
-        <Link href="/cadastrar" className="reveal reveal-d3 inline-flex mt-8 rounded-full bg-[#102740] text-white font-bold px-8 py-4 transition hover:bg-[#6e25d4] hover:-translate-y-0.5">Ativar minha conta</Link>
+        <p className="reveal reveal-d2 mx-auto mt-6 max-w-2xl text-center text-lg leading-relaxed text-[rgb(90,120,150)]">
+          Atendimento por videochamada com profissionais capacitados, disponível em todo o Brasil pelo conect.MED.
+        </p>
+        <Link href="/cadastrar" className="reveal reveal-d3 mt-9 inline-flex items-center gap-3 rounded-[32px] bg-[rgb(239,68,101)] px-9 py-4 font-sora text-base font-semibold text-[rgb(250,252,255)] shadow-[0_18px_40px_-14px_rgba(185,23,66,.65)] transition hover:-translate-y-0.5 hover:bg-[rgb(220,34,79)]">
+          Ativar minha conta <span aria-hidden className="text-xl leading-none">→</span>
+        </Link>
 
-        <div className="grid md:grid-cols-2 gap-6 mt-16">
+        <NotebookSequence />
+
+        <div className="grid md:grid-cols-2 gap-6 mt-20 text-left">
           <article className="reveal card-lift relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#310f66] via-[#501c96] to-[#8149f2] text-white p-10 min-h-80 flex flex-col">
             <div aria-hidden className="blob absolute -right-24 -top-24 size-72 bg-white/15" />
             <p className="relative text-sm font-bold uppercase tracking-[.25em] text-white/75">Pronto atendimento digital</p>

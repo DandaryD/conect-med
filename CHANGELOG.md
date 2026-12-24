@@ -28,3 +28,6 @@ Primeira versão completa, construída do zero (identidade original roxa `#6d28d
   (preferência Pix/cartão criada no servidor). `.env.example` sem segredos.
 - **Qualidade:** código comentado em português, testes vitest das regras puras e
   do catálogo, build de produção verde.
+
+## 2026-12-24 — Hero Agendamento ágil
+- Seção com selo em pílula, título central, botão rosa e notebook com sequência de telas próprias do conect.MED trocando ao rolar.
