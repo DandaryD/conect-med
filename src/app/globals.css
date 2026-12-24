@@ -113,7 +113,7 @@ html.health-cursor-on .health-cursor-ring.health-ring-hover{width:52px;height:52
 /* ===== Fundo ECG: Monitor ECG em canvas (código de Sudo) ===== */
 /* Grade vermelha suave de papel de ECG no CSS (20px menor, 100px maior,
    como no original) e canvas transparente por cima com a linha #dc2626
-   varrendo e apagando à frente. Fundo branco/claro do site mantido. */
-.ecg-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background-image:linear-gradient(rgba(220,38,38,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(220,38,38,.08) 1px,transparent 1px),linear-gradient(rgba(220,38,38,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(220,38,38,.16) 1px,transparent 1px);background-size:20px 20px,20px 20px,100px 100px,100px 100px}
+   varrendo e apagando à frente, sem ponto na ponta. Fundo branco. */
+.ecg-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background-color:#ffffff;background-image:linear-gradient(rgba(220,38,38,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(220,38,38,.08) 1px,transparent 1px),linear-gradient(rgba(220,38,38,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(220,38,38,.16) 1px,transparent 1px);background-size:20px 20px,20px 20px,100px 100px,100px 100px}
 .ecg-canvas{display:block;width:100%;height:100%}
 @media print{.ecg-background{display:none}}
