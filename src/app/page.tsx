@@ -11,7 +11,7 @@ function useReveal() {
   useEffect(() => {
     const els = document.querySelectorAll(".reveal:not(.is-visible)");
     const io = new IntersectionObserver(
-      (es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("is-visible")),
+      (es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); } }),
       { threshold: 0.12 },
     );
     els.forEach((el) => io.observe(el));
@@ -26,6 +26,7 @@ function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let cleanup: (() => void) | undefined;
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
@@ -33,12 +34,13 @@ function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
       const tick = (t: number) => {
         const p = Math.min(1, (t - t0) / 1600);
         setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) requestAnimationFrame(tick);
+        if (p < 1) raf = requestAnimationFrame(tick);
       };
-      requestAnimationFrame(tick);
+      let raf = requestAnimationFrame(tick);
+      cleanup = () => cancelAnimationFrame(raf);
     }, { threshold: 0.4 });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); cleanup?.(); };
   }, [to]);
   return <span ref={ref}>{n.toLocaleString("pt-BR")}{suffix}</span>;
 }
@@ -102,7 +104,8 @@ function NotebookSequence() {
       const rect = el.getBoundingClientRect();
       const total = Math.max(1, el.offsetHeight - window.innerHeight);
       const progress = Math.min(1, Math.max(0, -rect.top / total));
-      setFrame(Math.min(NOTEBOOK_FRAMES.length - 1, Math.floor(progress * NOTEBOOK_FRAMES.length)));
+      const next = Math.min(NOTEBOOK_FRAMES.length - 1, Math.floor(progress * NOTEBOOK_FRAMES.length));
+      setFrame((f) => (f === next ? f : next));
     };
     const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
     update();
@@ -161,18 +164,24 @@ export default function Home() {
   const [story, setStory] = useState(0);
   const resourcesRef = useRef<HTMLDivElement>(null);
 
+  // Avanço automático interrompível: cada troca (manual ou automática)
+  // reinicia a contagem, então clique rápido nunca dessincroniza a barra
+  // de progresso; aba oculta ou reduced-motion pausa tudo.
+  const [tick, setTick] = useState(0);
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
-    const id = setInterval(() => setWord((w) => (w + 1) % ROTATING.length), 2600);
-    return () => clearInterval(id);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setPaused(document.hidden || mq.matches);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    mq.addEventListener("change", sync);
+    return () => { document.removeEventListener("visibilitychange", sync); mq.removeEventListener("change", sync); };
   }, []);
-  useEffect(() => {
-    const id = setInterval(() => setSolution((s) => (s + 1) % SOLUTIONS.length), 5000);
-    return () => clearInterval(id);
-  }, []);
-  useEffect(() => {
-    const id = setInterval(() => setStory((s) => (s + 1) % STORIES.length), 6000);
-    return () => clearInterval(id);
-  }, []);
+  useEffect(() => { if (paused) return; const id = setTimeout(() => setWord((w) => (w + 1) % ROTATING.length), 2600); return () => clearTimeout(id); }, [word, paused]);
+  useEffect(() => { if (paused) return; const id = setTimeout(() => setSolution((s) => (s + 1) % SOLUTIONS.length), 5000); return () => clearTimeout(id); }, [solution, tick, paused]);
+  useEffect(() => { if (paused) return; const id = setTimeout(() => setStory((s) => (s + 1) % STORIES.length), 6000); return () => clearTimeout(id); }, [story, tick, paused]);
+  const pickSolution = (i: number) => { setSolution(i); setTick((t) => t + 1); };
+  const pickStory = (i: number) => { setStory(i); setTick((t) => t + 1); };
 
   const featured = PROFESSIONALS.filter((p) => p.approved && p.online).slice(0, 4);
 
@@ -428,7 +437,7 @@ export default function Home() {
             const open = solution === i;
             return (
               <div key={title} className="border-b border-[#cfdae5]">
-                <button onClick={() => setSolution(i)} className="w-full flex items-center gap-6 md:gap-10 py-7 text-left cursor-pointer group">
+                <button onClick={() => pickSolution(i)} className="w-full flex items-center gap-6 md:gap-10 py-7 text-left cursor-pointer group">
                   <span className={`font-display font-extrabold text-lg ${open ? "text-[#6e25d4]" : "text-[#b8c8d9]"}`}>{String(i + 1).padStart(2, "0")}</span>
                   <span className={`font-display font-extrabold tracking-tight text-2xl md:text-4xl flex-1 transition group-hover:text-[#6e25d4] ${open ? "text-[#6e25d4]" : ""}`}>{title}</span>
                   <span className={`grid place-items-center size-12 shrink-0 rounded-full border-2 text-xl transition-transform duration-200 ease-out ${open ? "rotate-45 border-[#6e25d4] text-[#6e25d4]" : "border-[#cfdae5]"}`}>+</span>
@@ -439,7 +448,7 @@ export default function Home() {
                       <p className="text-lg text-[#5a7896] leading-relaxed max-w-2xl">{text}</p>
                       <span className="hidden md:grid place-items-center size-32 rounded-[2rem] bg-[#f5f3ff] text-6xl">{icon}</span>
                     </div>
-                    {open && <div key={`bar-${solution}`} className="progress-anim h-1 bg-[#6e25d4] rounded-full" />}
+                    {open && <div key={`bar-${solution}-${tick}`} className="progress-anim h-1 bg-[#6e25d4] rounded-full" />}
                   </div>
                 </div>
               </div>
@@ -468,7 +477,7 @@ export default function Home() {
             <div className="flex gap-3">
               {[-1, 1].map((d) => (
                 <button key={d} aria-label={d < 0 ? "História anterior" : "Próxima história"}
-                  onClick={() => setStory((s) => (s + d + STORIES.length) % STORIES.length)}
+                  onClick={() => pickStory((story + d + STORIES.length) % STORIES.length)}
                   className="grid place-items-center size-14 rounded-full border-2 border-white/25 text-xl font-bold transition hover:border-white cursor-pointer">{d < 0 ? "←" : "→"}</button>
               ))}
             </div>
@@ -490,7 +499,7 @@ export default function Home() {
           </div>
           <div className="flex justify-center gap-2.5 mt-9">
             {STORIES.map((_, i) => (
-              <button key={i} aria-label={`História ${i + 1}`} onClick={() => setStory(i)}
+              <button key={i} aria-label={`História ${i + 1}`} onClick={() => pickStory(i)}
                 className={`pressable h-2.5 w-10 origin-left rounded-full transition-[transform,opacity,background-color] duration-200 ease-out cursor-pointer ${i === story ? "scale-x-100 bg-white" : "scale-x-[0.25] bg-white/30 hover:bg-white/60"}`} />
             ))}
           </div>
