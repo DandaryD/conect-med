@@ -1,8 +1,9 @@
 "use client";
 
 // Monitor ECG em canvas, adaptado do código enviado por Sudo: fundo
-// branco/claro do site, grade vermelha suave de papel de ECG, linha
-// vermelha #dc2626 com brilho e varredura com cursor apagando à frente,
+// branco do site, grade vermelha suave de papel de ECG, linha
+// vermelha contínua #dc2626 com brilho, sem ponto na ponta, e
+// varredura com cursor apagando à frente,
 // como um aparelho de verdade. O batimento é a soma de gaussianas
 // (onda P, Q, pico R, S e onda T). Sem os controles do card original:
 // aqui é fundo do site inteiro, atrás do conteúdo, sem capturar clique.
@@ -129,16 +130,6 @@ export default function EcgBackground() {
 
       cursorX = nextX >= width ? nextX - width : nextX;
       prevY = yAtX(cursorX);
-
-      // Ponto luminoso na ponta da varredura.
-      ctx.save();
-      ctx.fillStyle = LINE_COLOR;
-      ctx.shadowColor = GLOW_COLOR;
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.arc(cursorX, prevY, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
 
       if (running) raf = requestAnimationFrame(frame);
     }
