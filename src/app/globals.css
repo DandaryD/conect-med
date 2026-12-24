@@ -113,16 +113,14 @@ html.health-cursor-on .health-cursor-ring.health-ring-hover{width:52px;height:52
 /* ===== Fundo ECG: batimento vermelho como monitor, mesmo fundo do site ===== */
 /* Camada fixa transparente (z-index:-1) acima do fundo atual do body e
    abaixo de todo o conteúdo; só transform, sem repaint. */
-.ecg-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.ecg-trace{position:absolute;left:0;width:100%;height:120px;overflow:hidden}
-.ecg-trace-top{top:14%;opacity:.20}
-.ecg-trace-main{top:46%;opacity:.48;filter:drop-shadow(0 0 6px rgba(225,29,46,.45))}
-.ecg-trace-bottom{top:78%;opacity:.16}
-.ecg-track{display:flex;width:max-content;will-change:transform;animation:ecg-scroll 5.04s linear infinite}
-.ecg-trace-top .ecg-track{animation-duration:22s}
-.ecg-trace-bottom .ecg-track{animation-duration:26s;animation-direction:reverse}
-.ecg-strip{width:1440px;height:120px;flex:none}
+.ecg-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background-image:linear-gradient(rgba(225,29,46,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(225,29,46,.05) 1px,transparent 1px),linear-gradient(rgba(225,29,46,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(225,29,46,.09) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}
+.ecg-trace{position:absolute;left:0;width:100%;height:180px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 88%,transparent)}
+.ecg-trace-main{top:40%;opacity:.9;filter:drop-shadow(0 0 8px rgba(225,29,46,.55)) drop-shadow(0 0 22px rgba(225,29,46,.30))}
+.ecg-track{display:flex;width:max-content;will-change:transform;animation:ecg-scroll 12s linear infinite}
+.ecg-strip{width:1440px;height:180px;flex:none}
+.ecg-sweep-head{position:absolute;top:50%;right:6%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#e11d2e;box-shadow:0 0 18px 6px rgba(225,29,46,.65);animation:ecg-head-pulse .85s ease-in-out infinite}
 @keyframes ecg-scroll{from{transform:translateX(0)}to{transform:translateX(-1440px)}}
-@media (max-width:640px){.ecg-trace{height:84px}.ecg-strip{height:84px}.ecg-trace-main{opacity:.38}}
-@media (prefers-reduced-motion:reduce){.ecg-track{animation:none;will-change:auto}.ecg-trace-main{opacity:.28}}
+@keyframes ecg-head-pulse{0%,100%{transform:scale(1)}18%{transform:scale(1.55)}36%{transform:scale(1)}}
+@media (max-width:640px){.ecg-trace{height:120px}.ecg-strip{height:120px}.ecg-trace-main{opacity:.75}}
+@media (prefers-reduced-motion:reduce){.ecg-track,.ecg-sweep-head{animation:none;will-change:auto}.ecg-trace-main{opacity:.5}}
 @media print{.ecg-background{display:none}}
