@@ -21,7 +21,7 @@ export default function Header() {
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
       <nav
         aria-label="Navegação principal"
-        className="mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[32px] border border-white/40 bg-white/70 px-4 shadow-[0_0.602px_0.602px_-1.25px_rgba(77,110,130,0.07),0_2.289px_2.289px_-2.5px_rgba(77,110,130,0.06),0_10px_10px_-3.75px_rgba(77,110,130,0.03)] backdrop-blur-[8px] will-change-transform sm:px-6"
+        className="mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[32px] border border-white/40 bg-white/70 px-4 shadow-[0_0.602px_0.602px_-1.25px_rgba(77,110,130,0.07),0_2.289px_2.289px_-2.5px_rgba(77,110,130,0.06),0_10px_10px_-3.75px_rgba(77,110,130,0.03)] backdrop-blur-[8px] sm:px-6"
       >
         {/* Lado esquerdo: logo própria do conect.MED */}
         <Link href="/" aria-label="conect.MED — página inicial" className="flex shrink-0 items-center gap-2">
@@ -90,7 +90,7 @@ export default function Header() {
             <>
               <Link
                 href={panelHref}
-                className="rounded-[19px] bg-[rgb(239,68,101)] px-5 py-2.5 font-sora text-sm font-semibold text-[rgb(250,252,255)] shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] transition duration-300 hover:bg-[rgb(224,52,86)]"
+                className="rounded-[19px] bg-[rgb(239,68,101)] px-5 py-2.5 font-sora text-sm font-semibold text-[rgb(250,252,255)] shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] pressable hover:bg-[rgb(224,52,86)]"
               >
                 Olá, {state.user.name.split(" ")[0]}
               </Link>
@@ -105,7 +105,7 @@ export default function Header() {
             <Link
               href="/entrar"
               aria-label="Entrar"
-              className="rounded-[19px] bg-[rgb(239,68,101)] px-6 py-2.5 font-sora text-sm font-semibold text-[rgb(250,252,255)] shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] transition duration-300 hover:-translate-y-px hover:bg-[rgb(224,52,86)]"
+              className="rounded-[19px] bg-[rgb(239,68,101)] px-6 py-2.5 font-sora text-sm font-semibold text-[rgb(250,252,255)] shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] pressable hover:bg-[rgb(224,52,86)]"
             >
               Entrar
             </Link>

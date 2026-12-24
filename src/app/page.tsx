@@ -119,7 +119,7 @@ function NotebookSequence() {
             <div className="relative aspect-[1280/907] overflow-hidden rounded-t-[1.3rem] md:rounded-t-[1.9rem] bg-[#fafcff]">
               {NOTEBOOK_FRAMES.map(([t, tx, b, g], i) => (
                 <div key={t} aria-hidden={i !== frame}
-                  className={`absolute inset-0 bg-gradient-to-br ${g} text-white transition-opacity duration-500 ${i === frame ? "opacity-100" : "opacity-0"}`}>
+                  className={`absolute inset-0 bg-gradient-to-br ${g} text-white transition-opacity duration-300 ${i === frame ? "opacity-100" : "opacity-0"}`}>
                   <div className="absolute -right-24 -top-24 size-80 rounded-full bg-white/15" />
                   <div className="absolute -bottom-32 -left-20 size-96 rounded-full bg-black/15" />
                   <div className="relative flex h-full flex-col p-7 md:p-14">
@@ -144,7 +144,7 @@ function NotebookSequence() {
           <div className="mx-auto h-3 md:h-4 w-[104%] -translate-x-[2%] rounded-b-[2rem] bg-gradient-to-b from-[#cfdae5] to-[#8fa9bf] shadow-[0_25px_45px_-20px_rgba(4,21,38,.5)]" />
           <div className="mt-7 flex items-center justify-center gap-2" aria-hidden>
             {NOTEBOOK_FRAMES.map(([t], i) => (
-              <span key={t} className={`h-2 rounded-full transition-all duration-500 ${i === frame ? "w-10 bg-[rgb(239,68,101)]" : "w-2 bg-[rgb(163,184,204)]"}`} />
+              <span key={t} className={`h-2 w-10 origin-left rounded-full transition-[transform,opacity,background-color] duration-200 ease-out ${i === frame ? "scale-x-100 bg-[rgb(239,68,101)]" : "scale-x-[0.2] bg-[rgb(163,184,204)]"}`} />
             ))}
           </div>
           <p className="mt-3 text-center text-sm font-semibold text-[rgb(90,120,150)]">{title} · continue rolando</p>
@@ -252,7 +252,7 @@ export default function Home() {
         <p className="reveal reveal-d2 mx-auto mt-6 max-w-2xl text-center text-lg leading-relaxed text-[rgb(90,120,150)]">
           Atendimento por videochamada com profissionais capacitados, disponível em todo o Brasil pelo conect.MED.
         </p>
-        <Link href="/cadastrar" className="reveal reveal-d3 mt-9 inline-flex items-center gap-3 rounded-[32px] bg-[rgb(239,68,101)] px-9 py-4 font-sora text-base font-semibold text-[rgb(250,252,255)] shadow-[0_18px_40px_-14px_rgba(185,23,66,.65)] transition hover:-translate-y-0.5 hover:bg-[rgb(220,34,79)]">
+        <Link href="/cadastrar" className="reveal reveal-d3 mt-9 inline-flex items-center gap-3 rounded-[32px] bg-[rgb(239,68,101)] px-9 py-4 font-sora text-base font-semibold text-[rgb(250,252,255)] shadow-[0_18px_40px_-14px_rgba(185,23,66,.65)] pressable hover:bg-[rgb(220,34,79)]">
           Ativar minha conta <span aria-hidden className="text-xl leading-none">→</span>
         </Link>
 
@@ -431,7 +431,7 @@ export default function Home() {
                 <button onClick={() => setSolution(i)} className="w-full flex items-center gap-6 md:gap-10 py-7 text-left cursor-pointer group">
                   <span className={`font-display font-extrabold text-lg ${open ? "text-[#6e25d4]" : "text-[#b8c8d9]"}`}>{String(i + 1).padStart(2, "0")}</span>
                   <span className={`font-display font-extrabold tracking-tight text-2xl md:text-4xl flex-1 transition group-hover:text-[#6e25d4] ${open ? "text-[#6e25d4]" : ""}`}>{title}</span>
-                  <span className={`grid place-items-center size-12 shrink-0 rounded-full border-2 text-xl transition duration-500 ${open ? "rotate-45 border-[#6e25d4] text-[#6e25d4]" : "border-[#cfdae5]"}`}>+</span>
+                  <span className={`grid place-items-center size-12 shrink-0 rounded-full border-2 text-xl transition-transform duration-200 ease-out ${open ? "rotate-45 border-[#6e25d4] text-[#6e25d4]" : "border-[#cfdae5]"}`}>+</span>
                 </button>
                 <div className={`accordion-panel ${open ? "open" : ""}`}>
                   <div>
@@ -491,7 +491,7 @@ export default function Home() {
           <div className="flex justify-center gap-2.5 mt-9">
             {STORIES.map((_, i) => (
               <button key={i} aria-label={`História ${i + 1}`} onClick={() => setStory(i)}
-                className={`h-2.5 rounded-full transition-all duration-500 cursor-pointer ${i === story ? "w-10 bg-white" : "w-2.5 bg-white/30 hover:bg-white/60"}`} />
+                className={`pressable h-2.5 w-10 origin-left rounded-full transition-[transform,opacity,background-color] duration-200 ease-out cursor-pointer ${i === story ? "scale-x-100 bg-white" : "scale-x-[0.25] bg-white/30 hover:bg-white/60"}`} />
             ))}
           </div>
         </div>
