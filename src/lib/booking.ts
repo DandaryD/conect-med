@@ -27,7 +27,7 @@ export type BookingKind = "scheduled" | "urgent";
  * do usuário autenticado). A isenção é silenciosa: nenhuma tela menciona
  * gratuidade, teste ou valor zero.
  */
-export const PAYMENT_EXEMPT_EMAIL = "sudosuddry@gmail.com";
+export const PAYMENT_EXEMPT_EMAIL = "lucasdpaulaferreira@gmail.com";
 export function isPaymentExemptEmail(email?: string | null): boolean {
   return (email ?? "").trim().toLowerCase() === PAYMENT_EXEMPT_EMAIL;
 }

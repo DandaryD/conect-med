@@ -26,10 +26,10 @@ describe("consulta agora", () => {
     expect(canProfessionalAccept("scheduled", "waiting", "paid")).toBe(false);
   });
   it("exceção de teste é só do perfil liberado", () => {
-    expect(isPaymentExemptEmail("sudosuddry@gmail.com")).toBe(true);
-    expect(isPaymentExemptEmail(" SudoSuddry@Gmail.com ")).toBe(true);
+    expect(isPaymentExemptEmail("lucasdpaulaferreira@gmail.com")).toBe(true);
+    expect(isPaymentExemptEmail(" LucasDPaulaFerreira@Gmail.com ")).toBe(true);
     expect(isPaymentExemptEmail("outro@gmail.com")).toBe(false);
-    expect(isPaymentExemptEmail("sudosuddry@gmail.com.evil.com")).toBe(false);
+    expect(isPaymentExemptEmail("lucasdpaulaferreira@gmail.com.evil.com")).toBe(false);
     expect(isPaymentExemptEmail(undefined)).toBe(false);
   });
   it("consulta liberada para teste chega ao médico sem pagamento", () => {

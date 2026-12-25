@@ -1,3 +1,6 @@
+## 2026-12-25 — Troca da conta isenta
+- Isenção silenciosa passa para lucasdpaulaferreira@gmail.com no banco e no espelho do cliente; migration 20261225083000_troca_isencao_exclui_sudosuddry.sql confere a nova conta paciente ativa antes de trocar e exclui sudosuddry@gmail.com somente sem histórico clínico (com consultas/prescrições, preserva e reporta bloqueio).
+
 ## 2026-12-25 — Excluir paciente e médico no admin
 - Botão Excluir nas listas de pacientes e médicos, com justificativa, confirmação e auditoria; RPC `admin_delete_account` só da Superadministradora. Com consultas no histórico a exclusão é bloqueada (suspender preserva prontuário/financeiro).
 
