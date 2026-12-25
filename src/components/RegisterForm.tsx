@@ -13,6 +13,7 @@ import {
 } from "@/lib/registration";
 import { updateState } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
+import { CONSENT_VERSION, maskCpf, maskPhone, normalizePregnancy } from "@/lib/patient-health";
 
 const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 // Perfil médico exclusivo: CRM + RQE opcional. Sem outros conselhos.
@@ -23,8 +24,11 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
   const router = useRouter();
   const professional = kind === "professional";
   const [form, setForm] = useState({
-    name: "", email: "", password: "", phone: "",
-    birthDate: "", cpf: "", allergies: "",
+    name: "", email: "", password: "", confirmPassword: "", phone: "",
+    birthDate: "", cpf: "", allergies: "", sex: "" as "" | "homem" | "mulher",
+    pregnant: null as boolean | null, pregnancyMonths: "",
+    emergencyName: "", emergencyPhone: "",
+    privacyConsent: false, dataProcessingConsent: false,
     category: "Médico(a)", councilType: "CRM",
     councilNumber: "", councilState: "SP", rqeNumber: "",
     lgpdConsent: false, telemedicineConsent: false, termsConsent: false,
@@ -68,8 +72,17 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
           allergies: professional ? null : (form.allergies.trim() || null),
           category: professional ? "Médico(a)" : null,
           rqe_number: professional ? (form.rqeNumber.trim() || null) : null,
-          lgpd_consent: form.lgpdConsent, telemedicine_consent: professional ? null : form.telemedicineConsent,
-          terms_consent: professional ? form.termsConsent : null, consent_version: "2026-12-25-v1",
+          lgpd_consent: professional ? form.lgpdConsent : form.privacyConsent,
+          telemedicine_consent: professional ? null : form.dataProcessingConsent,
+          terms_consent: form.termsConsent, privacy_notice_consent: professional ? null : form.privacyConsent,
+          data_processing_consent: professional ? null : form.dataProcessingConsent,
+          consent_version: CONSENT_VERSION,
+          biological_sex: professional ? null : form.sex,
+          is_pregnant: professional ? null : normalizePregnancy({sex:form.sex,pregnant:form.pregnant,months:form.pregnancyMonths}).pregnant,
+          pregnancy_months: professional ? null : (normalizePregnancy({sex:form.sex,pregnant:form.pregnant,months:form.pregnancyMonths}).months || null),
+          emergency_contact_name: professional ? null : form.emergencyName.trim(),
+          emergency_contact_phone: professional ? null : form.emergencyPhone.replace(/\D/g, ""),
+          user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 300) : null,
           specialty_id: professional ? specialty.id : null,
           specialty_ids: professional ? specialtyIds.join(",") : null,
           council: professional ? council : null,
@@ -106,10 +119,13 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
           council_state: form.councilState,
         }).eq("user_id", data.user.id);
       } else {
+        const preg = normalizePregnancy({ sex: form.sex, pregnant: form.pregnant, months: form.pregnancyMonths });
         await sb.from("patients").update({
-          birth_date: form.birthDate,
-          cpf: form.cpf.replace(/\D/g, "") || null,
-          allergies: form.allergies.trim() || null,
+          birth_date: form.birthDate, cpf: form.cpf.replace(/\D/g, ""),
+          allergies: form.allergies.trim() || null, biological_sex: preg.sex || null,
+          is_pregnant: preg.pregnant, pregnancy_months: preg.months || null,
+          emergency_contact_name: form.emergencyName.trim(),
+          emergency_contact_phone: form.emergencyPhone.replace(/\D/g, ""),
         }).eq("user_id", data.user.id);
       }
       const profile = await fetchProfile(sb as never, data.user.id, form.email);
@@ -147,16 +163,32 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
           <div><label className="label">E-mail</label>
             <input className="input" type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="voce@email.com" /></div>
           <div><label className="label">Telefone / WhatsApp</label>
-            <input className="input" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="(85) 99999-9999" /></div>
-          <div className="sm:col-span-2"><label className="label">Senha</label>
-            <input className="input" type="password" autoComplete="new-password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="Mínimo 8 caracteres" /></div>
+            <input className="input" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", maskPhone(e.target.value))} placeholder="(85) 99999-9999" /></div>
+          <div><label className="label">Criar senha</label>
+            <input className="input" type="password" autoComplete="new-password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="8+ caracteres, letras e números" /></div>
+          {!professional && <div><label className="label">Confirmar senha</label>
+            <input className="input" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={(e) => set("confirmPassword", e.target.value)} /></div>}
 
           {!professional && (
             <>
               <div><label className="label">Data de nascimento</label>
                 <input className="input" type="date" autoComplete="bday" value={form.birthDate} onChange={(e) => set("birthDate", e.target.value)} /></div>
-              <div><label className="label">CPF (opcional)</label>
-                <input className="input" inputMode="numeric" value={form.cpf} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" /></div>
+              <div><label className="label">CPF</label>
+                <input className="input" inputMode="numeric" value={form.cpf} onChange={(e) => set("cpf", maskCpf(e.target.value))} placeholder="000.000.000-00" /></div>
+              <div><label className="label">Sexo biológico</label>
+                <select className="input" value={form.sex} onChange={(e) => setForm(c => ({...c, sex: e.target.value as ""|"homem"|"mulher", pregnant: null, pregnancyMonths: ""}))}>
+                  <option value="">Selecione</option><option value="homem">Homem</option><option value="mulher">Mulher</option></select></div>
+              {form.sex === "mulher" && <div><label className="label">É gestante?</label>
+                <select className="input" value={form.pregnant === null ? "" : form.pregnant ? "sim" : "nao"} onChange={(e) => setForm(c => ({...c, pregnant: e.target.value === "" ? null : e.target.value === "sim", pregnancyMonths: ""}))}>
+                  <option value="">Selecione</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>}
+              {form.sex === "mulher" && form.pregnant && <div><label className="label">Quantos meses?</label>
+                <select className="input" value={form.pregnancyMonths} onChange={(e) => set("pregnancyMonths", e.target.value)}>
+                  <option value="">Selecione</option>{[1,2,3,4,5,6,7,8,9].map(m => <option key={m} value={m}>{m} {m===1?"mês":"meses"}</option>)}
+                  <option value="nao_sabe">Não sabe</option></select></div>}
+              <div><label className="label">Nome do contato de emergência</label>
+                <input className="input" value={form.emergencyName} onChange={(e) => set("emergencyName", e.target.value)} /></div>
+              <div><label className="label">Número do contato de emergência</label>
+                <input className="input" type="tel" value={form.emergencyPhone} onChange={(e) => set("emergencyPhone", maskPhone(e.target.value))} placeholder="(85) 99999-9999" /></div>
               <div className="sm:col-span-2"><label className="label">Alergias conhecidas (opcional)</label>
                 <input className="input" value={form.allergies} onChange={(e) => set("allergies", e.target.value)} placeholder="Ex.: dipirona, penicilina ou nenhuma" /></div>
             </>
@@ -194,9 +226,20 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
             </>
           )}
 
-          <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.lgpdConsent} onChange={(e)=>setForm(c=>({...c,lgpdConsent:e.target.checked}))} /> Aceito o consentimento LGPD (versão 2026-12-25-v1).</label>
-          {!professional && <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.telemedicineConsent} onChange={(e)=>setForm(c=>({...c,telemedicineConsent:e.target.checked}))} /> Aceito o consentimento de telemedicina.</label>}
-          {professional && <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.termsConsent} onChange={(e)=>setForm(c=>({...c,termsConsent:e.target.checked}))} /> Aceito os termos de uso e políticas da plataforma.</label>}
+          {professional && <>
+            <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.lgpdConsent} onChange={(e)=>setForm(c=>({...c,lgpdConsent:e.target.checked}))} /> Aceito o consentimento LGPD.</label>
+            <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.termsConsent} onChange={(e)=>setForm(c=>({...c,termsConsent:e.target.checked}))} /> Aceito os termos de uso e políticas da plataforma.</label></>}
+          {!professional && <div className="grid gap-3 sm:col-span-2">
+            {([
+              ["termsConsent","Aceite dos termos de uso","Uso da plataforma de teleconsulta, regras de agendamento, pagamento, cancelamento e responsabilidades do paciente e do médico."],
+              ["privacyConsent","Ciência do aviso de privacidade","Como coletamos, usamos, guardamos e protegemos seus dados, seus direitos LGPD e canais de contato do encarregado."],
+              ["dataProcessingConsent","Informações sobre o tratamento de dados pessoais","Dados de saúde são sensíveis: são tratados para atendimento médico, com acesso restrito ao médico vinculado e registro de consentimento."],
+            ] as const).map(([key,label,text]) => (
+              <div key={key} className="text-sm">
+                <label className="flex gap-2"><input type="checkbox" checked={form[key]} onChange={(e)=>setForm(c=>({...c,[key]:e.target.checked}))} /> {label} (versão {CONSENT_VERSION})</label>
+                <details className="ml-6 mt-1 text-slate-600"><summary className="cursor-pointer font-semibold text-brand">Ler texto</summary><p className="mt-1">{text} Texto final sujeito a revisão jurídica.</p></details>
+              </div>))}
+          </div>}
           {error && <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 sm:col-span-2">{error}</p>}
           {info && <p className="rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700 sm:col-span-2">{info}</p>}
           <button className="btn w-full sm:col-span-2" disabled={busy}>

@@ -13,6 +13,7 @@ import {
 } from "@/lib/dispatch-client";
 import type { PaymentMethod } from "@/lib/types";
 import { formatBRL } from "@/lib/utils";
+import { fetchHealthProfile, isHealthProfileComplete } from "@/lib/patient-health";
 
 // Consulta agora com fila sequencial: o paciente NÃO escolhe o médico.
 // Depois do pagamento confirmado (ou perfil isento liberado), o banco
@@ -39,6 +40,8 @@ export default function ProntoAtendimento() {
   // flash de "Aguardando pagamento" antes do 1º poll; nada é exibido sobre
   // isenção — a tela é idêntica para todos os perfis.
   const [initialPaymentStatus, setInitialPaymentStatus] = useState("pending");
+  const [showProfilePopup, setShowProfilePopup] = useState(false);
+  useEffect(() => { fetchHealthProfile().then(p => { if (!isHealthProfileComplete(p)) setShowProfilePopup(true); }).catch(() => {}); }, []);
 
   // Acompanha a busca: aceite leva direto para a sala de vídeo.
   useEffect(() => {
@@ -149,6 +152,18 @@ export default function ProntoAtendimento() {
 
   return (
     <div className="py-12 max-w-2xl mx-auto">
+      {showProfilePopup && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="perfil-popup">
+          <div className="card max-w-md w-full">
+            <h2 id="perfil-popup" className="text-xl font-extrabold">Complete seu perfil e saúde</h2>
+            <p className="text-slate-600 mt-2">Recomendamos completar endereço e dados de saúde para um atendimento mais seguro e ágil. Você pode continuar a consulta agora mesmo assim.</p>
+            <div className="grid gap-3 mt-6">
+              <Link href="/paciente?secao=perfil" className="btn text-center">Completar meu perfil e saúde</Link>
+              <button className="btn-ghost" onClick={() => setShowProfilePopup(false)}>Continuar para consulta mesmo assim</button>
+            </div>
+          </div>
+        </div>
+      )}
       <span className="chip">Consulta agora</span>
       <h1 className="text-3xl md:text-4xl font-extrabold mt-3">Realizar consulta agora</h1>
       <p className="text-slate-600 mt-2">

@@ -1,3 +1,14 @@
+## 2026-12-25 — Cadastro paciente LGPD, perfil de saúde e exames
+- Cadastro novo de paciente exige nome/sobrenome, CPF válido único, nascimento,
+  sexo biológico/gestação condicional, celular, contato de emergência, senha
+  confirmada e 3 aceites obrigatórios versionados (append-only no banco).
+- Consulta agora mostra popup não bloqueante se perfil/saúde incompleto, sem
+  alterar fila/despacho. "Meu perfil e saúde" ganhou endereço (ViaCEP opcional),
+  histórico, físicos, complementares e exames por câmera/arquivo em bucket
+  privado `patient-exams` (URL assinada, RLS paciente/médico vinculado).
+- Migration `20261225080000_cadastro_paciente_lgpd_perfil_saude.sql`, colunas
+  nullable para não quebrar contas legadas.
+
 ## 2026-12-25 — Isenção de teste silenciosa na tela
 - A conta isenta de pagamento (regra permanente no banco) passa pelo
   fluxo normal de agendamento e consulta agora: nenhuma tela menciona

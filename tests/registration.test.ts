@@ -8,11 +8,14 @@ import {
 } from "@/lib/registration";
 
 const patient = {
-  name: "Paciente Teste", email: "paciente@exemplo.com", password: "senha-segura",
-  phone: "(85) 99999-9999", birthDate: "1990-01-15", cpf: "", allergies: "",
+  name: "Paciente Teste", email: "paciente@exemplo.com", password: "senha123", confirmPassword: "senha123",
+  phone: "(85) 99999-9999", birthDate: "1990-01-15", cpf: "529.982.247-25", allergies: "",
+  sex: "homem" as const, pregnant: null, pregnancyMonths: "",
+  emergencyName: "Contato Teste", emergencyPhone: "(85) 98888-8888",
+  termsConsent: true, privacyConsent: true, dataProcessingConsent: true,
 };
 const professional = {
-  name: "Profissional Teste", email: "profissional@exemplo.com", password: "senha-segura",
+  name: "Profissional Teste", email: "profissional@exemplo.com", password: "senha123",
   phone: "(85) 99999-9999", category: "Médico(a)", specialtyIds: ["clinica-geral", "cardiologia"],
   councilType: "CRM", councilNumber: "123.456", councilState: "CE",
   modalities: ["video", "chat"],
@@ -35,7 +38,7 @@ describe("cadastros separados", () => {
     expect(validateProfessionalRegistration({ ...professional, councilType: "CRO" })).toMatch(/CRM/);
     expect(validateProfessionalRegistration({ ...professional, category: "Psicólogo(a)" })).toMatch(/médicos/);
     expect(validateProfessionalRegistration({ ...professional, rqeNumber: "12345" })).toBeNull();
-    expect(validatePatientRegistration({ ...patient, lgpdConsent: false })).toMatch(/LGPD/);
+    expect(validatePatientRegistration({ ...patient, privacyConsent: false })).toMatch(/três/);
   });
 
   it("status do profissional só libera atendimento quando aprovado", () => {

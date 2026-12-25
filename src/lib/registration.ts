@@ -1,11 +1,15 @@
 import type { ProfessionalStatus } from "./types";
 import { isValidEmail } from "./utils";
+import { isValidCpf, onlyDigits, validatePregnancy, type BiologicalSex } from "./patient-health";
 
 // Regras puras dos cadastros separados. Paciente entra ativo, sem aprovação;
 // profissional entra pendente e só atende depois da aprovação administrativa.
 export interface PatientRegistration {
   name: string; email: string; password: string; phone: string;
   birthDate: string; cpf: string; allergies: string;
+  confirmPassword?: string; sex?: BiologicalSex; pregnant?: boolean | null;
+  pregnancyMonths?: string; emergencyName?: string; emergencyPhone?: string;
+  termsConsent?: boolean; privacyConsent?: boolean; dataProcessingConsent?: boolean;
   lgpdConsent?: boolean; telemedicineConsent?: boolean;
 }
 
@@ -19,9 +23,9 @@ export interface ProfessionalRegistration {
 const digits = (value: string) => value.replace(/\D/g, "");
 
 function validateBase(form: { name: string; email: string; password: string; phone: string }) {
-  if (form.name.trim().length < 3) return "Informe seu nome completo.";
+  if (form.name.trim().split(/\s+/).filter(Boolean).length < 2) return "Informe nome e sobrenome.";
   if (!isValidEmail(form.email)) return "Informe um e-mail válido.";
-  if (form.password.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
+  if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) return "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
   if (digits(form.phone).length < 10) return "Informe um telefone/WhatsApp válido com DDD.";
   return null;
 }
@@ -32,9 +36,14 @@ export function validatePatientRegistration(form: PatientRegistration): string |
   if (!form.birthDate) return "Informe sua data de nascimento.";
   const birth = new Date(`${form.birthDate}T12:00:00`);
   if (Number.isNaN(birth.getTime()) || birth > new Date()) return "Informe uma data de nascimento válida.";
-  if (form.cpf && digits(form.cpf).length !== 11) return "O CPF precisa ter 11 números.";
-  if (form.lgpdConsent === false) return "Aceite o consentimento LGPD para continuar.";
-  if (form.telemedicineConsent === false) return "Aceite o consentimento de telemedicina para continuar.";
+  if (!isValidCpf(form.cpf)) return "Informe um CPF válido.";
+  if (form.confirmPassword !== undefined && form.confirmPassword !== form.password) return "As senhas não conferem.";
+  const preg = validatePregnancy({ sex: form.sex ?? "", pregnant: form.pregnant ?? null, months: form.pregnancyMonths ?? "" });
+  if (preg) return preg;
+  if ((form.emergencyName ?? "").trim().split(/\s+/).filter(Boolean).length < 2) return "Informe o nome completo do contato de emergência.";
+  if (onlyDigits(form.emergencyPhone ?? "").length < 10) return "Informe o celular do contato de emergência com DDD.";
+  if (!form.termsConsent || !form.privacyConsent || !form.dataProcessingConsent)
+    return "Aceite os três itens obrigatórios para criar a conta.";
   return null;
 }
 

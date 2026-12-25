@@ -15,6 +15,7 @@ import type { Appointment } from "@/lib/types";
 import type { PrescriptionSummary } from "@/lib/prescriptions";
 import { formatDateBR, formatBRL } from "@/lib/utils";
 import ProfileSidebar from "@/components/ProfileSidebar";
+import PatientHealthProfile from "@/components/PatientHealthProfile";
 
 // Portal do paciente com menu lateral enxuto: Início, Minhas consultas,
 // Receitas e documentos, Meus exames e anexos, Meu perfil e saúde,
@@ -33,7 +34,8 @@ const MENU: { id: Section; label: string; icon: string }[] = [
 type Apt = Appointment & { professionalName?: string; professionalCouncil?: string };
 
 export default function Paciente() {
-  const [section, setSection] = useState<Section>("inicio");
+  const [section, setSection] = useState<Section>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("secao") === "perfil" ? "perfil" : "inicio");
   const [mine, setMine] = useState<Apt[]>([]);
   const [loadError, setLoadError] = useState("");
   const [docs, setDocs] = useState<PrescriptionSummary[]>([]);
@@ -208,30 +210,10 @@ export default function Paciente() {
           </>
         )}
 
-        {section === "perfil" && (
-          <>
+        {section === "perfil" && (<>
             <h2 className="text-xl font-extrabold">Meu perfil e saúde</h2>
-            {profile ? (
-              <div className="card mt-4 grid gap-4 max-w-xl">
-                <p className="text-sm"><strong>{profile.name}</strong><br />
-                  <span className="text-slate-600">{profile.email}</span>
-                  {profile.birthDate && <><br /><span className="text-slate-600">Nascimento: {formatDateBR(profile.birthDate)}</span></>}
-                </p>
-                <label className="grid gap-1.5 text-sm font-semibold">Telefone / WhatsApp
-                  <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(00) 00000-0000" />
-                </label>
-                <label className="grid gap-1.5 text-sm font-semibold">Alergias conhecidas
-                  <input className="input" value={allergies} onChange={(e) => setAllergies(e.target.value)} placeholder="Ex.: dipirona, penicilina ou nenhuma" />
-                  <span className="text-xs font-normal text-slate-500">Informado por você, para agilizar o atendimento.</span>
-                </label>
-                <div className="flex items-center gap-3">
-                  <button className="btn !py-2.5 text-sm" onClick={saveHealth}>Salvar</button>
-                  {saveMsg && <span className="text-sm text-slate-600">{saveMsg}</span>}
-                </div>
-              </div>
-            ) : <p className="text-slate-500 text-sm mt-4">Carregando seu perfil…</p>}
-          </>
-        )}
+            <PatientHealthProfile />
+          </>)}
 
         {section === "financeiro" && (
           <>
