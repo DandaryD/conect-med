@@ -88,13 +88,13 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={title}>
           <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)}
             className="absolute inset-0 cursor-pointer bg-black/40 backdrop-blur-[2px]" />
-          <aside className="absolute inset-y-3 left-3 w-[min(300px,86vw)] overflow-y-auto rounded-[2rem] bg-white/95 p-4 shadow-2xl backdrop-blur">
+          <aside className="liquid-glass glass-readable liquid-scroll absolute inset-y-3 left-3 w-[min(300px,86vw)] rounded-[2rem] p-4">
             {nav(false, () => setDrawer(false))}
           </aside>
         </div>
       )}
       {/* Desktop: lateral fixa que recolhe para trilho de ícones. */}
-      <aside className={`sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[2rem] bg-white/90 p-4 shadow-xl shadow-violet-950/5 ring-1 ring-violet-100 backdrop-blur transition-[width] duration-300 lg:block ${collapsed ? "w-[76px]" : "w-[260px]"}`}>
+      <aside className={`liquid-glass glass-readable liquid-scroll sticky top-24 hidden max-h-[calc(100dvh-7rem)] rounded-[2rem] p-4 transition-[width] duration-300 lg:block ${collapsed ? "w-[76px]" : "w-[260px]"}`}>
         {nav(collapsed, () => setCollapsed(!collapsed))}
       </aside>
     </>

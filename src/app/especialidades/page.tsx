@@ -16,7 +16,7 @@ export default function Especialidades() {
     <div className="py-12">
       <h1 className="text-3xl md:text-4xl font-extrabold">Especialidades</h1>
       <p className="text-slate-600 mt-2">Escolha a área e agende com um profissional verificado.</p>
-      <input className="input mt-6 max-w-xl" placeholder="Buscar especialidade ou profissional…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input glass-search mt-6 max-w-xl" placeholder="Buscar especialidade ou profissional…" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
         {specs.map((s) => <SpecialtyCard key={s.id} s={s} />)}
       </div>

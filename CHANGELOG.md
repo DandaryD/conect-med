@@ -1,5 +1,19 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Visual liquid glass
+
+- CSS liquid glass de Sudo aplicado com as variáveis exatas
+  (`--lg-opacity: 0.00`, blur 5.5px, saturate 200%, brightness 1.06,
+  contrast 1.04, bordas e especular em 1.00) e as classes
+  `.liquid-glass`, `.glass-card`, `.glass-pill`, `.glass-search` e
+  `.glass-segmented` (card 24px; pill/search/segmented 9999px).
+- Material estendido aos cartões, painéis, cabeçalho, sidebar dos três
+  perfis, modal do plantão, pílula flutuante, buscas, abas segmentadas,
+  chips, botões ghost e campos. Como a opacidade pedida é zero,
+  superfícies com texto têm véu claro/escuro de leitura; especular fica
+  atrás do conteúdo, rolagem da sidebar/tabelas/autocomplete e posição
+  sticky/fixa preservadas. ECG e grade de fundo intactos.
+
 ## 2026-12-25 — Único profissional: notificação fica aberta
 
 - Regra nova: se só houver um profissional elegível para a consulta

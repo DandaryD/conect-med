@@ -99,9 +99,9 @@ export default function PatientRoomPanel(p: Props) {
   }
 
   return (
-    <aside className="card !p-4 flex flex-col min-h-80 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[62vh] max-lg:shadow-2xl">
+    <aside className="card liquid-scroll !p-4 flex flex-col min-h-80 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[62vh] max-lg:shadow-2xl">
       <div className="flex items-center gap-2">
-        <div className="flex gap-1.5 flex-1" role="tablist" aria-label="Painel da consulta">
+        <div className="glass-segmented flex-1" role="tablist" aria-label="Painel da consulta">
           {([["chat", "Chat"], ["docs", `Documentos${docs.length ? ` (${docs.length})` : ""}`], ["resumo", "Resumo"]] as [Tab, string][]).map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold ${tab === key ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>

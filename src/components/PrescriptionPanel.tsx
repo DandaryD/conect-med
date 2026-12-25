@@ -262,7 +262,7 @@ export default function PrescriptionPanel({
             </ul>
           )}
 
-          <div className="flex gap-2">
+          <div className="glass-segmented">
             <button className={itemKind === "medication" ? "btn !py-2 text-sm" : "btn-ghost !py-2 text-sm"}
               onClick={() => setItemKind("medication")}>Medicamentos</button>
             <button className={itemKind === "exam" ? "btn !py-2 text-sm" : "btn-ghost !py-2 text-sm"}
@@ -272,7 +272,7 @@ export default function PrescriptionPanel({
           {itemKind === "medication" && !freeText && (
             <div className="relative">
               <label className="label">Buscar medicamento (catálogo Anvisa)</label>
-              <input className="input" value={query} onChange={(e) => onSearch(e.target.value)}
+              <input className="input glass-search" value={query} onChange={(e) => onSearch(e.target.value)}
                 placeholder="Nome comercial ou princípio ativo…" />
               {results.length > 0 && (
                 <ul className="absolute z-10 mt-1 w-full card !p-2 grid gap-1 max-h-64 overflow-auto">

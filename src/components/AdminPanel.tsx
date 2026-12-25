@@ -128,7 +128,7 @@ export default function AdminPanel() {
       <section className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-extrabold flex-1">{SECTIONS.find(([id]) => id === section)?.[1]}</h1>
-          <input className="input w-full sm:!w-72" placeholder="Buscar nome, registro, e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Busca" />
+          <input className="input glass-search w-full sm:!w-72" placeholder="Buscar nome, registro, e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Busca" />
         </div>
         <div>          <p className={`text-sm mt-2 rounded-2xl px-4 py-2.5 ${remoteError ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">
             {remoteLoading ? "Fonte: Supabase — carregando dados reais…"
@@ -139,7 +139,7 @@ export default function AdminPanel() {
         {feedback && <p className={`text-sm mt-3 rounded-2xl px-4 py-2.5 ${feedback.startsWith("Não foi possível") ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">{feedback}</p>}
 
         {section === "overview" && <>
-          <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Período">
+          <div className="glass-segmented flex-wrap mt-5" role="group" aria-label="Período">
             {([["today","Hoje"],["7d","7 dias"],["30d","30 dias"],["month","Mês atual"],["custom","Personalizado"]] as [Period,string][]).map(([id,label]) =>
               <button key={id} className={period===id?"btn !py-2 text-sm":"btn-ghost !py-2 text-sm"} onClick={() => setPeriod(id)}>{label}</button>)}
             {period === "custom" && <><input type="date" className="input !w-40" value={from} onChange={(e)=>setFrom(e.target.value)} /><input type="date" className="input !w-40" value={to} onChange={(e)=>setTo(e.target.value)} /></>}
