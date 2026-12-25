@@ -1,11 +1,13 @@
 "use client";
 // Painel administrativo Connect Med — Etapa 1.
-// Fonte de dados: Supabase (tabelas existentes, RLS) quando configurado e
-// logado como admin; sem Supabase, estado demo local ROTULADO como demo.
+// Fonte de dados: com Supabase configurado, SOMENTE linhas reais das tabelas
+// (RLS) — nunca o seed demo; sem Supabase, demo local ROTULADO como demo.
 // Nunca exibe prontuário, prescrição ou conteúdo clínico.
 import { useEffect, useMemo, useState } from "react";
 import { SPECIALTIES, specialtyById } from "@/lib/data";
-import { notify, updateState, useDemoState } from "@/lib/store";
+import { emptyState, notify, updateState, useDemoState } from "@/lib/store";
+import { mapRemoteAdmin, type RemoteAdminRows } from "@/lib/admin-data";
+import type { DemoState } from "@/lib/types";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, type Period } from "@/lib/admin";
 import { formatBRL, formatDateBR, uid, STATUS_LABEL } from "@/lib/utils";
@@ -22,34 +24,57 @@ const PROF_STATUS: Record<string, string> = { pending: "Pendente", in_review: "E
 const TICKET_STATUS: Record<TicketStatus, string> = { open: "Aberto", in_progress: "Em atendimento", waiting_user: "Aguardando usuário", waiting_internal: "Aguardando setor interno", resolved: "Resolvido", closed: "Encerrado" };
 
 export default function AdminPanel() {
-  const state = useDemoState();
+  const demoState = useDemoState();
+  // Produção: estado montado só das tabelas reais. Começa vazio (sem demo)
+  // e, se a leitura falhar, continua vazio com o erro no banner.
+  const [remoteData, setRemoteData] = useState<Omit<DemoState, "user" | "notifications"> | null>(null);
+  const [remoteError, setRemoteError] = useState("");
+  const [remoteLoading, setRemoteLoading] = useState(supabaseConfigured);
+  const state: DemoState = useMemo(() => supabaseConfigured
+    ? { ...emptyState(), ...(remoteData ?? {}), user: demoState.user, notifications: demoState.notifications }
+    : demoState, [remoteData, demoState]);
+  // Mutação no estado exibido: demo grava no localStorage; produção grava no
+  // estado remoto (a persistência real é feita nas chamadas ao Supabase).
+  function patchState(fn: (s: DemoState) => DemoState) {
+    if (!supabaseConfigured) { updateState(fn); return; }
+    setRemoteData((prev) => {
+      const next = fn({ ...emptyState(), ...(prev ?? {}), user: demoState.user, notifications: demoState.notifications });
+      const rest = { professionals: next.professionals, patients: next.patients,
+        appointments: next.appointments, payments: next.payments, tickets: next.tickets, audit: next.audit };
+      return rest;
+    });
+  }
   const [section, setSection] = useState<Section>("overview");
   const [collapsed, setCollapsed] = useState(false);
   const [period, setPeriod] = useState<Period>("30d");
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [query, setQuery] = useState(""); const [feedback, setFeedback] = useState("");
-  const [remote, setRemote] = useState<string>("");
   const role = adminRoleOf(state.user);
   const metrics = useMemo(() => overviewMetrics(state, period, from, to), [state, period, from, to]);
   const today = new Date().toISOString().slice(0, 10);
 
-  // Com Supabase: carrega contagens reais (RLS decide o que o admin enxerga).
+  // Com Supabase: carrega as linhas reais (RLS decide o que o admin enxerga).
   useEffect(() => {
-    const sb = getSupabase(); if (!sb || state.user?.role !== "admin") return;
+    const sb = getSupabase(); if (!sb || demoState.user?.role !== "admin") return;
     (async () => {
-      const tables = ["users", "professionals", "appointments", "payments"] as const;
-      const counts: string[] = [];
-      for (const t of tables) {
-        const { count, error } = await sb.from(t).select("*", { count: "exact", head: true });
-        counts.push(error ? `${t}: sem acesso (${error.message})` : `${t}: ${count ?? 0}`);
-      }
-      setRemote(counts.join(" · "));
+      setRemoteLoading(true);
+      const tables = ["users", "professionals", "patients", "appointments", "payments",
+        "support_tickets", "support_messages", "audit_logs"] as const;
+      const rows: RemoteAdminRows = {}; const errors: string[] = [];
+      await Promise.all(tables.map(async (t) => {
+        const { data, error } = await sb.from(t).select("*").order("created_at", { ascending: false }).limit(500);
+        if (error) errors.push(`${t}: ${error.message || error.code || "sem acesso (RLS)"}`);
+        else rows[t] = data ?? [];
+      }));
+      setRemoteData(mapRemoteAdmin(rows));
+      setRemoteError(errors.join(" · "));
+      setRemoteLoading(false);
     })();
-  }, [state.user?.role]);
+  }, [demoState.user?.role]);
 
   function audit(action: string, entity: string, entityId: string, justification = "") {
     const entry = { id: uid("aud"), actor: state.user?.email ?? "admin", action, entity, entityId, justification, result: "ok", createdAt: new Date().toISOString() };
-    updateState((s) => ({ ...s, audit: [entry, ...s.audit] }));
+    patchState((s) => ({ ...s, audit: [entry, ...s.audit] }));
     const sb = getSupabase();
     if (sb && state.user) void sb.from("audit_logs").insert({ actor_id: state.user.id, action, entity, entity_id: entityId, metadata: { justification } });
   }
@@ -62,9 +87,15 @@ export default function AdminPanel() {
       const future = state.appointments.filter((a) => a.professionalId === p.id && a.date >= today && a.status === "scheduled");
       if (future.length && !window.confirm(`${future.length} consulta(s) futura(s) serão afetadas. Suspender mesmo assim? Reagende/cancele na agenda.`)) return;
     }
-    updateState((s) => ({ ...s, professionals: s.professionals.map((x) => x.id === p.id ? { ...x, status, approved: status === "approved", reviewNote: justification } : x) }));
     const sb = getSupabase();
-    if (sb) await sb.from("professionals").update({ approved: status === "approved", status }).eq("id", p.id);
+    if (sb) {
+      const { error } = await sb.from("professionals")
+        .update({ approved: status === "approved", status, review_note: justification || null }).eq("id", p.id);
+      if (error) { setFeedback(`Não foi possível salvar no Supabase: ${error.message}`); return; }
+      await sb.from("professional_approvals").insert({ professional_id: p.id, admin_id: state.user?.id,
+        decision: status === "approved" ? "approved" : status, justification });
+    }
+    patchState((s) => ({ ...s, professionals: s.professionals.map((x) => x.id === p.id ? { ...x, status, approved: status === "approved", reviewNote: justification } : x) }));
     audit(`professional.${status}`, "professional", p.id, justification);
     done(`${p.name}: ${PROF_STATUS[status]}.`);
   }
@@ -115,9 +146,17 @@ export default function AdminPanel() {
           <h1 className="text-3xl font-extrabold flex-1">{SECTIONS.find(([id]) => id === section)?.[1]}</h1>
           <input className="input w-full sm:!w-72" placeholder="Buscar nome, registro, e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Busca" />
         </div>
-        <p className="text-sm mt-2 rounded-2xl px-4 py-2.5 bg-amber-50 text-amber-900">
-          {supabaseConfigured ? <>Fonte: Supabase (RLS). {remote || "Carregando contagens reais…"}</> : "Modo demo local: dados fictícios deste navegador, não são dados reais da plataforma."}
-        </p>
+        {supabaseConfigured ? (
+          <p className={`text-sm mt-2 rounded-2xl px-4 py-2.5 ${remoteError ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">
+            {remoteLoading ? "Fonte: Supabase — carregando dados reais…"
+              : remoteError ? <>Fonte: Supabase (produção). Leitura bloqueada em {remoteError}. Nenhum dado demo é exibido — aplique <code>supabase/fix-admin-rls.sql</code> no SQL Editor.</>
+              : <>Fonte: Supabase — dados reais da plataforma (RLS). {state.professionals.length} profissional(is) · {state.patients.length} paciente(s) · {state.appointments.length} consulta(s).</>}
+          </p>
+        ) : (
+          <p className="text-sm mt-2 rounded-2xl px-4 py-2.5 bg-amber-50 text-amber-900">
+            Modo demo local (Supabase não configurado): dados fictícios deste navegador, não são dados reais da plataforma.
+          </p>
+        )}
         {feedback && <p className="text-sm mt-3 rounded-2xl px-4 py-2.5 bg-emerald-50 text-emerald-800" role="status">{feedback}</p>}
 
         {section === "overview" && <>
@@ -148,7 +187,9 @@ export default function AdminPanel() {
         </>}
 
         {(section === "professionals" || section === "approvals") && <>
-          {section === "professionals" && can(role, "professionals.edit") && <RegisterProfessional onDone={(p) => { updateState((s)=>({...s,professionals:[p,...s.professionals]})); audit("professional.created","professional",p.id); done("Profissional cadastrado como pendente; convite/senha é definido pelo próprio profissional (Supabase Auth)."); }} />}
+          {section === "professionals" && can(role, "professionals.edit") && (supabaseConfigured
+            ? <div className="card mt-5 text-sm text-slate-600">Cadastro real de profissional entra pelo pré-cadastro em <strong>/cadastrar</strong> e é aprovado aqui em <strong>Pré-cadastros</strong>. Nenhum registro fictício é criado em produção.</div>
+            : <RegisterProfessional onDone={(p) => { patchState((s)=>({...s,professionals:[p,...s.professionals]})); audit("professional.created","professional",p.id); done("Profissional demo cadastrado como pendente."); }} />)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[820px]">
             <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Profissional","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
             <tbody>{(section==="approvals"?pending:professionals).map((p) => <tr key={p.id} className="border-b border-violet-50">
@@ -173,7 +214,9 @@ export default function AdminPanel() {
         </>}
 
         {section === "patients" && <>
-          {can(role,"patients.edit") && <RegisterPatient onDone={(p)=>{updateState(s=>({...s,patients:[p,...s.patients]}));audit("patient.created","patient",p.id);done("Paciente cadastrado.");}} />}
+          {can(role,"patients.edit") && (supabaseConfigured
+            ? <div className="card mt-5 text-sm text-slate-600">Pacientes reais entram pelo cadastro em <strong>/cadastrar</strong> (Supabase Auth) e aparecem aqui automaticamente.</div>
+            : <RegisterPatient onDone={(p)=>{patchState(s=>({...s,patients:[p,...s.patients]}));audit("patient.created","patient",p.id);done("Paciente demo cadastrado.");}} />)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[760px]">
             <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Nome","CPF","Contato","Cadastro","Consultas","Plano","Status","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
             <tbody>{patients.map((p)=><tr key={p.id} className="border-b border-violet-50">
@@ -183,7 +226,7 @@ export default function AdminPanel() {
               <td className="p-4"><span className="chip">{p.status==="active"?"Ativo":p.status==="suspended"?"Suspenso":"Inativo"}</span></td>
               <td className="p-4"><div className="flex flex-wrap gap-2">
                 <button className="font-semibold" onClick={()=>sendPasswordReset(p.email)}>Redefinir senha</button>
-                {can(role,"patients.edit") && <button className="text-red-600 font-semibold" onClick={()=>{const j=window.prompt("Justificativa:")??"";if(!j)return;updateState(s=>({...s,patients:s.patients.map(x=>x.id===p.id?{...x,status:x.status==="active"?"suspended":"active"}:x)}));audit("patient.status_changed","patient",p.id,j);done("Status do paciente atualizado.");}}>{p.status==="active"?"Suspender":"Reativar"}</button>}
+                {can(role,"patients.edit") && <button className="text-red-600 font-semibold" onClick={()=>{const j=window.prompt("Justificativa:")??"";if(!j)return;const next=p.status==="active"?"suspended":"active";const sb=getSupabase();if(sb){void sb.from("patients").update({status:next}).eq("id",p.id);}patchState(s=>({...s,patients:s.patients.map(x=>x.id===p.id?{...x,status:next}:x)}));audit("patient.status_changed","patient",p.id,j);done("Status do paciente atualizado.");}}>{p.status==="active"?"Suspender":"Reativar"}</button>}
               </div></td></tr>)}
               {patients.length===0 && <tr><td className="p-4 text-slate-500" colSpan={8}>Nenhum paciente encontrado.</td></tr>}
             </tbody></table></div>
@@ -203,8 +246,8 @@ export default function AdminPanel() {
                 <button className="font-semibold text-brand" onClick={()=>{const date=window.prompt("Nova data (AAAA-MM-DD):",a.date);const time=window.prompt("Novo horário (HH:MM):",a.time);if(!date||!time)return;
                   const conflict=state.appointments.some(x=>x.id!==a.id&&x.professionalId===a.professionalId&&x.date===date&&x.time===time&&x.status!=="cancelled");
                   if(conflict){setFeedback("Conflito: profissional já tem consulta nesse horário.");return;}
-                  updateState(s=>({...s,appointments:s.appointments.map(x=>x.id===a.id?{...x,date,time}:x)}));audit("appointment.rescheduled","appointment",a.id);done("Consulta reagendada.");}}>Reagendar</button>
-                <button className="font-semibold text-red-600" onClick={()=>{const j=window.prompt("Motivo do cancelamento:")??"";if(!j)return;updateState(s=>({...s,appointments:s.appointments.map(x=>x.id===a.id?{...x,status:"cancelled"}:x)}));audit("appointment.cancelled","appointment",a.id,j);done("Consulta cancelada com justificativa.");}}>Cancelar</button>
+                  const sb=getSupabase();if(sb){void sb.from("appointments").update({starts_at:new Date(`${date}T${time}:00`).toISOString()}).eq("id",a.id);}patchState(s=>({...s,appointments:s.appointments.map(x=>x.id===a.id?{...x,date,time}:x)}));audit("appointment.rescheduled","appointment",a.id);done("Consulta reagendada.");}}>Reagendar</button>
+                <button className="font-semibold text-red-600" onClick={()=>{const j=window.prompt("Motivo do cancelamento:")??"";if(!j)return;const sb=getSupabase();if(sb){void sb.from("appointments").update({status:"cancelled",cancel_reason:j}).eq("id",a.id);}patchState(s=>({...s,appointments:s.appointments.map(x=>x.id===a.id?{...x,status:"cancelled"}:x)}));audit("appointment.cancelled","appointment",a.id,j);done("Consulta cancelada com justificativa.");}}>Cancelar</button>
               </>}
             </article>;})}
           {state.appointments.length===0 && <div className="card text-slate-500">Nenhuma consulta.</div>}
@@ -222,7 +265,12 @@ export default function AdminPanel() {
         </div>}
 
         {section === "support" && <SupportSection tickets={state.tickets} canReply={can(role,"support.reply")}
-          onChange={(tickets, action, id) => { updateState(s=>({...s,tickets})); audit(action,"support_ticket",id); done("Chamado atualizado."); }} />}
+          onChange={(tickets, action, id) => { patchState(s=>({...s,tickets}));
+            const sb=getSupabase(); const t=tickets.find(x=>x.id===id);
+            if(sb&&t){ void sb.from("support_tickets").update({status:t.status,updated_at:new Date().toISOString()}).eq("id",id);
+              const last=t.messages[t.messages.length-1];
+              if(action==="support.replied"&&last) void sb.from("support_messages").insert({ticket_id:id,author_id:state.user?.id,body:last.body,internal:last.internal}); }
+            audit(action,"support_ticket",id); done("Chamado atualizado."); }} />}
 
         {section === "audit" && <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[720px]">
           <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Quando","Administrador","Ação","Entidade","Justificativa","Resultado"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
@@ -243,7 +291,7 @@ export default function AdminPanel() {
           <h2 className="font-extrabold text-base">Configurações da Etapa 1</h2>
           <p>Autenticação: Supabase Auth {supabaseConfigured ? "ligado" : "não configurado (demo)"}. Recuperação de senha por link temporário, sem exibir senha.</p>
           <p>Privacidade: dados administrativos separados dos clínicos; prontuário/receita fora deste painel; CPF mascarado; auditoria de ações sensíveis.</p>
-          <p>Comissão atual no código demo: 10% (configurável/versionada entra na Etapa 2 financeira).</p>
+          <p>Comissão da plataforma: 10% (configurável/versionada entra na Etapa 2 financeira).</p>
           <p>Saúde operacional, planos, relatórios e exportações: Etapas 2/3, sem botões fictícios aqui.</p>
         </div>}
       </section>

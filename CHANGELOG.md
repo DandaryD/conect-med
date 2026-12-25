@@ -1,4 +1,27 @@
-# Changelog — conect.MED
+# Changelog — Connect Med
+
+## 2026-12-24 — Correção do conflito demo x produção
+
+- Com Supabase configurado, produção usa **somente dados reais**: painel
+  administrativo monta listas/métricas das tabelas (RLS), seed demo não entra
+  no estado local e resíduo demo antigo do navegador é purgado. Demo completo
+  só sem Supabase, rotulado na interface.
+- APIs `/api/admin/overview` e `/api/professionals` não devolvem catálogo demo
+  em produção; página principal não destaca profissional demo.
+- Migration `supabase/fix-admin-rls.sql`: grants para `authenticated`/`anon`,
+  policies explícitas de admin e conta administrativa como superadministrador
+  (rodar no SQL Editor do Supabase).
+
+## 2026-12-24 — Nome Connect Med e conta administrativa
+
+- Marca alterada de conect.MED para **Connect Med** na interface, títulos,
+  textos, e-mails/mensagens geradas e documentação. URL
+  (`conect-med.vercel.app`), repositório (`sudosuddry/conect-med`), banco e
+  identificadores internos foram mantidos para não quebrar o que já funciona.
+- Login real pelo Supabase Auth com **Esqueci minha senha** e página
+  `/redefinir-senha`; conta administrativa `https.ddry@gmail.com` preparada
+  em `supabase/admin-https-ddry.sql` (criação do usuário no painel do
+  Supabase, senha forte direto no painel, nunca pelo chat).
 
 ## 1.1.0 — 2026-12-23
 
@@ -6,7 +29,7 @@
   grande em roxo profundo com ilustração própria de teleconsulta, cartões por
   público (pacientes, profissionais e empresas), faixa de conversa, soluções,
   números, especialidades, profissionais em destaque, experiências de uso e
-  chamada final. Marca, textos e ilustrações próprios do conect.MED.
+  chamada final. Marca, textos e ilustrações próprios do Connect Med.
 - **Ícone da aba** (`icon.svg`) adicionado, corrigindo o 404 do favicon.
 
 ## 1.0.0 — 2026-12-23
@@ -30,7 +53,10 @@ Primeira versão completa, construída do zero (identidade original roxa `#6d28d
   do catálogo, build de produção verde.
 
 ## 2026-12-24 — Hero Agendamento ágil
-- Seção com selo em pílula, título central, botão rosa e notebook com sequência de telas próprias do conect.MED trocando ao rolar.
+- Seção com selo em pílula, título central, botão rosa e notebook com sequência de telas próprias do Connect Med trocando ao rolar.
 
 - Cartões com efeito glassmorphism.
 - Transição direcional entre os passos do agendamento e popover de notificações nascendo do sino (badge com pop, Esc/clique fora fecham), respeitando `prefers-reduced-motion`.
+
+## Painel administrativo Etapa 1
+- Sidebar, visão geral, profissionais/pré-cadastros, pacientes, agenda, disponibilidade, suporte, auditoria e permissões; migration `supabase/admin-etapa1.sql`; admin sem acesso a prontuário/receita.

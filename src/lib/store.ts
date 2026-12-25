@@ -3,13 +3,36 @@ import { useEffect, useState } from "react";
 import { PROFESSIONALS } from "./data";
 import type { AppNotification, DemoState } from "./types";
 import { uid } from "./utils";
+import { supabaseConfigured } from "./supabase";
 
-// Estado demo persistido em localStorage. Com Supabase configurado,
-// as API routes passam a ser a fonte de verdade (ver src/lib/supabase.ts).
+// Estado local persistido em localStorage.
+// REGRA: com Supabase configurado (produção), NENHUM dado demo entra aqui —
+// seed vazio e resíduo demo antigo do navegador é purgado na leitura.
+// Sem Supabase, seed demo completo e rotulado na interface.
 const KEY = "conectmed:v1";
 const EVENT = "conectmed:state";
 
+export function emptyState(): DemoState {
+  return { user: null, professionals: [], appointments: [], payments: [],
+    notifications: [], patients: [], tickets: [], audit: [] };
+}
+const isDemoId = (id?: string) => !!id && /^(prof-|apt-demo|pay-demo|pat-demo|tkt-demo)/.test(id);
+const isDemoEmail = (email?: string) => !!email && email.endsWith("@demo.com");
+/** Remove qualquer resíduo do seed demo (produção nunca mistura demo com real). */
+export function purgeDemo(state: DemoState): DemoState {
+  return { ...state,
+    user: state.user && isDemoEmail(state.user.email) ? null : state.user,
+    professionals: state.professionals.filter((x) => !isDemoId(x.id) && !isDemoEmail(x.email)),
+    appointments: state.appointments.filter((x) => !isDemoId(x.id) && !isDemoEmail(x.patientEmail)),
+    payments: state.payments.filter((x) => !isDemoId(x.id) && x.provider !== "demo"),
+    patients: state.patients.filter((x) => !isDemoId(x.id) && !isDemoEmail(x.email)),
+    tickets: state.tickets.filter((x) => !isDemoId(x.id) && !isDemoEmail(x.requesterEmail)),
+    notifications: state.notifications.filter((x) => !/modo demo/i.test(x.body)),
+  };
+}
+
 function seed(): DemoState {
+  if (supabaseConfigured) return emptyState();
   const today = new Date().toISOString().slice(0, 10);
   return {
     user: null,
@@ -39,7 +62,9 @@ export function loadState(): DemoState {
   if (typeof window === "undefined") return seed();
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const parsed=JSON.parse(raw); const base=seed(); return { ...base, ...parsed, patients:parsed.patients??base.patients, tickets:parsed.tickets??base.tickets, audit:parsed.audit??base.audit }; }
+    if (raw) { const parsed=JSON.parse(raw); const base=seed();
+      const merged={ ...base, ...parsed, patients:parsed.patients??base.patients, tickets:parsed.tickets??base.tickets, audit:parsed.audit??base.audit };
+      return supabaseConfigured ? purgeDemo(merged) : merged; }
   } catch { /* estado corrompido: volta ao seed */ }
   return seed();
 }
