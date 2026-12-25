@@ -46,6 +46,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     { from: "Connect Med", text: "Sala da consulta. Câmera e microfone ligam ao entrar; o vídeo conecta quando o outro participante entrar." },
   ]);
   const [draft, setDraft] = useState("");
+  const [chatOpen, setChatOpen] = useState(true);
   const [rttMs, setRttMs] = useState<number | null>(null);
   const [devices, setDevices] = useState<{ cameras: MediaDeviceInfo[]; mics: MediaDeviceInfo[] }>({ cameras: [], mics: [] });
 
@@ -508,24 +509,45 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
             <p className="text-xs text-slate-500 text-center -mt-1">
               Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.
             </p>
-            <aside className="card !p-4 flex flex-col h-72">
-              <div className="flex items-center justify-between mb-2">
-                <strong className="text-sm flex items-center gap-1.5"><Icon name="chat" className="size-4 text-brand" /> Chat da consulta</strong>
-                <span className="text-[11px] text-slate-400">Tempo real</span>
+            {chatOpen ? (
+              <aside className="card !p-4 !bg-white/95 flex flex-col h-72">
+                <div className="flex items-center justify-between mb-2 shrink-0">
+                  <strong className="text-sm flex items-center gap-1.5"><Icon name="chat" className="size-4 text-brand" /> Chat da consulta</strong>
+                  <button
+                    type="button"
+                    onClick={() => setChatOpen(false)}
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-violet-100 text-slate-700 px-2.5 py-1 text-xs font-semibold transition"
+                    aria-label="Fechar chat"
+                  >
+                    <Icon name="x" className="size-3.5" />
+                    Fechar chat
+                  </button>
+                </div>
+                <div className="flex-1 overflow-auto grid gap-2.5 content-start pr-1">
+                  {messages.map((m, i) => (
+                    <div key={i} className={`rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%] ${m.mine ? "bg-brand text-white justify-self-end" : "bg-brand-soft"}`}>
+                      <strong className="block text-xs opacity-80">{m.from}</strong>{m.text}
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2 mt-3 shrink-0">
+                  <input className="input !py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && sendChat()} placeholder="Escreva uma mensagem ao paciente…" />
+                  <button className="btn !px-4" onClick={sendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
+                </div>
+              </aside>
+            ) : (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setChatOpen(true)}
+                  className="btn-ghost !bg-white/95 !py-2.5 !px-5 text-sm inline-flex items-center gap-2 shadow-sm"
+                >
+                  <Icon name="chat" className="size-4 text-brand" />
+                  Abrir chat
+                </button>
               </div>
-              <div className="flex-1 overflow-auto grid gap-2.5 content-start pr-1">
-                {messages.map((m, i) => (
-                  <div key={i} className={`rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%] ${m.mine ? "bg-brand text-white justify-self-end" : "bg-brand-soft"}`}>
-                    <strong className="block text-xs opacity-80">{m.from}</strong>{m.text}
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-2 mt-3 shrink-0">
-                <input className="input !py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && sendChat()} placeholder="Escreva uma mensagem ao paciente…" />
-                <button className="btn !px-4" onClick={sendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
-              </div>
-            </aside>
+            )}
           </div>
 
           {/* Direita: rascunho e prescrição ao lado do vídeo */}

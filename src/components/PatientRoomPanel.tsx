@@ -92,24 +92,37 @@ export default function PatientRoomPanel(p: Props) {
 
   if (!open) {
     return (
-      <button className="btn-ghost !py-2.5 text-sm self-start" onClick={() => setOpen(true)}>
-        Abrir painel
+      <button
+        type="button"
+        className="btn-ghost !bg-white/95 !py-2.5 !px-4 text-sm self-start inline-flex items-center gap-2 shadow-sm"
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="chat" className="size-4 text-brand" />
+        Abrir chat
       </button>
     );
   }
 
   return (
-    <aside className="card liquid-scroll !p-4 flex flex-col min-h-80 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[62vh] max-lg:shadow-2xl">
+    <aside className="card liquid-scroll !p-3.5 sm:!p-4 !bg-white/95 flex flex-col min-h-72 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[60vh] max-lg:shadow-2xl max-lg:border max-lg:border-violet-200/80">
       <div className="flex items-center gap-2 shrink-0">
-        <div className="glass-segmented flex-1 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="Painel da consulta">
+        <div className="glass-segmented !bg-violet-50/90 flex-1 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="Painel da consulta">
           {([["chat", "Chat"], ["docs", `Documentos${docs.length ? ` (${docs.length})` : ""}`], ["resumo", "Resumo"]] as [Tab, string][]).map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${tab === key ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${tab === key ? "bg-brand text-white" : "text-brand-dark hover:bg-white/70"}`}>
               {label}
             </button>
           ))}
         </div>
-        <button className="shrink-0 grid place-items-center size-8 rounded-full text-slate-500 hover:bg-violet-50" onClick={() => setOpen(false)} aria-label="Recolher painel"><Icon name="x" className="size-4" /></button>
+        <button
+          type="button"
+          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-violet-100 text-slate-700 px-2.5 py-1.5 text-xs font-semibold transition"
+          onClick={() => setOpen(false)}
+          aria-label="Fechar chat"
+        >
+          <Icon name="x" className="size-3.5" />
+          <span>Fechar</span>
+        </button>
       </div>
 
       {tab === "chat" && (
@@ -192,32 +205,32 @@ export default function PatientRoomPanel(p: Props) {
         </div>
       )}
 
-      <div className="border-t border-violet-100 mt-3 pt-3 grid gap-2 text-xs text-slate-600 shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`chip ${quality.level === "fraca" ? "!bg-red-100 !text-red-700" : quality.level === "regular" ? "!bg-amber-100 !text-amber-700" : ""}`}>
-            <span className="inline-flex items-center gap-1.5"><Icon name="signal" className="size-4" /> {quality.label}</span>
+      <div className="border-t border-violet-100 mt-2.5 pt-2.5 grid gap-1.5 text-[11px] text-slate-600 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={`chip !py-1 !px-2.5 !text-[11px] ${quality.level === "fraca" ? "!bg-red-100 !text-red-700" : quality.level === "regular" ? "!bg-amber-100 !text-amber-700" : ""}`}>
+            <span className="inline-flex items-center gap-1"><Icon name="signal" className="size-3.5" /> {quality.label}</span>
           </span>
-          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onToggleMic}>{p.mic ? "Mudo" : "Ligar mic"}</button>
-          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onToggleCam}>{p.cam ? "Desligar câmera" : "Ligar câmera"}</button>
-          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onReconnect}><span className="inline-flex items-center gap-1.5"><Icon name="refresh" className="size-4" /> Reconectar</span></button>
+          <button className="btn-ghost !py-1 !px-2.5 text-[11px]" onClick={p.onToggleMic}>{p.mic ? "Mudo" : "Ligar mic"}</button>
+          <button className="btn-ghost !py-1 !px-2.5 text-[11px]" onClick={p.onToggleCam}>{p.cam ? "Desligar câm." : "Ligar câm."}</button>
+          <button className="btn-ghost !py-1 !px-2.5 text-[11px]" onClick={p.onReconnect}><span className="inline-flex items-center gap-1"><Icon name="refresh" className="size-3.5" /> Reconectar</span></button>
         </div>
         {(p.devices.cameras.length > 1 || p.devices.mics.length > 1) && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {p.devices.cameras.length > 1 && (
-              <select className="input !py-1.5 !px-2 text-xs !w-auto" aria-label="Câmera"
+              <select className="input !py-1 !px-2 text-[11px] !w-auto" aria-label="Câmera"
                 onChange={(e) => p.onSelectDevice("video", e.target.value)}>
                 {p.devices.cameras.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Câmera ${i + 1}`}</option>)}
               </select>
             )}
             {p.devices.mics.length > 1 && (
-              <select className="input !py-1.5 !px-2 text-xs !w-auto" aria-label="Microfone"
+              <select className="input !py-1 !px-2 text-[11px] !w-auto" aria-label="Microfone"
                 onChange={(e) => p.onSelectDevice("audio", e.target.value)}>
                 {p.devices.mics.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Microfone ${i + 1}`}</option>)}
               </select>
             )}
           </div>
         )}
-        <p className="text-slate-500">Precisa de ajuda? Fale com o suporte pelo seu painel após a consulta. Emergência: <strong>192 (SAMU)</strong>.</p>
+        <p className="text-slate-500 leading-snug">Precisa de ajuda? Use o suporte no painel após a consulta. Emergência: <strong>192 (SAMU)</strong>.</p>
       </div>
     </aside>
   );
