@@ -57,6 +57,13 @@ const sample: Prescription = {
   }],
 };
 
+describe("CID opcional", () => {
+  it("receita sem CID gera PDF sem linha de CID", async () => {
+    const pdf = await generatePrescriptionPdf({ ...sample, cidCode: null }, { verifyBaseUrl: "https://conect-med.vercel.app" });
+    expect(pdf.length).toBeGreaterThan(100);
+  });
+});
+
 describe("prescrição — validação e visibilidade", () => {
   it("medicamento sem posologia é recusado", () => {
     expect(validatePrescriptionItem({

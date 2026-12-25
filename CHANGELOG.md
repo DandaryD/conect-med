@@ -1,3 +1,7 @@
+## 2026-12-25 — Assinatura de teste e CID opcional
+- SIGNATURE_PROVIDER=dev_local ligado na Vercel (produção, só teste; PDF marcado sem validade jurídica) para assinar receitas no site publicado.
+- CID explicitamente opcional na receita (rótulo, trim, PDF sem linha quando vazio); migration 20261225085000 garante cid_code nullable. Prontuário não exige CID.
+
 ## 2026-12-25 — Troca da conta isenta
 - Isenção silenciosa passa para lucasdpaulaferreira@gmail.com no banco e no espelho do cliente; migration 20261225083000_troca_isencao_exclui_sudosuddry.sql confere a nova conta paciente ativa antes de trocar e exclui sudosuddry@gmail.com somente sem histórico clínico (com consultas/prescrições, preserva e reporta bloqueio).
 

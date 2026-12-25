@@ -117,10 +117,10 @@ export default function PrescriptionPanel({
       p_version: prescription.version,
       p_recipe_type: recipeType,
       p_clinical_notes: notes,
-      p_cid_code: cid,
+      p_cid_code: cid.trim(),
     });
     if (rpcError) { setError(rpcError.message); return false; }
-    setPrescription({ ...prescription, version: data as number, recipeType, clinicalNotes: notes || null, cidCode: cid || null });
+    setPrescription({ ...prescription, version: data as number, recipeType, clinicalNotes: notes || null, cidCode: cid.trim() || null });
     return true;
   }
 
@@ -237,9 +237,9 @@ export default function PrescriptionPanel({
                 ))}
               </select>
             </label>
-            <label className="text-sm">CID (preenchimento manual)
+            <label className="text-sm">CID (opcional)
               <input className="input mt-1" value={cid} onChange={(e) => setCid(e.target.value)}
-                placeholder="Ex.: J06.9" maxLength={16} />
+                placeholder="Opcional — ex.: J06.9" maxLength={16} />
             </label>
           </div>
 
