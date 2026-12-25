@@ -44,10 +44,10 @@ export default function Cadastrar() {
             online: false, nextSlots: ["09:00", "10:30", "14:00", "15:30", "17:00"],
           }],
         }));
-        router.push("/profissional");
+        router.replace("/profissional");
       } else {
         updateState((s) => ({ ...s, user: { id: uid("usr"), name: form.name, email: form.email, role: "patient" }, notifications: [] }));
-        router.push("/paciente");
+        router.replace("/paciente");
       }
       return;
     }
@@ -83,7 +83,7 @@ export default function Cadastrar() {
       if (!profile) throw new Error("perfil ausente");
       const user = userFromProfile(data.user.id, form.email, profile);
       updateState((s) => ({ ...s, user, notifications: [] }));
-      router.push(panelHrefFor(user.role));
+      router.replace(panelHrefFor(user.role));
       router.refresh();
     } catch {
       await sb.auth.signOut();

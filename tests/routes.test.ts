@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isAuthPath, isPublicPath, rolesForPath, safeNextPath } from "@/lib/routes";
+import {
+  authenticatedRedirectPath,
+  isAuthPath,
+  isNoStorePath,
+  isPublicPath,
+  rolesForPath,
+  safeNextPath,
+} from "@/lib/routes";
 
 describe("roteamento seguro por perfil", () => {
   it("cada painel aceita somente o próprio perfil", () => {
@@ -32,5 +39,28 @@ describe("roteamento seguro por perfil", () => {
     expect(safeNextPath("https://exemplo.invalid/admin", "admin")).toBe("/admin");
     expect(safeNextPath("//exemplo.invalid", "patient")).toBe("/paciente");
     expect(safeNextPath("/entrar", "patient")).toBe("/paciente");
+    expect(safeNextPath("/", "admin")).toBe("/admin");
+    expect(safeNextPath("/", "professional")).toBe("/profissional");
+    expect(safeNextPath("/", "patient")).toBe("/paciente");
+  });
+
+  it("home logada redireciona cada perfil ao próprio painel", () => {
+    expect(authenticatedRedirectPath("/", "admin")).toBe("/admin");
+    expect(authenticatedRedirectPath("/", "professional")).toBe("/profissional");
+    expect(authenticatedRedirectPath("/", "patient")).toBe("/paciente");
+    expect(authenticatedRedirectPath("/entrar", "admin")).toBe("/admin");
+    expect(authenticatedRedirectPath("/cadastrar", "patient")).toBe("/paciente");
+    expect(authenticatedRedirectPath("/especialidades", "patient")).toBeNull();
+    expect(authenticatedRedirectPath("/admin", "admin")).toBeNull();
+  });
+
+  it("home, autenticação e áreas protegidas nunca vão para cache", () => {
+    expect(isNoStorePath("/")).toBe(true);
+    expect(isNoStorePath("/entrar")).toBe(true);
+    expect(isNoStorePath("/admin")).toBe(true);
+    expect(isNoStorePath("/profissional")).toBe(true);
+    expect(isNoStorePath("/paciente")).toBe(true);
+    expect(isNoStorePath("/consulta/123")).toBe(true);
+    expect(isNoStorePath("/especialidades")).toBe(false);
   });
 });

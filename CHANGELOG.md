@@ -1,5 +1,16 @@
 # Changelog — Connect Med
 
+## 2026-12-24 — Home logada e botão voltar
+
+- A home passou a validar a sessão no servidor: admin, profissional e
+  paciente logados são redirecionados ao próprio painel, sem ver a landing
+  com atalho “Olá, nome” ao usar o botão voltar.
+- Home, telas de autenticação e áreas protegidas respondem `no-store`;
+  páginas restauradas do bfcache revalidam sessão/papel antes de mostrar
+  conteúdo protegido.
+- Login/cadastro substituem a entrada no histórico e o logout revoga a
+  sessão globalmente, limpa o estado local e volta para `/entrar`.
+
 ## 2026-12-24 — Cabeçalho logado, notificações desligadas e roteamento seguro
 
 - Com qualquer perfil logado, o cabeçalho não mostra mais Para Empresas,

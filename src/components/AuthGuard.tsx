@@ -58,14 +58,30 @@ export default function AuthGuard({ roles, children }: {
     }
 
     void verify();
+
+    // Bfcache: "voltar" depois de sair pode restaurar o DOM protegido sem
+    // remontar. Fecha a área imediatamente e revalida antes de mostrar algo.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setAllowed(false);
+      void verify();
+      router.refresh();
+    };
+    window.addEventListener("pageshow", onPageShow);
+
     const sb = getSupabase();
     const { data: listener } = sb?.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        setAllowed(false);
         clearLocalUser();
         router.replace("/entrar");
       }
     }) ?? { data: null };
-    return () => { alive = false; listener?.subscription.unsubscribe(); };
+    return () => {
+      alive = false;
+      window.removeEventListener("pageshow", onPageShow);
+      listener?.subscription.unsubscribe();
+    };
   }, [pathname, rolesKey, router]);
 
   if (!allowed) {

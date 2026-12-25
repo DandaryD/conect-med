@@ -25,8 +25,10 @@ export default function Header() {
 
   const verify = useCallback(async () => {
     if (!supabaseConfigured) {
-      setVerifiedUser(loadState().user);
+      const local = loadState().user;
+      setVerifiedUser(local);
       setChecking(false);
+      if (local && pathname === "/") router.replace(panelHrefFor(local.role));
       return;
     }
     setChecking(true);
@@ -44,6 +46,10 @@ export default function Header() {
       if (!profile) throw new Error("perfil ausente");
       const user = userFromProfile(data.user.id, data.user.email, profile);
       setVerifiedUser(user);
+      // Defesa em profundidade: o middleware já redireciona a home logada no
+      // servidor; se uma página restaurada do bfcache escapar, sai dela aqui
+      // sem exibir atalho de perfil.
+      if (pathname === "/") router.replace(panelHrefFor(user.role));
       const current = loadState().user;
       if (!current || current.id !== user.id || current.role !== user.role || current.name !== user.name) {
         updateState((s) => ({ ...s, user, notifications: [] }));
@@ -54,7 +60,7 @@ export default function Header() {
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [pathname, router]);
 
   useEffect(() => { void verify(); }, [verify, pathname]);
   useEffect(() => {
@@ -63,17 +69,45 @@ export default function Header() {
   useEffect(() => {
     const sb = getSupabase();
     if (!sb) return;
-    const { data } = sb.auth.onAuthStateChange(() => { void verify(); });
+    const { data } = sb.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        setVerifiedUser(null);
+        updateState((s) => ({ ...s, user: null, notifications: [] }));
+      }
+      void verify();
+    });
     return () => data.subscription.unsubscribe();
   }, [verify]);
 
+  useEffect(() => {
+    // "Voltar" pode restaurar a página do bfcache sem remontar o React.
+    // Esconde qualquer usuário restaurado e revalida a sessão no servidor.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setVerifiedUser(null);
+      setChecking(true);
+      void verify();
+      router.refresh();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [router, verify]);
+
   const user = supabaseConfigured ? verifiedUser : state.user;
   const panelHref = panelHrefFor(user?.role);
+  // Nunca mostra atalho de perfil na home nem nas telas de autenticação.
+  const showUser = Boolean(user) && pathname !== "/" &&
+    pathname !== "/entrar" && pathname !== "/cadastrar";
 
   async function signOut() {
-    await getSupabase()?.auth.signOut();
+    const sb = getSupabase();
+    // Global revoga os refresh tokens da conta; local é a segunda tentativa
+    // para limpar os cookies deste navegador se a rede falhar.
+    const { error } = await sb?.auth.signOut({ scope: "global" }) ?? { error: null };
+    if (error) await sb?.auth.signOut({ scope: "local" });
     updateState((s) => ({ ...s, user: null, notifications: [] }));
     setVerifiedUser(null);
+    setChecking(false);
     router.replace("/entrar");
     router.refresh();
   }
@@ -106,7 +140,7 @@ export default function Header() {
             </div>
           )}
 
-          {user ? (
+          {showUser && user ? (
             <>
               <Link
                 href={panelHref}
@@ -121,7 +155,7 @@ export default function Header() {
                 Sair
               </button>
             </>
-          ) : !checking ? (
+          ) : !checking && !user ? (
             <Link
               href="/entrar"
               aria-label="Entrar"

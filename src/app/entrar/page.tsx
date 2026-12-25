@@ -59,7 +59,7 @@ export default function Entrar() {
 
   function loginDemo(name: string, mail: string, role: Role) {
     updateState((s) => ({ ...s, user: { id: uid("usr"), name, email: mail, role }, notifications: [] }));
-    router.push(safeNextPath(nextPath, role));
+    router.replace(safeNextPath(nextPath, role));
   }
 
   async function submit(e: React.FormEvent) {
@@ -78,7 +78,7 @@ export default function Entrar() {
       const user = userFromProfile(data.user.id, email, profile);
       updateState((s) => ({ ...s, user, notifications: [] }));
       setBusy(false);
-      router.push(safeNextPath(nextPath, user.role));
+      router.replace(safeNextPath(nextPath, user.role));
       router.refresh();
     } catch {
       await supabase.auth.signOut();

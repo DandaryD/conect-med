@@ -39,6 +39,24 @@ export function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some((path) => path === "/" ? pathname === "/" : matches(pathname, path));
 }
 
+export function isHomePath(pathname: string) {
+  return pathname === "/";
+}
+
+/**
+ * Rotas que nunca podem ser servidas a partir de cache do navegador.
+ * Inclui a home: ela é pública para visitante, mas precisa validar a sessão
+ * no servidor para não reabrir um atalho de perfil ao usar "voltar".
+ */
+export function isNoStorePath(pathname: string) {
+  return isHomePath(pathname) || isAuthPath(pathname) || rolesForPath(pathname) !== null;
+}
+
+/** Com sessão válida, home e telas de autenticação vão direto ao painel. */
+export function authenticatedRedirectPath(pathname: string, role: Role): string | null {
+  return isHomePath(pathname) || isAuthPath(pathname) ? panelHrefForRole(role) : null;
+}
+
 export function panelHrefForRole(role: Role) {
   return role === "admin" ? "/admin" : role === "professional" ? "/profissional" : "/paciente";
 }
@@ -53,7 +71,7 @@ export function safeNextPath(value: string | null | undefined, role: Role): stri
   } catch {
     return fallback;
   }
-  if (isAuthPath(pathname)) return fallback;
+  if (isHomePath(pathname) || isAuthPath(pathname)) return fallback;
   const roles = rolesForPath(pathname);
   if (roles) return roles.includes(role) ? value : fallback;
   return isPublicPath(pathname) ? value : fallback;
