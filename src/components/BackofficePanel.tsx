@@ -1,13 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 // Backoffice denso, sem Liquid Glass: consome só /api/admin/* (RBAC no servidor).
 export default function BackofficePanel({view}:{view:"ops"|"editorial"|"catalog"|"prescriptions"|"backoffice-audit"}){
  const [data,setData]=useState<unknown>(null);const [err,setErr]=useState("");
  const [title,setTitle]=useState("");const [body,setBody]=useState("");
  const path=view==="backoffice-audit"?"audit":view;
- async function load(){const r=await fetch(`/api/admin/${path}`);const j=await r.json().catch(()=>({}));
-  if(!r.ok){setErr(j.error||"Indisponível. Migration do backoffice aplicada?");return;}setData(j.data);}
- useEffect(()=>{void load();},[path]);
+ const load=useCallback(async()=>{const r=await fetch(`/api/admin/${path}`);const j=await r.json().catch(()=>({}));
+  if(!r.ok){setErr(j.error||"Indisponível. Migration do backoffice aplicada?");return;}setData(j.data);},[path]);
+ useEffect(()=>{void load();},[load]);
  async function create(){const r=await fetch("/api/admin/editorial",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title,body,category:"geral"})});
   const j=await r.json().catch(()=>({}));if(!r.ok){setErr(j.error||"Falha ao salvar.");return;}setTitle("");setBody("");void load();}
  return <div className="card mt-5 grid gap-4">

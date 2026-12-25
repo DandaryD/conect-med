@@ -8,7 +8,7 @@ import { bookingStateLabel, isPaymentCleared } from "@/lib/booking";
 import { getSupabase } from "@/lib/supabase";
 import {
   attachmentDownloadUrl, documentLabel, fetchPatientProfile, listAttachments,
-  listPatientDocuments, listPatientPayments, updatePatientHealth,
+  listPatientDocuments, listPatientPayments,
   type PatientAttachment, type PatientPayment, type PatientProfile,
 } from "@/lib/patient-panel";
 import type { Appointment } from "@/lib/types";
@@ -43,9 +43,6 @@ export default function Paciente() {
   const [attachError, setAttachError] = useState("");
   const [profile, setProfile] = useState<PatientProfile | null>(null);
   const [payments, setPayments] = useState<PatientPayment[]>([]);
-  const [phone, setPhone] = useState("");
-  const [allergies, setAllergies] = useState("");
-  const [saveMsg, setSaveMsg] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -59,7 +56,7 @@ export default function Paciente() {
     listAttachments().then((rows) => { if (active) setAttachments(rows); })
       .catch((e: Error) => { if (active) setAttachError(e.message); });
     fetchPatientProfile().then((row) => {
-      if (active && row) { setProfile(row); setPhone(row.phone ?? ""); setAllergies(row.allergies ?? ""); }
+      if (active && row) { setProfile(row); }
     }).catch(() => {});
     listPatientPayments().then((rows) => { if (active) setPayments(rows); }).catch(() => {});
     return () => { active = false; clearInterval(t); };
@@ -74,16 +71,6 @@ export default function Paciente() {
     const { error } = sb ? await sb.rpc("patient_cancel_appointment", { p_appointment_id: id })
       : { error: new Error("sem sessão") };
     if (!error) setMine((rows) => rows.map((a) => a.id === id ? { ...a, status: "cancelled" } : a));
-  }
-
-  async function saveHealth() {
-    setSaveMsg("");
-    try {
-      await updatePatientHealth({ phone, allergies });
-      setSaveMsg("Salvo");
-    } catch (e) {
-      setSaveMsg(e instanceof Error ? e.message : "Não foi possível salvar.");
-    }
   }
 
   const aptRow = (a: Apt) => (

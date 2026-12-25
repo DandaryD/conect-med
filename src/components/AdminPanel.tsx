@@ -9,7 +9,7 @@ import { emptyState, useAppState } from "@/lib/store";
 import { mapRemoteAdmin, type RemoteAdminRows } from "@/lib/admin-data";
 import type { AppState } from "@/lib/types";
 import { getSupabase } from "@/lib/supabase";
-import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, setProfessionalStatusRemote, deleteAccountRemote, type Period } from "@/lib/admin";
+import { ADMIN_ROLE_LABEL, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, setProfessionalStatusRemote, deleteAccountRemote, type Period } from "@/lib/admin";
 import { formatBRL, formatDateBR, uid, STATUS_LABEL } from "@/lib/utils";
 import type { Professional, ProfessionalStatus, TicketStatus } from "@/lib/types";
 import ProfileSidebar from "@/components/ProfileSidebar";

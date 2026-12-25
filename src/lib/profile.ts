@@ -1,4 +1,4 @@
-import type { AdminRole, Role, User } from "./types";
+import type { Role, User } from "./types";
 
 // Perfil pós-login: a leitura de public.users NÃO pode falhar em silêncio.
 // Antes, qualquer erro/null na consulta virava "patient" e o administrador

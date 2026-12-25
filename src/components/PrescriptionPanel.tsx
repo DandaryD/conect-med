@@ -50,6 +50,14 @@ export default function PrescriptionPanel({
 
   const [revokeReason, setRevokeReason] = useState("");
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchAbort = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+      searchAbort.current?.abort();
+    };
+  }, []);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -101,11 +109,25 @@ export default function PrescriptionPanel({
     setMedQuery(value);
     setSelectedMed(null);
     if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchAbort.current?.abort();
     if (value.trim().length < 2) { setMedResults([]); return; }
     searchTimer.current = setTimeout(async () => {
-      const response = await fetch(`/api/medicamentos/busca?q=${encodeURIComponent(value)}`);
-      const body = await response.json().catch(() => ({ items: [] }));
-      setMedResults(Array.isArray(body.items) ? body.items : []);
+      const controller = new AbortController();
+      searchAbort.current = controller;
+      try {
+        const response = await fetch(
+          `/api/medicamentos/busca?q=${encodeURIComponent(value)}`,
+          { signal: controller.signal },
+        );
+        const body = await response.json().catch(() => ({ items: [] }));
+        if (!controller.signal.aborted) {
+          setMedResults(Array.isArray(body.items) ? body.items : []);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          setMedResults([]);
+        }
+      }
     }, 250);
   }
 
@@ -234,49 +256,60 @@ export default function PrescriptionPanel({
   }
 
   async function removeItem(itemId: string) {
+    if (!prescription) return;
     const sb = getSupabase();
     if (!sb) return;
     const { error: rpcError } = await sb.rpc("delete_prescription_item", { p_item_id: itemId });
     if (rpcError) { setError(rpcError.message); return; }
-    await load();
+    setPrescription({
+      ...prescription,
+      items: prescription.items.filter((item) => item.id !== itemId),
+    });
+    setNotice("Item removido do rascunho.");
   }
 
   async function sign() {
     if (!prescription) return;
-    setBusy(true); setError(""); setNotice("");
+    setBusy(true); setError(""); setNotice("Preparando documento…");
     const sb = getSupabase();
-    if (!sb) { setBusy(false); return; }
+    if (!sb) { setBusy(false); setNotice(""); return; }
 
     // Inclui automaticamente qualquer medicamento e/ou exame preenchido
     // caso o médico clique direto em "Assinar e emitir".
     let currentItemsCount = prescription.items.length;
     const pendingMed = buildPendingMedication();
     if (pendingMed.name) {
+      setNotice("Salvando medicamento no rascunho…");
       const err = await saveItemToDraft(sb, pendingMed);
-      if (err) { setError(err); setBusy(false); return; }
+      if (err) { setError(err); setNotice(""); setBusy(false); return; }
       clearMedicationFields();
       currentItemsCount += 1;
     }
 
     const pendingExam = buildPendingExam();
     if (pendingExam.name) {
+      setNotice("Salvando exame no rascunho…");
       const err = await saveItemToDraft(sb, pendingExam);
-      if (err) { setError(err); setBusy(false); return; }
+      if (err) { setError(err); setNotice(""); setBusy(false); return; }
       clearExamFields();
       currentItemsCount += 1;
     }
 
     if (currentItemsCount === 0) {
       setError("Preencha e adicione ao menos um medicamento ou exame antes de assinar e enviar ao paciente.");
+      setNotice("");
       setBusy(false);
       return;
     }
 
-    if (!(await saveHeader())) { setBusy(false); return; }
+    setNotice("Salvando orientações e tipo de receituário…");
+    if (!(await saveHeader())) { setNotice(""); setBusy(false); return; }
+    setNotice("Assinando e emitindo documento…");
     const response = await fetch(`/api/prescricoes/${prescription.id}/assinar`, { method: "POST" });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       setError(body.error ?? "Falha ao assinar.");
+      setNotice("");
       setBusy(false);
       return;
     }

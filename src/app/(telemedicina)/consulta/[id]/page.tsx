@@ -47,6 +47,16 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
   ]);
   const [draft, setDraft] = useState("");
   const [chatOpen, setChatOpen] = useState(true);
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("connectmed:doctor-chat-open");
+      if (saved === "0") setChatOpen(false);
+    } catch {}
+  }, []);
+  const toggleChat = (next: boolean) => {
+    setChatOpen(next);
+    try { window.localStorage.setItem("connectmed:doctor-chat-open", next ? "1" : "0"); } catch {}
+  };
   const [rttMs, setRttMs] = useState<number | null>(null);
   const [devices, setDevices] = useState<{ cameras: MediaDeviceInfo[]; mics: MediaDeviceInfo[] }>({ cameras: [], mics: [] });
 
@@ -517,7 +527,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
                   <strong className="text-sm flex items-center gap-1.5"><Icon name="chat" className="size-4 text-brand" /> Chat da consulta</strong>
                   <button
                     type="button"
-                    onClick={() => setChatOpen(false)}
+                    onClick={() => toggleChat(false)}
                     className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-violet-100 text-slate-700 px-2.5 py-1 text-xs font-semibold transition"
                     aria-label="Fechar chat"
                   >
@@ -542,7 +552,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
               <div className="flex justify-center">
                 <button
                   type="button"
-                  onClick={() => setChatOpen(true)}
+                  onClick={() => toggleChat(true)}
                   className="btn-ghost !bg-white/95 !py-2.5 !px-5 text-sm inline-flex items-center gap-2 shadow-sm"
                 >
                   <Icon name="chat" className="size-4 text-brand" />
