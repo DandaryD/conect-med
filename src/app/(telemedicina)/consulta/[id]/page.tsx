@@ -502,15 +502,17 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
 
       {myRole === "professional" ? (
         <div className="grid lg:grid-cols-12 gap-5 mt-5 items-start">
-          {/* Esquerda: vídeo + controles + chat logo abaixo */}
-          <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
-            {videoBox}
+          {/* Esquerda: vídeo fixo no topo + controles + chat logo abaixo */}
+          <div className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col gap-3 sm:gap-4 min-w-0">
+            <div className="max-lg:sticky max-lg:top-[5.25rem] max-lg:z-30 rounded-3xl max-lg:shadow-xl">
+              {videoBox}
+            </div>
             {callControls}
             <p className="text-xs text-slate-500 text-center -mt-1">
               Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.
             </p>
             {chatOpen ? (
-              <aside className="card !p-4 !bg-white/95 flex flex-col h-72">
+              <aside className="card !p-3.5 sm:!p-4 !bg-white/95 flex flex-col h-60 sm:h-64">
                 <div className="flex items-center justify-between mb-2 shrink-0">
                   <strong className="text-sm flex items-center gap-1.5"><Icon name="chat" className="size-4 text-brand" /> Chat da consulta</strong>
                   <button
@@ -530,10 +532,10 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2 mt-3 shrink-0">
-                  <input className="input !py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)}
+                <div className="flex gap-2 mt-2.5 shrink-0">
+                  <input className="input !py-2" value={draft} onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && sendChat()} placeholder="Escreva uma mensagem ao paciente…" />
-                  <button className="btn !px-4" onClick={sendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
+                  <button className="btn !px-4 !py-2" onClick={sendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
                 </div>
               </aside>
             ) : (
@@ -551,14 +553,14 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           </div>
 
           {/* Direita: rascunho e prescrição ao lado do vídeo */}
-          <section className="lg:col-span-5 card !p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto min-w-0">
+          <section className="lg:col-span-5 card !p-4 sm:!p-5 !bg-white/95 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto min-w-0">
             <PrescriptionPanel appointmentId={apt.id} appointmentStatus={apt.status} embedded />
           </section>
         </div>
       ) : (
         <>
           <div className="grid lg:grid-cols-3 gap-4 mt-5">
-            <div className="lg:col-span-2">{videoBox}</div>
+            <div className="lg:col-span-2 max-lg:sticky max-lg:top-[5.25rem] max-lg:z-30 rounded-3xl max-lg:shadow-xl">{videoBox}</div>
             <PatientRoomPanel
               appointmentId={apt.id}
               professionalName={profName}
