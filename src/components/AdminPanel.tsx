@@ -91,7 +91,9 @@ export default function AdminPanel() {
   const maxSeries = Math.max(1, ...series.map((s) => s.value));
 
   return (
-    <div className="py-8 lg:grid lg:grid-cols-[240px_1fr] gap-6 items-start">
+    // Dashboard largo em tela cheia (até 1680px), escapando do max-w-6xl do
+    // layout geral; no celular/tablet ocupa a largura disponível sem overflow.
+    <div className="py-8 w-[min(1680px,calc(100vw-2rem))] ml-[50%] -translate-x-1/2 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
       <aside className={`card !p-4 lg:sticky lg:top-24 ${collapsed ? "lg:!w-16" : ""}`}>
         <div className="flex items-center justify-between gap-2">
           {!collapsed && <strong className="font-display">Connect Med<br /><span className="text-brand text-sm">Administração</span></strong>}
@@ -111,7 +113,7 @@ export default function AdminPanel() {
       <section className="min-w-0 mt-6 lg:mt-0">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-extrabold flex-1">{SECTIONS.find(([id]) => id === section)?.[1]}</h1>
-          <input className="input !w-64" placeholder="Buscar nome, registro, e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Busca" />
+          <input className="input w-full sm:!w-72" placeholder="Buscar nome, registro, e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Busca" />
         </div>
         <p className="text-sm mt-2 rounded-2xl px-4 py-2.5 bg-amber-50 text-amber-900">
           {supabaseConfigured ? <>Fonte: Supabase (RLS). {remote || "Carregando contagens reais…"}</> : "Modo demo local: dados fictícios deste navegador, não são dados reais da plataforma."}
@@ -208,7 +210,7 @@ export default function AdminPanel() {
           {state.appointments.length===0 && <div className="card text-slate-500">Nenhuma consulta.</div>}
         </div>}
 
-        {section === "availability" && <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
+        {section === "availability" && <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 mt-5">
           {state.professionals.filter(p=>p.approved).map((p)=>{
             const busy=state.appointments.some(a=>a.professionalId===p.id&&a.date===today&&a.status==="in_progress");
             const status=p.status==="suspended"?"Suspenso":busy?"Em atendimento":p.online?"Disponível":"Offline";
