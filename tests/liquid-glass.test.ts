@@ -29,4 +29,8 @@ describe("liquid glass", () => {
     expect(sidebar).toContain("liquid-glass glass-readable liquid-scroll");
     expect(shift).toContain("glass-pill glass-readable fixed");
   });
+  it("cobre superfícies utilitárias, tabelas, rodapé e alertas", () => {
+    for (const c of ['[class~="bg-white"]','[class~="bg-red-50"]','table thead','footer{','[role="alertdialog"]'])
+      expect(css).toContain(c);
+  });
 });

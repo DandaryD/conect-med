@@ -2,6 +2,10 @@
 
 ## 2026-12-25 — Visual liquid glass
 
+- Auditoria de cobertura total: alertas, seleções, chat, tabelas,
+  seções, rodapé, modal e botões primários também receberam o material
+  liquid glass, mantendo cor semântica e legibilidade.
+
 - CSS liquid glass de Sudo aplicado com as variáveis exatas
   (`--lg-opacity: 0.00`, blur 5.5px, saturate 200%, brightness 1.06,
   contrast 1.04, bordas e especular em 1.00) e as classes

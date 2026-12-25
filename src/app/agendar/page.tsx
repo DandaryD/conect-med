@@ -212,7 +212,7 @@ function AgendarInner() {
               </button>
             ))}
           </div>}
-          {!paymentExempt && method === "pix" && <p className="text-sm text-slate-600 bg-violet-50 rounded-2xl p-4 mt-4">▦ QR Code Pix é gerado no checkout do Mercado Pago quando o pagamento online estiver liberado.</p>}
+          {!paymentExempt && method === "pix" && <p className="text-sm text-slate-600 bg-violet-50 rounded-2xl p-4 mt-4">QR Code Pix é gerado no checkout do Mercado Pago quando o pagamento online estiver liberado.</p>}
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-4 py-2.5 mt-4">{error}</p>}
           <div className="flex gap-3 mt-6">
             <button className="btn-ghost" onClick={() => goToStep(3)}>← Voltar</button>
