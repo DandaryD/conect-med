@@ -10,7 +10,7 @@ export default function Profissional() {
   const state = useDemoState();
   // No demo, o painel mostra a agenda da Dra. Ana (ou do profissional logado, se existir).
   const me = state.professionals.find((p) => p.name === state.user?.name) ?? state.professionals[0];
-  const mine = state.appointments.filter((a) => a.professionalId === me.id);
+  const mine = me ? state.appointments.filter((a) => a.professionalId === me.id) : [];
   const [selectedId, setSelectedId] = useState("");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
   const [record, setRecord] = useState("");
@@ -18,6 +18,19 @@ export default function Profissional() {
   const earned = state.payments
     .filter((p) => p.status === "paid" && mine.some((a) => a.id === p.appointmentId))
     .reduce((sum, p) => sum + splitPayment(p.amountCents).professionalCents, 0);
+
+  // Produção sem profissional carregado (seed vazio com Supabase): não quebra a página.
+  if (!me) {
+    return (
+      <div className="py-12">
+        <div className="card max-w-xl">
+          <h1 className="text-2xl font-extrabold">Painel do profissional</h1>
+          <p className="text-slate-600 mt-2">Nenhum profissional carregado ainda. Entre com sua conta de profissional para ver sua agenda, prontuários e receitas.</p>
+          <Link href="/entrar" className="btn mt-5">Entrar</Link>
+        </div>
+      </div>
+    );
+  }
 
   function saveClinical() {
     if (!selected) return;
