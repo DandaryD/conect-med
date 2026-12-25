@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { notify, updateState } from "@/lib/store";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
 import type { Role } from "@/lib/types";
 import { isValidEmail, uid } from "@/lib/utils";
 
@@ -12,9 +13,8 @@ import { isValidEmail, uid } from "@/lib/utils";
 const DEMO: { role: Role; label: string; name: string; email: string; href: string }[] = [
   { role: "patient", label: "🧑 Entrar como paciente demo", name: "Paciente Demo", email: "paciente@demo.com", href: "/paciente" },
   { role: "professional", label: "🩺 Entrar como profissional demo", name: "Dra. Ana Ribeiro", email: "ana@demo.com", href: "/profissional" },
-  { role: "admin", label: "🛡️ Entrar como administrador demo", name: "Admin conect.MED", email: "admin@demo.com", href: "/admin" },
+  { role: "admin", label: "🛡️ Entrar como administrador demo", name: "Admin Connect Med", email: "admin@demo.com", href: "/admin" },
 ];
-const HREF: Record<Role, string> = { admin: "/admin", professional: "/profissional", patient: "/paciente" };
 
 export default function Entrar() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export default function Entrar() {
   function login(id: string, name: string, mail: string, role: Role) {
     updateState((s) => ({ ...s, user: { id, name, email: mail, role } }));
     notify("Login realizado", `Você entrou como ${name}.`);
-    router.push(HREF[role]);
+    router.push(panelHrefFor(role));
   }
 
   async function submit(e: React.FormEvent) {
@@ -40,11 +40,20 @@ export default function Entrar() {
     setBusy(true);
     const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
     if (authError || !data.user) { setBusy(false); return setError("E-mail ou senha inválidos."); }
-    // Papel e nome vêm do perfil; sem perfil, entra como paciente.
-    const { data: profile } = await supabase.from("users").select("name, role").eq("id", data.user.id).maybeSingle();
-    const role: Role = profile?.role === "admin" || profile?.role === "professional" ? profile.role : "patient";
-    setBusy(false);
-    login(data.user.id, profile?.name ?? email.split("@")[0], email, role);
+    // Papel e nome vêm do perfil (RPC my_profile -> tabela por id/e-mail).
+    // Erro de leitura NÃO vira paciente: mostra o erro e não entra.
+    try {
+      const profile = await fetchProfile(supabase as never, data.user.id, email);
+      setBusy(false);
+      if (!profile) return login(data.user.id, email.split("@")[0], email, "patient");
+      const user = userFromProfile(data.user.id, email, profile);
+      updateState((s) => ({ ...s, user }));
+      notify("Login realizado", `Você entrou como ${user.name}.`);
+      router.push(panelHrefFor(user.role));
+    } catch {
+      setBusy(false);
+      setError("Login aceito, mas não foi possível ler seu perfil. Tente novamente.");
+    }
   }
 
   async function forgot() {
@@ -61,7 +70,7 @@ export default function Entrar() {
   return (
     <div className="max-w-md mx-auto py-14">
       <div className="card">
-        <h1 className="text-2xl font-extrabold">Entrar no conect<span className="text-brand">.MED</span></h1>
+        <h1 className="text-2xl font-extrabold">Entrar no Connect <span className="text-brand">Med</span></h1>
         <p className="text-sm text-slate-600 mt-1">Acesse suas consultas, receitas e prontuário.</p>
         <form className="grid gap-4 mt-6" onSubmit={submit}>
           <div><label className="label" htmlFor="email">E-mail</label>
