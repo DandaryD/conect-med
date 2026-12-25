@@ -5,7 +5,7 @@
 // Nunca exibe prontuário, prescrição ou conteúdo clínico.
 import { useEffect, useMemo, useState } from "react";
 import { SPECIALTIES, specialtyById } from "@/lib/data";
-import { emptyState, notify, updateState, useDemoState } from "@/lib/store";
+import { emptyState, updateState, useDemoState } from "@/lib/store";
 import { mapRemoteAdmin, type RemoteAdminRows } from "@/lib/admin-data";
 import type { DemoState } from "@/lib/types";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -31,14 +31,14 @@ export default function AdminPanel() {
   const [remoteError, setRemoteError] = useState("");
   const [remoteLoading, setRemoteLoading] = useState(supabaseConfigured);
   const state: DemoState = useMemo(() => supabaseConfigured
-    ? { ...emptyState(), ...(remoteData ?? {}), user: demoState.user, notifications: demoState.notifications }
+    ? { ...emptyState(), ...(remoteData ?? {}), user: demoState.user, notifications: [] }
     : demoState, [remoteData, demoState]);
   // Mutação no estado exibido: demo grava no localStorage; produção grava no
   // estado remoto (a persistência real é feita nas chamadas ao Supabase).
   function patchState(fn: (s: DemoState) => DemoState) {
     if (!supabaseConfigured) { updateState(fn); return; }
     setRemoteData((prev) => {
-      const next = fn({ ...emptyState(), ...(prev ?? {}), user: demoState.user, notifications: demoState.notifications });
+      const next = fn({ ...emptyState(), ...(prev ?? {}), user: demoState.user, notifications: [] });
       const rest = { professionals: next.professionals, patients: next.patients,
         appointments: next.appointments, payments: next.payments, tickets: next.tickets, audit: next.audit };
       return rest;
@@ -78,7 +78,7 @@ export default function AdminPanel() {
     const sb = getSupabase();
     if (sb && state.user) void sb.from("audit_logs").insert({ actor_id: state.user.id, action, entity, entity_id: entityId, metadata: { justification } });
   }
-  function done(msg: string) { setFeedback(msg); notify("Administração", msg, "/admin"); }
+  function done(msg: string) { setFeedback(msg); }
 
   async function setProfessional(p: Professional, status: ProfessionalStatus) {
     const justification = status === "approved" ? "" : window.prompt("Justificativa (registrada na auditoria):") ?? "";
@@ -89,11 +89,10 @@ export default function AdminPanel() {
     }
     const sb = getSupabase();
     if (sb) {
-      const { error } = await sb.from("professionals")
-        .update({ approved: status === "approved", status, review_note: justification || null }).eq("id", p.id);
+      const { error } = await sb.rpc("admin_set_professional_status", {
+        p_professional_id: p.id, p_status: status, p_justification: justification,
+      });
       if (error) { setFeedback(`Não foi possível salvar no Supabase: ${error.message}`); return; }
-      await sb.from("professional_approvals").insert({ professional_id: p.id, admin_id: state.user?.id,
-        decision: status === "approved" ? "approved" : status, justification });
     }
     patchState((s) => ({ ...s, professionals: s.professionals.map((x) => x.id === p.id ? { ...x, status, approved: status === "approved", reviewNote: justification } : x) }));
     audit(`professional.${status}`, "professional", p.id, justification);
@@ -226,7 +225,7 @@ export default function AdminPanel() {
               <td className="p-4"><span className="chip">{p.status==="active"?"Ativo":p.status==="suspended"?"Suspenso":"Inativo"}</span></td>
               <td className="p-4"><div className="flex flex-wrap gap-2">
                 <button className="font-semibold" onClick={()=>sendPasswordReset(p.email)}>Redefinir senha</button>
-                {can(role,"patients.edit") && <button className="text-red-600 font-semibold" onClick={()=>{const j=window.prompt("Justificativa:")??"";if(!j)return;const next=p.status==="active"?"suspended":"active";const sb=getSupabase();if(sb){void sb.from("patients").update({status:next}).eq("id",p.id);}patchState(s=>({...s,patients:s.patients.map(x=>x.id===p.id?{...x,status:next}:x)}));audit("patient.status_changed","patient",p.id,j);done("Status do paciente atualizado.");}}>{p.status==="active"?"Suspender":"Reativar"}</button>}
+                {can(role,"patients.edit") && <button className="text-red-600 font-semibold" onClick={()=>{const j=window.prompt("Justificativa:")??"";if(!j)return;const next=p.status==="active"?"suspended":"active";const sb=getSupabase();if(sb){void sb.rpc("admin_set_patient_status", { p_patient_id: p.id, p_status: next });}patchState(s=>({...s,patients:s.patients.map(x=>x.id===p.id?{...x,status:next}:x)}));audit("patient.status_changed","patient",p.id,j);done("Status do paciente atualizado.");}}>{p.status==="active"?"Suspender":"Reativar"}</button>}
               </div></td></tr>)}
               {patients.length===0 && <tr><td className="p-4 text-slate-500" colSpan={8}>Nenhum paciente encontrado.</td></tr>}
             </tbody></table></div>

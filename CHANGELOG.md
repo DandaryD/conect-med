@@ -1,5 +1,21 @@
 # Changelog — Connect Med
 
+## 2026-12-24 — Cabeçalho logado, notificações desligadas e roteamento seguro
+
+- Com qualquer perfil logado, o cabeçalho não mostra mais Para Empresas,
+  Profissionais e Pacientes; esses links são somente do visitante.
+- Sino/notificações desativados por enquanto: sem ícone, contador, geração,
+  API ou acesso à tabela; resíduo local antigo é purgado.
+- Roteamento protegido no servidor (middleware com sessão Supabase em
+  cookie + papel/status em `public.users`) e no cliente (`AuthGuard`):
+  admin só `/admin`, profissional só `/profissional`, paciente só
+  `/paciente`, `/agendar`, `/pronto-atendimento` e `/sala-de-espera`;
+  `/consulta/[id]` só paciente/profissional participantes.
+- Cadastro em produção virou real pelo Supabase Auth, com trigger que cria
+  somente paciente ou profissional pendente — nunca admin. RLS/grants
+  impedem autopromoção, autoaprovação e escrita cruzada; APIs demo e
+  pagamento demo ficam indisponíveis em produção.
+
 ## 2026-12-24 — Correção do conflito demo x produção
 
 - Com Supabase configurado, produção usa **somente dados reais**: painel

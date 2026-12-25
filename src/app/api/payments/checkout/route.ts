@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createMercadoPagoCheckout, mercadoPagoConfigured } from "@/lib/integrations";
+import { supabaseConfigured } from "@/lib/supabase";
 import { isValidEmail, uid } from "@/lib/utils";
 // POST /api/payments/checkout — Pix/cartão via Mercado Pago quando há token;
 // sem token, checkout DEMO aprovado na hora (nada é cobrado).
@@ -12,6 +13,14 @@ export async function POST(req: Request) {
   if (!["pix", "card"].includes(method)) return NextResponse.json({ error: "method deve ser pix ou card" }, { status: 400 });
   if (!isValidEmail(payerEmail ?? "")) return NextResponse.json({ error: "payerEmail inválido" }, { status: 400 });
 
+  // Produção nunca aprova pagamento demo. O checkout real só volta com
+  // consulta real validada no servidor + Mercado Pago/webhook ligados.
+  if (supabaseConfigured) {
+    return NextResponse.json(
+      { error: "Pagamento online ainda não liberado. Nenhuma cobrança foi feita." },
+      { status: 501 },
+    );
+  }
   if (mercadoPagoConfigured) {
     try {
       const { preferenceId, checkoutUrl } = await createMercadoPagoCheckout({ appointmentId, title: title ?? "Consulta Connect Med", amountCents, payerEmail });

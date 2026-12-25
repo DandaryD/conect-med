@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { PROFESSIONALS } from "./data";
-import type { AppNotification, DemoState } from "./types";
-import { uid } from "./utils";
+import type { DemoState } from "./types";
 import { supabaseConfigured } from "./supabase";
 
 // Estado local persistido em localStorage.
@@ -27,7 +26,7 @@ export function purgeDemo(state: DemoState): DemoState {
     payments: state.payments.filter((x) => !isDemoId(x.id) && x.provider !== "demo"),
     patients: state.patients.filter((x) => !isDemoId(x.id) && !isDemoEmail(x.email)),
     tickets: state.tickets.filter((x) => !isDemoId(x.id) && !isDemoEmail(x.requesterEmail)),
-    notifications: state.notifications.filter((x) => !/modo demo/i.test(x.body)),
+    notifications: [], // notificações desativadas: purga qualquer resíduo
   };
 }
 
@@ -52,9 +51,7 @@ function seed(): DemoState {
       { id:"tkt-demo-1", protocol:"SUP-0001", requesterName:"Paciente Demo", requesterEmail:"paciente@demo.com", requesterType:"patient", category:"Problemas no agendamento", subject:"Não consigo reagendar (demo)", description:"Chamado de demonstração local.", priority:"normal", status:"open", createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), messages:[] },
     ],
     audit: [],
-    notifications: [
-      { id: uid("ntf"), title: "Bem-vindo ao Connect Med", body: "Modo demo ativo: explore agendamento, pronto atendimento e painéis.", read: false, createdAt: new Date().toISOString(), href: "/especialidades" },
-    ],
+    notifications: [],
   };
 }
 
@@ -63,7 +60,7 @@ export function loadState(): DemoState {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) { const parsed=JSON.parse(raw); const base=seed();
-      const merged={ ...base, ...parsed, patients:parsed.patients??base.patients, tickets:parsed.tickets??base.tickets, audit:parsed.audit??base.audit };
+      const merged={ ...base, ...parsed, notifications: [], patients:parsed.patients??base.patients, tickets:parsed.tickets??base.tickets, audit:parsed.audit??base.audit };
       return supabaseConfigured ? purgeDemo(merged) : merged; }
   } catch { /* estado corrompido: volta ao seed */ }
   return seed();
@@ -80,12 +77,13 @@ export function updateState(fn: (s: DemoState) => DemoState): DemoState {
   return next;
 }
 
-export function notify(title: string, body: string, href?: string) {
-  const n: AppNotification = { id: uid("ntf"), title, body, read: false, createdAt: new Date().toISOString(), href };
-  updateState((s) => ({ ...s, notifications: [n, ...s.notifications] }));
+export function notify(_title: string, _body: string, _href?: string) {
+  // Notificações desativadas por enquanto (sem sino/contador/API).
+  // A função fica como ponto único para religar depois, sem gerar dados.
+  void _title; void _body; void _href;
 }
 
-/** Hook reativo: qualquer página que salva o estado atualiza todas as outras (inclusive o sino). */
+/** Hook reativo: qualquer página que salva o estado atualiza todas as outras. */
 export function useDemoState() {
   const [state, setState] = useState<DemoState>(() => seed());
   useEffect(() => {

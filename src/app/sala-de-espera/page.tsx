@@ -10,7 +10,7 @@ import { formatDateBR } from "@/lib/utils";
 function SalaInner() {
   const id = useSearchParams().get("consulta") ?? "";
   const state = useDemoState();
-  const apt = state.appointments.find((a) => a.id === id) ?? state.appointments[0];
+  const apt = state.appointments.find((a) => a.id === id && state.user?.role === "patient" && a.patientEmail === state.user.email);
   const prof = state.professionals.find((p) => p.id === apt?.professionalId);
   const [cam, setCam] = useState(false);
   const [mic, setMic] = useState(true);
@@ -36,7 +36,7 @@ function SalaInner() {
     } catch { setCam(false); } // sem permissão: segue com avatar
   }
 
-  if (!apt) return <p className="py-16 text-center text-slate-500">Nenhuma consulta encontrada. <Link className="text-brand font-semibold" href="/agendar">Agendar</Link></p>;
+  if (!apt) return <p className="py-16 text-center text-slate-500">Consulta não encontrada ou sem acesso. <Link className="text-brand font-semibold" href="/paciente">Minhas consultas</Link></p>;
 
   return (
     <div className="py-12 max-w-2xl mx-auto text-center">

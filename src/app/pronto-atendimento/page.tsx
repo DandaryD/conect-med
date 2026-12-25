@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { notify, updateState, useDemoState } from "@/lib/store";
+import { updateState, useDemoState } from "@/lib/store";
 import { formatBRL, uid } from "@/lib/utils";
 
 // Pronto atendimento: fila simulada com profissional online de clínica geral.
@@ -35,7 +35,6 @@ export default function ProntoAtendimento() {
       }, ...s.appointments],
       payments: [{ id: uid("pay"), appointmentId: id, amountCents: prof.priceCents, method: "pix", status: "paid", provider: "demo", createdAt: today.toISOString() }, ...s.payments],
     }));
-    notify("Você entrou na fila ⚡", `${prof.name} vai te atender em instantes.`, `/sala-de-espera?consulta=${id}`);
     router.push(`/sala-de-espera?consulta=${id}`);
   }
 

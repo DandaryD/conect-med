@@ -2,14 +2,16 @@
 import Link from "next/link";
 import { useState } from "react";
 import { specialtyById } from "@/lib/data";
-import { notify, updateState, useDemoState } from "@/lib/store";
+import { updateState, useDemoState } from "@/lib/store";
 import { formatBRL, formatDateBR, splitPayment, STATUS_LABEL } from "@/lib/utils";
 
 // Painel do profissional: agenda, atendimento, prontuário e receita (PDF via impressão).
 export default function Profissional() {
   const state = useDemoState();
-  // No demo, o painel mostra a agenda da Dra. Ana (ou do profissional logado, se existir).
-  const me = state.professionals.find((p) => p.name === state.user?.name) ?? state.professionals[0];
+  // Somente o próprio profissional: nunca cai para o primeiro da lista.
+  const me = state.user?.role === "professional"
+    ? state.professionals.find((p) => p.email === state.user!.email || p.name === state.user!.name)
+    : undefined;
   const mine = me ? state.appointments.filter((a) => a.professionalId === me.id) : [];
   const [selectedId, setSelectedId] = useState("");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
@@ -40,7 +42,6 @@ export default function Profissional() {
         ? { ...a, record: record || a.record, prescription: prescription || a.prescription, status: "completed" }
         : a),
     }));
-    notify("Prontuário salvo", `Registro de ${selected.patientName} atualizado e receita liberada ao paciente.`, "/profissional");
   }
 
   return (

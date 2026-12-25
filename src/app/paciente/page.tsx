@@ -1,21 +1,20 @@
 "use client";
 import Link from "next/link";
 import { specialtyById } from "@/lib/data";
-import { notify, updateState, useDemoState } from "@/lib/store";
+import { updateState, useDemoState } from "@/lib/store";
 import { formatBRL, formatDateBR, STATUS_LABEL } from "@/lib/utils";
 
 // Painel do paciente: minhas consultas, receitas e cancelamento.
 export default function Paciente() {
   const state = useDemoState();
-  const mine = state.appointments.filter(
-    (a) => !state.user || a.patientEmail === state.user.email || state.user.role !== "patient",
-  );
+  const mine = state.user?.role === "patient"
+    ? state.appointments.filter((a) => a.patientEmail === state.user!.email)
+    : [];
   const upcoming = mine.filter((a) => ["scheduled", "waiting", "in_progress"].includes(a.status));
   const past = mine.filter((a) => ["completed", "cancelled"].includes(a.status));
 
   function cancel(id: string) {
     updateState((s) => ({ ...s, appointments: s.appointments.map((a) => a.id === id ? { ...a, status: "cancelled" } : a) }));
-    notify("Consulta cancelada", "O valor pago será estornado conforme a política de cancelamento.", "/paciente");
   }
 
   const row = (a: (typeof mine)[number]) => {

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { specialtyById } from "@/lib/data";
-import { notify, updateState, useDemoState } from "@/lib/store";
+import { updateState, useDemoState } from "@/lib/store";
 
 // Sala de consulta por vídeo.
 // - Com NEXT_PUBLIC_LIVEKIT_URL / NEXT_PUBLIC_DAILY_DOMAIN configurados, o provedor
@@ -12,7 +12,13 @@ import { notify, updateState, useDemoState } from "@/lib/store";
 export default function Consulta({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const state = useDemoState();
-  const apt = state.appointments.find((a) => a.id === id) ?? state.appointments[0];
+  const found = state.appointments.find((a) => a.id === id);
+  const foundProf = state.professionals.find((p) => p.id === found?.professionalId);
+  const isParticipant = Boolean(found && state.user && (
+    (state.user.role === "patient" && found.patientEmail === state.user.email) ||
+    (state.user.role === "professional" && (foundProf?.email === state.user.email || foundProf?.name === state.user.name))
+  ));
+  const apt = isParticipant ? found : undefined;
   const prof = state.professionals.find((p) => p.id === apt?.professionalId);
   const [cam, setCam] = useState(false);
   const [mic, setMic] = useState(true);
@@ -55,11 +61,10 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     setEnded(true);
     if (apt) {
       updateState((s) => ({ ...s, appointments: s.appointments.map((a) => a.id === apt.id ? { ...a, status: "completed" } : a) }));
-      notify("Consulta concluída", "A receita e o resumo ficam disponíveis no seu painel.", "/paciente");
     }
   }
 
-  if (!apt) return <p className="py-16 text-center text-slate-500">Consulta não encontrada. <Link className="text-brand font-semibold" href="/agendar">Agendar</Link></p>;
+  if (!apt) return <p className="py-16 text-center text-slate-500">Consulta não encontrada ou sem acesso. <Link className="text-brand font-semibold" href={state.user?.role === "professional" ? "/profissional" : "/paciente"}>Voltar ao painel</Link></p>;
   if (ended) return (
     <div className="max-w-lg mx-auto py-16 text-center"><div className="card !p-10">
       <p className="text-6xl">💜</p>

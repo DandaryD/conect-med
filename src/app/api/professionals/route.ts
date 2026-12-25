@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     .eq("approved", true);
   if (spec) query = query.eq("specialty_id", spec);
   const { data, error } = await query;
-  if (error) return NextResponse.json({ professionals: [], demo: false, error: error.message });
+  if (error) return NextResponse.json({ professionals: [], demo: false, error: "Profissionais indisponíveis no momento." });
   type Row = { id: string; specialty_id: string; council: string; bio: string | null;
     rating: number | null; reviews: number | null; price_cents: number | null;
     online: boolean | null; users: { name: string } | { name: string }[] | null };

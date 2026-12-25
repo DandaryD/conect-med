@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { SPECIALTIES, specialtyById } from "@/lib/data";
-import { notify, updateState, useDemoState } from "@/lib/store";
+import { updateState, useDemoState } from "@/lib/store";
 import type { PaymentMethod } from "@/lib/types";
 import { formatBRL, formatDateBR, isValidEmail, nextDays, uid } from "@/lib/utils";
 
@@ -63,7 +63,6 @@ function AgendarInner() {
         }, ...s.appointments],
         payments: [{ id: uid("pay"), appointmentId, amountCents: price, method, status: "paid", provider: "demo", createdAt: new Date().toISOString() }, ...s.payments],
       }));
-      notify("Consulta agendada ✅", `${spec?.name} com ${professional?.name} em ${formatDateBR(date)} às ${time}.`, "/paciente");
       setDoneId(appointmentId);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro inesperado no pagamento.");
