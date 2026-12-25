@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { specialtyById } from "@/lib/data";
+import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
 import type { Professional, Specialty } from "@/lib/types";
 import { formatBRL } from "@/lib/utils";
 
@@ -27,7 +27,7 @@ export function ProfessionalCard({ p }: { p: Professional }) {
         </span>
         <div className="min-w-0">
           <h3 className="font-bold leading-tight">{p.name}</h3>
-          <p className="text-sm text-slate-600">{spec?.name} · {p.council}</p>
+          <p className="text-sm text-slate-600">{professionalSpecialtyNames(p)} · {p.council}</p>
           <p className="text-sm mt-0.5">⭐ {p.rating.toFixed(1).replace(".", ",")} <span className="text-slate-500">({p.reviews} avaliações)</span></p>
         </div>
       </div>

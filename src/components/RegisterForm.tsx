@@ -26,8 +26,8 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
   const [form, setForm] = useState({
     name: "", email: "", password: "", phone: "",
     birthDate: "", cpf: "", allergies: "",
-    category: CATEGORIES[0], specialtyId: "clinica-geral", councilType: "CRM",
-    councilNumber: "", councilState: "SP", bio: "",
+    category: CATEGORIES[0], councilType: "CRM",
+    councilNumber: "", councilState: "SP",
   });
   // Modalidades fixas da plataforma: videochamada e chat em toda consulta.
   const modalities = ["video", "chat"];
@@ -35,15 +35,19 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  // Especialidades em que o profissional atua: pode escolher mais de uma.
+  const [specialtyIds, setSpecialtyIds] = useState<string[]>(["clinica-geral"]);
+  const toggleSpecialty = (id: string) =>
+    setSpecialtyIds((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(""); setInfo("");
     const validation = professional
-      ? validateProfessionalRegistration({ ...form, modalities })
+      ? validateProfessionalRegistration({ ...form, specialtyIds, modalities })
       : validatePatientRegistration(form);
     if (validation) return setError(validation);
-    const specialty = SPECIALTIES.find((item) => item.id === form.specialtyId) ?? SPECIALTIES[0];
+    const specialty = SPECIALTIES.find((item) => item.id === specialtyIds[0]) ?? SPECIALTIES[0];
     const council = councilLabel(form);
 
     if (!supabaseConfigured) {
@@ -55,7 +59,7 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
           notifications: [],
           professionals: [...state.professionals, {
             id: uid("prof"), name: form.name, email: form.email, phone: form.phone,
-            specialtyId: form.specialtyId, council, bio: form.bio,
+            specialtyId: specialty.id, specialtyIds, council, bio: "",
             rating: 5, reviews: 0, priceCents: specialty.priceCents, approved: false,
             online: false, nextSlots: [], category: form.category, status: "pending",
             createdAt: new Date().toISOString(), modalities,
@@ -93,13 +97,14 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
           cpf: professional ? null : (form.cpf.replace(/\D/g, "") || null),
           allergies: professional ? null : (form.allergies.trim() || null),
           category: professional ? form.category : null,
-          specialty_id: professional ? form.specialtyId : null,
+          specialty_id: professional ? specialty.id : null,
+          specialty_ids: professional ? specialtyIds.join(",") : null,
           council: professional ? council : null,
           council_type: professional ? form.councilType : null,
           council_number: professional ? form.councilNumber.trim() : null,
           council_state: professional ? form.councilState : null,
           modalities: professional ? modalities.join(",") : null,
-          bio: professional ? form.bio.trim() : null,
+          bio: null,
           price_cents: professional ? specialty.priceCents : null,
         },
       },
@@ -122,7 +127,8 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
       await sb.from("users").update({ phone: form.phone.trim() }).eq("id", data.user.id);
       if (professional) {
         await sb.from("professionals").update({
-          category: form.category, council, bio: form.bio.trim(), modalities,
+          category: form.category, council, modalities,
+          specialty_id: specialty.id, specialty_ids: specialtyIds,
           council_type: form.councilType, council_number: form.councilNumber.trim(),
           council_state: form.councilState,
         }).eq("user_id", data.user.id);
@@ -189,10 +195,22 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
                 <select className="input" value={form.category} onChange={(e) => set("category", e.target.value)}>
                   {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
                 </select></div>
-              <div><label className="label">Especialidade</label>
-                <select className="input" value={form.specialtyId} onChange={(e) => set("specialtyId", e.target.value)}>
-                  {SPECIALTIES.map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.icon} {specialty.name}</option>)}
-                </select></div>
+              <div className="sm:col-span-2">
+                <span className="label">Especialidades em que você atua</span>
+                <p className="text-sm text-slate-500 mb-2">Escolha uma ou mais. Depois da aprovação, você aparece em cada especialidade escolhida.</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Especialidades em que você atua">
+                  {SPECIALTIES.map((specialty) => {
+                    const selected = specialtyIds.includes(specialty.id);
+                    return (
+                      <button key={specialty.id} type="button" aria-pressed={selected}
+                        onClick={() => toggleSpecialty(specialty.id)}
+                        className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition ${selected ? "border-brand bg-brand text-white" : "border-violet-200 bg-white text-slate-700 hover:border-brand"}`}>
+                        {specialty.icon} {specialty.name}{selected ? " ✓" : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div><label className="label">Conselho</label>
                 <select className="input" value={form.councilType} onChange={(e) => set("councilType", e.target.value)}>
                   {COUNCILS.map((council) => <option key={council}>{council}</option>)}
@@ -205,9 +223,6 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
                     {UFS.map((uf) => <option key={uf}>{uf}</option>)}
                   </select></div>
               </div>
-              <p className="rounded-2xl bg-brand-soft px-4 py-2.5 text-sm font-semibold text-brand-dark sm:col-span-2">Atendimento sempre por videochamada e chat durante a consulta.</p>
-              <div className="sm:col-span-2"><label className="label">Resumo profissional</label>
-                <textarea className="input" rows={4} value={form.bio} onChange={(e) => set("bio", e.target.value)} placeholder="Experiência, áreas de atuação e abordagem de atendimento" /></div>
             </>
           )}
 

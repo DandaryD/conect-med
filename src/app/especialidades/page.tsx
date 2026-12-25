@@ -1,16 +1,16 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ProfessionalCard, SpecialtyCard } from "@/components/Cards";
-import { SPECIALTIES } from "@/lib/data";
-import { useDemoState } from "@/lib/store";
+import { SPECIALTIES, professionalSpecialtyNames } from "@/lib/data";
+import { useApprovedProfessionals } from "@/lib/store";
 
 // Busca de especialidades e profissionais aprovados.
 export default function Especialidades() {
-  const state = useDemoState();
+  const approvedProfessionals = useApprovedProfessionals();
   const [q, setQ] = useState("");
   const term = q.trim().toLowerCase();
   const specs = useMemo(() => SPECIALTIES.filter((s) => !term || s.name.toLowerCase().includes(term) || s.description.toLowerCase().includes(term)), [term]);
-  const profs = state.professionals.filter((p) => p.approved && (!term || p.name.toLowerCase().includes(term)));
+  const profs = approvedProfessionals.filter((p) => !term || p.name.toLowerCase().includes(term) || professionalSpecialtyNames(p).toLowerCase().includes(term));
 
   return (
     <div className="py-12">

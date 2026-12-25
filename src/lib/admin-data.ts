@@ -21,7 +21,7 @@ export function mapRemoteAdmin(rows: RemoteAdminRows): Omit<DemoState, "user" | 
     const u = users.get(p.user_id);
     return {
       id: p.id, name: u?.name ?? "Profissional sem nome", email: u?.email, phone: u?.phone ?? undefined,
-      specialtyId: p.specialty_id, council: councilOf(p), bio: p.bio ?? "",
+      specialtyId: p.specialty_id, specialtyIds: Array.isArray(p.specialty_ids) && p.specialty_ids.length ? p.specialty_ids : [p.specialty_id].filter(Boolean), council: councilOf(p), bio: p.bio ?? "",
       rating: Number(p.rating ?? 0), reviews: Number(p.reviews ?? 0),
       priceCents: Number(p.price_cents ?? 0), approved: Boolean(p.approved),
       online: Boolean(p.online), nextSlots: [], category: p.category ?? undefined,

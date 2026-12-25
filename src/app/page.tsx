@@ -4,7 +4,7 @@
 // trocando marca, textos e imagens por Connect Med próprios.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { PROFESSIONALS, SPECIALTIES, specialtyById } from "@/lib/data";
+import { PROFESSIONALS, SPECIALTIES, professionalSpecialtyNames, specialtyById } from "@/lib/data";
 import HealthMotion from "@/components/HealthMotion";
 import { supabaseConfigured } from "@/lib/supabase";
 
@@ -240,7 +240,7 @@ export default function Home() {
                       <span className="grid place-items-center size-12 rounded-2xl bg-[#f5f3ff] text-2xl">{specialtyById(p.specialtyId)?.icon}</span>
                       <span className="flex-1 min-w-0">
                         <strong className="block truncate text-sm">{p.name}</strong>
-                        <span className="text-xs text-[#5a7896]">{specialtyById(p.specialtyId)?.name} · ★ {p.rating.toFixed(1).replace(".", ",")}</span>
+                        <span className="text-xs text-[#5a7896]">{professionalSpecialtyNames(p)} · ★ {p.rating.toFixed(1).replace(".", ",")}</span>
                       </span>
                       <span className="rounded-full bg-[#6e25d4] text-white text-xs font-bold px-3 py-1.5">Entrar</span>
                     </div>

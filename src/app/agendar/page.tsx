@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { SPECIALTIES, specialtyById } from "@/lib/data";
-import { updateState, useDemoState } from "@/lib/store";
+import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data";
+import { updateState, useApprovedProfessionals, useDemoState } from "@/lib/store";
 import type { PaymentMethod } from "@/lib/types";
 import { formatBRL, formatDateBR, isValidEmail, nextDays, uid } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ import { formatBRL, formatDateBR, isValidEmail, nextDays, uid } from "@/lib/util
 function AgendarInner() {
   const params = useSearchParams();
   const state = useDemoState();
+  const approvedProfessionals = useApprovedProfessionals();
   const [step, setStep] = useState(1);
   // Direção do último movimento: avançar entra da direita, voltar da esquerda.
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -30,10 +31,10 @@ function AgendarInner() {
   const [error, setError] = useState("");
 
   const professionals = useMemo(
-    () => state.professionals.filter((p) => p.approved && p.specialtyId === specialtyId),
-    [state.professionals, specialtyId],
+    () => approvedProfessionals.filter((p) => professionalHasSpecialty(p, specialtyId)),
+    [approvedProfessionals, specialtyId],
   );
-  const professional = state.professionals.find((p) => p.id === professionalId);
+  const professional = approvedProfessionals.find((p) => p.id === professionalId);
   const spec = specialtyById(specialtyId);
   const price = professional?.priceCents ?? spec?.priceCents ?? 0;
   const patientName = state.user?.name ?? name;

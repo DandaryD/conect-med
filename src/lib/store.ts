@@ -95,3 +95,22 @@ export function useDemoState() {
   }, []);
   return state;
 }
+
+/** Profissionais aprovados reais (produção) ou demo (sem Supabase).
+ *  É assim que o aprovado aparece na busca, agendamento e pronto
+ *  atendimento em TODAS as especialidades que escolheu. */
+export function useApprovedProfessionals() {
+  const state = useDemoState();
+  const [remote, setRemote] = useState<import("./types").Professional[] | null>(null);
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    let active = true;
+    fetch("/api/professionals")
+      .then((r) => r.json())
+      .then((d) => { if (active) setRemote(Array.isArray(d.professionals) ? d.professionals : []); })
+      .catch(() => { if (active) setRemote([]); });
+    return () => { active = false; };
+  }, []);
+  if (!supabaseConfigured) return state.professionals.filter((p) => p.approved);
+  return remote ?? [];
+}

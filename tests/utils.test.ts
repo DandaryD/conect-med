@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROFESSIONALS, SPECIALTIES } from "@/lib/data";
+import { PROFESSIONALS, SPECIALTIES, professionalHasSpecialty, professionalSpecialtyNames } from "@/lib/data";
 import { formatBRL, isValidEmail, nextDays, splitPayment } from "@/lib/utils";
 
 // Testes das regras puras e da integridade do catálogo demo.
@@ -34,6 +34,13 @@ describe("catálogo demo", () => {
   it("todo profissional aponta para especialidade existente", () => {
     const ids = new Set(SPECIALTIES.map((s) => s.id));
     for (const p of PROFESSIONALS) expect(ids.has(p.specialtyId)).toBe(true);
+  });
+  it("profissional com várias especialidades aparece em cada uma", () => {
+    const p = { specialtyId: "clinica-geral", specialtyIds: ["clinica-geral", "cardiologia", "pediatria"] };
+    expect(professionalHasSpecialty(p, "cardiologia")).toBe(true);
+    expect(professionalHasSpecialty(p, "pediatria")).toBe(true);
+    expect(professionalHasSpecialty(p, "dermatologia")).toBe(false);
+    expect(professionalSpecialtyNames(p)).toContain("Cardiologia");
   });
   it("existe profissional pendente para testar aprovação no admin", () => {
     expect(PROFESSIONALS.some((p) => !p.approved)).toBe(true);

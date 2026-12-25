@@ -8,7 +8,7 @@ export interface User { id: string; name: string; email: string; role: Role; adm
 export interface Specialty { id: string; name: string; icon: string; description: string; priceCents: number; color: string; }
 export type ProfessionalStatus = "pending" | "in_review" | "correction_requested" | "approved" | "rejected" | "suspended" | "inactive";
 export interface Professional {
-  id: string; name: string; specialtyId: string; council: string; // ex.: CRM-SP 123456
+  id: string; name: string; specialtyId: string; specialtyIds?: string[]; council: string; // ex.: CRM-SP 123456
   bio: string; rating: number; reviews: number; priceCents: number;
   approved: boolean; online: boolean; nextSlots: string[];
   email?: string; phone?: string; category?: string; status?: ProfessionalStatus;

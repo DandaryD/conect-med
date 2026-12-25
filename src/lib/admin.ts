@@ -73,3 +73,35 @@ export const paymentTotals = (payments: Payment[]) => ({
   gross: payments.filter(p=>p.status==="paid").reduce((s,p)=>s+p.amountCents,0),
   refunded: payments.filter(p=>p.status==="refunded").reduce((s,p)=>s+p.amountCents,0),
 });
+
+// Fluxo de aprovação do profissional (testável sem UI). A RPC
+// admin_set_professional_status é a única via de mudar status/aprovação;
+// depois dela conferimos a linha no banco para não anunciar sucesso falso.
+export interface ProfessionalStatusClient {
+  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ error: { message?: string } | null }>;
+  from(table: string): {
+    select(cols: string): {
+      eq(col: string, val: string): {
+        maybeSingle(): PromiseLike<{ data: { status?: string; approved?: boolean } | null; error: { message?: string } | null }>;
+      };
+    };
+  };
+}
+export async function setProfessionalStatusRemote(
+  sb: ProfessionalStatusClient,
+  professionalId: string,
+  status: string,
+  justification = "",
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await sb.rpc("admin_set_professional_status", {
+    p_professional_id: professionalId, p_status: status, p_justification: justification,
+  });
+  if (error) return { ok: false, error: error.message ?? "erro desconhecido" };
+  const { data, error: readError } = await sb.from("professionals")
+    .select("status,approved").eq("id", professionalId).maybeSingle();
+  if (readError || !data) return { ok: false, error: "status não confirmado no banco" };
+  if (data.status !== status || Boolean(data.approved) !== (status === "approved")) {
+    return { ok: false, error: "o banco não refletiu a alteração de status" };
+  }
+  return { ok: true };
+}

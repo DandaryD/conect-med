@@ -4,12 +4,12 @@
 // (RLS) — nunca o seed demo; sem Supabase, demo local ROTULADO como demo.
 // Nunca exibe prontuário, prescrição ou conteúdo clínico.
 import { useEffect, useMemo, useState } from "react";
-import { SPECIALTIES, specialtyById } from "@/lib/data";
+import { SPECIALTIES, professionalSpecialtyNames, specialtyById } from "@/lib/data";
 import { emptyState, updateState, useDemoState } from "@/lib/store";
 import { mapRemoteAdmin, type RemoteAdminRows } from "@/lib/admin-data";
 import type { DemoState } from "@/lib/types";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
-import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, type Period } from "@/lib/admin";
+import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, setProfessionalStatusRemote, type Period } from "@/lib/admin";
 import { formatBRL, formatDateBR, uid, STATUS_LABEL } from "@/lib/utils";
 import type { Professional, ProfessionalStatus, TicketStatus } from "@/lib/types";
 
@@ -89,10 +89,8 @@ export default function AdminPanel() {
     }
     const sb = getSupabase();
     if (sb) {
-      const { error } = await sb.rpc("admin_set_professional_status", {
-        p_professional_id: p.id, p_status: status, p_justification: justification,
-      });
-      if (error) { setFeedback(`Não foi possível salvar no Supabase: ${error.message}`); return; }
+      const result = await setProfessionalStatusRemote(sb as never, p.id, status, justification);
+      if (!result.ok) { setFeedback(`Não foi possível ${status === "approved" ? "aprovar" : "salvar"}: ${result.error}`); return; }
     }
     patchState((s) => ({ ...s, professionals: s.professionals.map((x) => x.id === p.id ? { ...x, status, approved: status === "approved", reviewNote: justification } : x) }));
     audit(`professional.${status}`, "professional", p.id, justification);
@@ -114,7 +112,7 @@ export default function AdminPanel() {
   }
 
   const q = query.trim().toLowerCase();
-  const professionals = state.professionals.filter((p) => !q || `${p.name} ${p.council} ${specialtyById(p.specialtyId)?.name}`.toLowerCase().includes(q));
+  const professionals = state.professionals.filter((p) => !q || `${p.name} ${p.council} ${professionalSpecialtyNames(p)}`.toLowerCase().includes(q));
   const pending = professionals.filter((p) => !p.approved && p.status !== "rejected");
   const patients = state.patients.filter((p) => !q || `${p.name} ${p.email}`.toLowerCase().includes(q));
   const series = dailySeries(state.appointments);
@@ -156,7 +154,7 @@ export default function AdminPanel() {
             Modo demo local (Supabase não configurado): dados fictícios deste navegador, não são dados reais da plataforma.
           </p>
         )}
-        {feedback && <p className="text-sm mt-3 rounded-2xl px-4 py-2.5 bg-emerald-50 text-emerald-800" role="status">{feedback}</p>}
+        {feedback && <p className={`text-sm mt-3 rounded-2xl px-4 py-2.5 ${feedback.startsWith("Não foi possível") ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">{feedback}</p>}
 
         {section === "overview" && <>
           <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Período">
@@ -193,7 +191,7 @@ export default function AdminPanel() {
             <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Profissional","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
             <tbody>{(section==="approvals"?pending:professionals).map((p) => <tr key={p.id} className="border-b border-violet-50">
               <td className="p-4 font-semibold">{p.name}<br /><span className="font-normal text-slate-500">{p.email ?? "—"}</span></td>
-              <td className="p-4">{specialtyById(p.specialtyId)?.name}<br />{formatBRL(p.priceCents)}</td>
+              <td className="p-4">{professionalSpecialtyNames(p)}<br />{formatBRL(p.priceCents)}</td>
               <td className="p-4">{p.council}</td><td className="p-4">{p.createdAt ? formatDateBR(p.createdAt.slice(0,10)) : "—"}</td>
               <td className="p-4">{p.online ? "🟢 Disponível" : "⚪ Offline"}</td>
               <td className="p-4"><span className="chip">{PROF_STATUS[p.status ?? (p.approved?"approved":"pending")]}</span>{p.reviewNote && <p className="text-xs text-slate-500 mt-1">{p.reviewNote}</p>}</td>
@@ -257,7 +255,7 @@ export default function AdminPanel() {
             const busy=state.appointments.some(a=>a.professionalId===p.id&&a.date===today&&a.status==="in_progress");
             const status=p.status==="suspended"?"Suspenso":busy?"Em atendimento":p.online?"Disponível":"Offline";
             return <article key={p.id} className="card !p-5"><strong>{p.name}</strong>
-              <p className="text-sm text-slate-600">{specialtyById(p.specialtyId)?.name} · {formatBRL(p.priceCents)}</p>
+              <p className="text-sm text-slate-600">{professionalSpecialtyNames(p)} · {formatBRL(p.priceCents)}</p>
               <p className="mt-2"><span className="chip">{status}</span></p>
               <p className="text-sm mt-2">Próximos horários: {p.nextSlots.slice(0,4).join(", ") || "—"}</p>
               <p className="text-sm">Consultas hoje: {state.appointments.filter(a=>a.professionalId===p.id&&a.date===today).length}</p></article>;})}

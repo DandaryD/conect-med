@@ -10,8 +10,8 @@ export interface PatientRegistration {
 
 export interface ProfessionalRegistration {
   name: string; email: string; password: string; phone: string;
-  category: string; specialtyId: string; councilType: string;
-  councilNumber: string; councilState: string; modalities?: string[]; bio: string;
+  category: string; specialtyIds: string[]; councilType: string;
+  councilNumber: string; councilState: string; modalities?: string[];
 }
 
 const digits = (value: string) => value.replace(/\D/g, "");
@@ -38,11 +38,10 @@ export function validateProfessionalRegistration(form: ProfessionalRegistration)
   const base = validateBase(form);
   if (base) return base;
   if (!form.category.trim()) return "Informe sua categoria profissional.";
-  if (!form.specialtyId) return "Escolha sua especialidade.";
+  if (!form.specialtyIds?.length) return "Escolha pelo menos uma especialidade em que você atua.";
   if (!form.councilType.trim() || digits(form.councilNumber).length < 3 || form.councilState.trim().length !== 2) {
     return "Informe o conselho, o número de registro e a UF.";
   }
-  if (form.bio.trim().length < 20) return "Escreva um resumo profissional com pelo menos 20 caracteres.";
   return null;
 }
 

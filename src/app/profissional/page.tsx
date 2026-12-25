@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { specialtyById } from "@/lib/data";
+import { professionalSpecialtyNames } from "@/lib/data";
 import { professionalStatusInfo } from "@/lib/registration";
 import { updateState, useDemoState } from "@/lib/store";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -38,6 +38,7 @@ export default function Profissional() {
           email: profile?.email ?? auth.user.email,
           phone: profile?.phone ?? undefined,
           specialtyId: row.specialty_id,
+          specialtyIds: Array.isArray(row.specialty_ids) && row.specialty_ids.length ? row.specialty_ids : [row.specialty_id].filter(Boolean),
           council: row.council || [row.council_type, row.council_state, row.council_number].filter(Boolean).join(" "),
           bio: row.bio ?? "",
           rating: Number(row.rating ?? 0),
@@ -95,7 +96,7 @@ export default function Profissional() {
           <p className="text-sm font-bold uppercase tracking-wider text-brand">Status de aprovação</p>
           <h1 className="mt-2 text-3xl font-extrabold">{me.name}</h1>
           <p className="mt-1 text-slate-600">
-            {[me.category, specialtyById(me.specialtyId)?.name, me.council].filter(Boolean).join(" · ")}
+            {[me.category, professionalSpecialtyNames(me), me.council].filter(Boolean).join(" · ")}
           </p>
           <div className="mt-6 rounded-3xl bg-amber-50 px-5 py-4 text-amber-900">
             <strong className="text-lg">⏳ {statusInfo?.label}</strong>
@@ -108,7 +109,6 @@ export default function Profissional() {
             <div><dt className="font-bold">Modalidades</dt><dd className="text-slate-600">Videochamada e chat</dd></div>
             <div><dt className="font-bold">Cadastro enviado em</dt><dd className="text-slate-600">{me.createdAt ? new Date(me.createdAt).toLocaleString("pt-BR") : "—"}</dd></div>
           </dl>
-          {me.bio && <div className="mt-6"><h2 className="font-extrabold">Resumo profissional</h2><p className="mt-1 text-slate-600">{me.bio}</p></div>}
           <p className="mt-6 text-sm text-slate-500">Você pode sair e voltar quando quiser para conferir esta tela. Agenda e atendimentos aparecem aqui somente depois da aprovação.</p>
         </div>
       </div>
@@ -130,7 +130,7 @@ export default function Profissional() {
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1">
           <h1 className="text-3xl font-extrabold">{me.name}</h1>
-          <p className="text-slate-600 mt-1">{specialtyById(me.specialtyId)?.name} · {me.council} · ⭐ {me.rating.toFixed(1).replace(".", ",")} ({me.reviews})</p>
+          <p className="text-slate-600 mt-1">{professionalSpecialtyNames(me)} · {me.council} · ⭐ {me.rating.toFixed(1).replace(".", ",")} ({me.reviews})</p>
         </div>
         <span className="chip !bg-emerald-100 !text-emerald-800">✓ {statusInfo.label}</span>
         <button className="btn-ghost !py-2.5 text-sm" onClick={async () => {

@@ -1,7 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { updateState, useDemoState } from "@/lib/store";
+import { updateState, useApprovedProfessionals, useDemoState } from "@/lib/store";
+import { professionalHasSpecialty, professionalSpecialtyNames } from "@/lib/data";
 import { formatBRL, uid } from "@/lib/utils";
 
 // Pronto atendimento: fila simulada com profissional online de clínica geral.
@@ -10,7 +11,8 @@ export default function ProntoAtendimento() {
   const state = useDemoState();
   const [reason, setReason] = useState("");
   const [queue, setQueue] = useState<number | null>(null); // posição na fila
-  const online = state.professionals.filter((p) => p.approved && p.online);
+  const approvedProfessionals = useApprovedProfessionals();
+  const online = approvedProfessionals.filter((p) => p.online);
 
   useEffect(() => {
     if (queue === null || queue <= 0) return;
@@ -19,7 +21,7 @@ export default function ProntoAtendimento() {
   }, [queue]);
 
   function enter() {
-    const prof = online.find((p) => p.specialtyId === "clinica-geral") ?? online[0];
+    const prof = online.find((p) => professionalHasSpecialty(p, "clinica-geral")) ?? online[0];
     if (!prof) return;
     const id = uid("apt");
     const today = new Date();
@@ -50,7 +52,7 @@ export default function ProntoAtendimento() {
           {online.map((p) => (
             <li key={p.id} className="flex items-center gap-3 text-sm">
               <span className="size-2.5 rounded-full bg-emerald-500" />
-              <strong>{p.name}</strong><span className="text-slate-500">{p.council}</span>
+              <strong>{p.name}</strong><span className="text-slate-500">{professionalSpecialtyNames(p)} · {p.council}</span>
               <span className="ml-auto font-semibold text-brand">{formatBRL(p.priceCents)}</span>
             </li>
           ))}

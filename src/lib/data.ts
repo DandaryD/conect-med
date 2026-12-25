@@ -29,4 +29,12 @@ export const PROFESSIONALS: Professional[] = [
 ];
 
 export const specialtyById = (id: string) => SPECIALTIES.find((s) => s.id === id);
+// Profissional pode atuar em várias especialidades; specialtyId é a principal
+// (compatibilidade) e specialtyIds lista todas as escolhidas no cadastro.
+export const professionalSpecialtyIds = (p: Pick<Professional, "specialtyId" | "specialtyIds">): string[] =>
+  [...new Set([...(p.specialtyIds ?? []), p.specialtyId].filter(Boolean))];
+export const professionalHasSpecialty = (p: Pick<Professional, "specialtyId" | "specialtyIds">, specialtyId: string) =>
+  professionalSpecialtyIds(p).includes(specialtyId);
+export const professionalSpecialtyNames = (p: Pick<Professional, "specialtyId" | "specialtyIds">) =>
+  professionalSpecialtyIds(p).map((id) => specialtyById(id)?.name ?? id).join(", ");
 export const professionalById = (list: Professional[], id: string) => list.find((p) => p.id === id);
