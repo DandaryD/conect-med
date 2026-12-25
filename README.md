@@ -128,7 +128,7 @@ Segredos **nunca** vão para o código/chat: só nas variáveis da Vercel/servid
 
 ```
 src/app/          páginas + api/ (route handlers)
-src/components/   Header (sino), Footer, cartões
+src/components/   Header, Footer, cartões
 src/lib/          types, data (especialidades), store (sessão real), supabase, webrtc, integrations, utils
 supabase/         schema.sql com RLS
 tests/            testes vitest
@@ -148,7 +148,7 @@ tests/            testes vitest
 ## Pagamento e isenção
 
 Único perfil isento de pagamento, como regra permanente: a conta autenticada
-`sudosuddry@gmail.com`, conferida no banco pelo e-mail do usuário autenticado
+`lucasdpaulaferreira@gmail.com`, conferida no banco pelo e-mail do usuário autenticado
 (`create_booking` e `request_urgent_consultation`), nunca por campo do
 cliente. A isenção é **silenciosa**: nenhuma tela menciona gratuidade, teste
 ou valor zero — o fluxo e os rótulos são idênticos aos de uma consulta paga.

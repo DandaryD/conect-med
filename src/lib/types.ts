@@ -30,13 +30,10 @@ export interface Payment {
   id: string; appointmentId: string; amountCents: number; method: PaymentMethod;
   status: PaymentStatus; provider: "mercado_pago"; createdAt: string;
 }
-export interface AppNotification { id: string; title: string; body: string; read: boolean; createdAt: string; href?: string; }
-
 export interface AppState {
   user: User | null;
   professionals: Professional[];
   appointments: Appointment[];
   payments: Payment[];
-  notifications: AppNotification[];
   patients: PatientRecord[]; tickets: SupportTicket[]; audit: AuditEntry[];
 }

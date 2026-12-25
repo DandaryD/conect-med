@@ -25,7 +25,7 @@ export default function AuthGuard({ roles, children }: {
     const loginPath = allowedRoles.length === 1 && allowedRoles[0] === "admin"
       ? ADMIN_LOGIN_PATH
       : CLINICAL_LOGIN_PATH;
-    const clearLocalUser = () => updateState((s) => ({ ...s, user: null, notifications: [] }));
+    const clearLocalUser = () => updateState((s) => ({ ...s, user: null }));
 
     // Saída da área protegida é navegação direta, nunca router.replace:
     // replace + refresh brigavam e o guard ficava travado em
@@ -61,7 +61,7 @@ export default function AuthGuard({ roles, children }: {
         if (!alive) return;
         if (!profile) throw new Error("perfil ausente");
         const user = userFromProfile(userId, email, profile);
-        updateState((s) => ({ ...s, user, notifications: [] }));
+        updateState((s) => ({ ...s, user }));
         if (!allowedRoles.includes(user.role)) {
           return router.replace(`${panelHrefFor(user.role)}?erro=acesso`);
         }

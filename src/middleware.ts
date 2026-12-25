@@ -20,11 +20,6 @@ export async function middleware(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   );
 
-  // Notificações desligadas por decisão do produto.
-  if (pathname === "/api/notifications" || pathname.startsWith("/api/notifications/")) {
-    return NextResponse.json({ error: "Notificações desativadas." }, { status: 404 });
-  }
-
   // Subdomínio admin.* (quando houver domínio próprio): só administração.
   const hostRedirect = adminHostRedirectPath(
     pathname,

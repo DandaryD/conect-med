@@ -14,7 +14,7 @@ let current: AppState = emptyState();
 
 export function emptyState(): AppState {
   return { user: null, professionals: [], appointments: [], payments: [],
-    notifications: [], patients: [], tickets: [], audit: [] };
+    patients: [], tickets: [], audit: [] };
 }
 
 export function loadState(): AppState {
@@ -28,11 +28,6 @@ export function updateState(fn: (s: AppState) => AppState): AppState {
   current = fn(current);
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(EVENT));
   return current;
-}
-
-export function notify(_title: string, _body: string, _href?: string) {
-  // Notificações desativadas por enquanto (sem sino/contador/API).
-  void _title; void _body; void _href;
 }
 
 /** Hook reativo do estado de sessão real. */

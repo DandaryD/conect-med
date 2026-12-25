@@ -17,9 +17,11 @@ import {
 export default function PrescriptionPanel({
   appointmentId,
   appointmentStatus,
+  embedded = false,
 }: {
   appointmentId: string;
   appointmentStatus: string;
+  embedded?: boolean;
 }) {
   const [prescription, setPrescription] = useState<Prescription | null>(null);
   const [loading, setLoading] = useState(true);
@@ -206,8 +208,8 @@ export default function PrescriptionPanel({
   const canPrescribe = ["in_progress", "completed"].includes(appointmentStatus);
 
   return (
-    <div className="mt-6 border-t border-violet-100 pt-5">
-      <h3 className="flex items-center gap-2 font-extrabold"><Icon name="pill" className="size-5" /> Prescrição</h3>
+    <div className={embedded ? "" : "mt-6 border-t border-violet-100 pt-5"}>
+      <h3 className="flex items-center gap-2 font-extrabold"><Icon name="pill" className="size-5 text-brand" /> Prescrição e rascunho</h3>
       {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
       {notice && <p className="text-sm text-emerald-700 mt-2">{notice}</p>}
 

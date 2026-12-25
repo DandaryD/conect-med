@@ -18,7 +18,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       client: getSupabase(),
       loginPath: ADMIN_LOGIN_PATH,
       clearLocalUser: () =>
-        updateState((s) => ({ ...s, user: null, notifications: [] })),
+        updateState((s) => ({ ...s, user: null })),
     });
   }
 

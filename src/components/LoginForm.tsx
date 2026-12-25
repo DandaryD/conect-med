@@ -43,7 +43,7 @@ export default function LoginForm({ audience }: { audience: "clinical" | "admin"
         const user = userFromProfile(data.user.id, data.user.email, profile);
         if ((user.role === "admin") !== isAdmin) {
           await sb.auth.signOut();
-          updateState((s) => ({ ...s, user: null, notifications: [] }));
+          updateState((s) => ({ ...s, user: null }));
           if (alive) {
             setError(isAdmin
               ? "Esta entrada é somente para administradores. Pacientes e profissionais entram pela área clínica."
@@ -51,11 +51,11 @@ export default function LoginForm({ audience }: { audience: "clinical" | "admin"
           }
           return;
         }
-        updateState((s) => ({ ...s, user, notifications: [] }));
+        updateState((s) => ({ ...s, user }));
         router.replace(safeNextPath(params.get("next"), user.role));
       } catch {
         await sb.auth.signOut();
-        updateState((s) => ({ ...s, user: null, notifications: [] }));
+        updateState((s) => ({ ...s, user: null }));
         if (alive) setError("Sua conta não tem um perfil ativo no Connect Med.");
       }
     })();
@@ -78,19 +78,19 @@ export default function LoginForm({ audience }: { audience: "clinical" | "admin"
       const user = userFromProfile(data.user.id, email, profile);
       if ((user.role === "admin") !== isAdmin) {
         await supabase.auth.signOut();
-        updateState((s) => ({ ...s, user: null, notifications: [] }));
+        updateState((s) => ({ ...s, user: null }));
         setBusy(false);
         return setError(isAdmin
           ? "Esta entrada é somente para administradores. Pacientes e profissionais entram pela área clínica."
           : "Administradores não entram por esta tela. Use a entrada administrativa separada.");
       }
-      updateState((s) => ({ ...s, user, notifications: [] }));
+      updateState((s) => ({ ...s, user }));
       setBusy(false);
       router.replace(safeNextPath(nextPath, user.role));
       router.refresh();
     } catch {
       await supabase.auth.signOut();
-      updateState((s) => ({ ...s, user: null, notifications: [] }));
+      updateState((s) => ({ ...s, user: null }));
       setBusy(false);
       setError("Login aceito, mas sua conta não tem um perfil ativo. Fale com o suporte.");
     }

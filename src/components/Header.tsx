@@ -12,7 +12,6 @@ import type { User } from "@/lib/types";
 
 // Cabeçalho sem botões Para Empresas/Profissionais/Pacientes. A escolha do
 // perfil fica nos dois botões da página principal e nas telas de cadastro.
-// Notificações/sino estão desativados por enquanto.
 
 export default function Header() {
   const router = useRouter();
@@ -27,7 +26,7 @@ export default function Header() {
     const { data, error } = await sb.auth.getUser();
     if (error || !data.user?.email) {
       setVerifiedUser(null);
-      updateState((s) => ({ ...s, user: null, notifications: [] }));
+      updateState((s) => ({ ...s, user: null }));
       setChecking(false);
       return;
     }
@@ -42,11 +41,11 @@ export default function Header() {
       if (pathname === "/") router.replace(panelHrefFor(user.role));
       const current = loadState().user;
       if (!current || current.id !== user.id || current.role !== user.role || current.name !== user.name) {
-        updateState((s) => ({ ...s, user, notifications: [] }));
+        updateState((s) => ({ ...s, user }));
       }
     } catch {
       setVerifiedUser(null);
-      updateState((s) => ({ ...s, user: null, notifications: [] }));
+      updateState((s) => ({ ...s, user: null }));
     } finally {
       setChecking(false);
     }
@@ -59,7 +58,7 @@ export default function Header() {
     const { data } = sb.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
         setVerifiedUser(null);
-        updateState((s) => ({ ...s, user: null, notifications: [] }));
+        updateState((s) => ({ ...s, user: null }));
       }
       void verify();
     });
@@ -96,7 +95,7 @@ export default function Header() {
       client: getSupabase(),
       loginPath: CLINICAL_LOGIN_PATH,
       clearLocalUser: () =>
-        updateState((s) => ({ ...s, user: null, notifications: [] })),
+        updateState((s) => ({ ...s, user: null })),
     });
   }
 

@@ -100,16 +100,16 @@ export default function PatientRoomPanel(p: Props) {
 
   return (
     <aside className="card liquid-scroll !p-4 flex flex-col min-h-80 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[62vh] max-lg:shadow-2xl">
-      <div className="flex items-center gap-2">
-        <div className="glass-segmented flex-1" role="tablist" aria-label="Painel da consulta">
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="glass-segmented flex-1 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="Painel da consulta">
           {([["chat", "Chat"], ["docs", `Documentos${docs.length ? ` (${docs.length})` : ""}`], ["resumo", "Resumo"]] as [Tab, string][]).map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${tab === key ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${tab === key ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>
               {label}
             </button>
           ))}
         </div>
-        <button className="text-slate-400 text-sm px-1" onClick={() => setOpen(false)} aria-label="Recolher painel"><Icon name="x" className="size-4" /></button>
+        <button className="shrink-0 grid place-items-center size-8 rounded-full text-slate-500 hover:bg-violet-50" onClick={() => setOpen(false)} aria-label="Recolher painel"><Icon name="x" className="size-4" /></button>
       </div>
 
       {tab === "chat" && (
@@ -192,7 +192,7 @@ export default function PatientRoomPanel(p: Props) {
         </div>
       )}
 
-      <footer className="border-t border-violet-100 mt-3 pt-3 grid gap-2 text-xs text-slate-600">
+      <div className="border-t border-violet-100 mt-3 pt-3 grid gap-2 text-xs text-slate-600 shrink-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`chip ${quality.level === "fraca" ? "!bg-red-100 !text-red-700" : quality.level === "regular" ? "!bg-amber-100 !text-amber-700" : ""}`}>
             <span className="inline-flex items-center gap-1.5"><Icon name="signal" className="size-4" /> {quality.label}</span>
@@ -217,8 +217,8 @@ export default function PatientRoomPanel(p: Props) {
             )}
           </div>
         )}
-        <p>Precisa de ajuda? Fale com o suporte pelo seu painel após a consulta. Emergência: <strong>192 (SAMU)</strong>.</p>
-      </footer>
+        <p className="text-slate-500">Precisa de ajuda? Fale com o suporte pelo seu painel após a consulta. Emergência: <strong>192 (SAMU)</strong>.</p>
+      </div>
     </aside>
   );
 }

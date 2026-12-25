@@ -14,7 +14,7 @@ const councilOf = (p: Row) =>
   p.council || [p.council_type, p.council_state && p.council_number ? `${p.council_state} ${p.council_number}` : p.council_number]
     .filter(Boolean).join("-") || "—";
 
-export function mapRemoteAdmin(rows: RemoteAdminRows): Omit<AppState, "user" | "notifications"> {
+export function mapRemoteAdmin(rows: RemoteAdminRows): Omit<AppState, "user"> {
   const users = new Map((rows.users ?? []).map((u) => [u.id, u]));
   const professionals = (rows.professionals ?? []).map((p) => {
     const u = users.get(p.user_id);

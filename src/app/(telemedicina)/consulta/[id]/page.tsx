@@ -460,9 +460,38 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
   );
 
   const initials = remoteName.replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("");
+  const videoBox = (
+    <div className="relative rounded-3xl overflow-hidden bg-ink aspect-video grid place-items-center">
+      {/* Outro participante (vídeo remoto real) */}
+      <video ref={remoteVideoRef} autoPlay playsInline
+        className={`absolute inset-0 size-full object-cover ${remoteCam ? "" : "hidden"}`} />
+      {!remoteCam && (
+        <div className="text-center text-white px-4 pb-8 sm:pb-0">
+          <span className="grid place-items-center size-20 sm:size-24 mx-auto rounded-full bg-brand text-2xl sm:text-3xl font-display font-extrabold">{initials}</span>
+          <p className="font-semibold mt-3">{remoteName}</p>
+          <p className="text-xs sm:text-sm text-violet-300">{status === "connected" ? "Câmera do outro participante desligada" : callStatusLabel(status)}</p>
+        </div>
+      )}
+      {/* Sua câmera (picture-in-picture) */}
+      <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 w-24 sm:w-36 md:w-44 aspect-video rounded-2xl overflow-hidden bg-violet-950 border-2 border-white/30 grid place-items-center shadow-lg">
+        <video ref={localVideoRef} autoPlay muted playsInline className={`size-full object-cover ${cam ? "" : "hidden"}`} />
+        {!cam && <span className="text-white"><Icon name="user" className="size-6 sm:size-8" /></span>}
+      </div>
+      <span className="absolute top-3 left-3 sm:top-4 sm:left-4 chip !bg-emerald-500 !text-white"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />Ao vivo</span>
+    </div>
+  );
+
+  const callControls = (
+    <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
+      <button className="btn-ghost !py-2.5 !px-4 sm:!px-6 text-sm" onClick={toggleMic}>{mic ? "Mudo" : "Ligar microfone"}</button>
+      <button className="btn-ghost !py-2.5 !px-4 sm:!px-6 text-sm" onClick={toggleCam}>{cam ? "Desligar câmera" : "Ligar câmera"}</button>
+      <button className="btn !py-2.5 !px-4 sm:!px-6 text-sm !bg-red-600 hover:!bg-red-700" onClick={end}>Encerrar consulta</button>
+    </div>
+  );
+
   return (
-    <div className="py-8">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="py-6 sm:py-8">
+      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <h1 className="text-xl md:text-2xl font-extrabold">{specialtyById(apt.specialtyId)?.name} · {profName}</h1>
         <span className="chip"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
         <span className="chip !bg-white border border-violet-200">Vídeo: WebRTC</span>
@@ -470,77 +499,69 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
       </div>
       {mediaError && <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">{mediaError}</p>}
 
-      <div className="grid lg:grid-cols-3 gap-4 mt-5">
-        <div className="lg:col-span-2 relative rounded-3xl overflow-hidden bg-ink aspect-video grid place-items-center">
-          {/* Outro participante (vídeo remoto real) */}
-          <video ref={remoteVideoRef} autoPlay playsInline
-            className={`absolute inset-0 size-full object-cover ${remoteCam ? "" : "hidden"}`} />
-          {!remoteCam && (
-            <div className="text-center text-white">
-              <span className="grid place-items-center size-24 mx-auto rounded-full bg-brand text-3xl font-display font-extrabold">{initials}</span>
-              <p className="font-semibold mt-3">{remoteName}</p>
-              <p className="text-sm text-violet-300">{status === "connected" ? "Câmera do outro participante desligada" : callStatusLabel(status)}</p>
-            </div>
-          )}
-          {/* Sua câmera (picture-in-picture) */}
-          <div className="absolute bottom-4 right-4 w-36 md:w-44 aspect-video rounded-2xl overflow-hidden bg-violet-950 border-2 border-white/30 grid place-items-center">
-            <video ref={localVideoRef} autoPlay muted playsInline className={`size-full object-cover ${cam ? "" : "hidden"}`} />
-            {!cam && <span className="text-white"><Icon name="user" className="size-8" /></span>}
-          </div>
-          <span className="absolute top-4 left-4 chip !bg-emerald-500 !text-white"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />Ao vivo</span>
-        </div>
-
-        {myRole === "patient" ? (
-          <PatientRoomPanel
-            appointmentId={apt.id}
-            professionalName={profName}
-            professionalCouncil={"professionalCouncil" in apt ? (apt.professionalCouncil as string | undefined) : undefined}
-            specialtyName={specialtyById(apt.specialtyId)?.name}
-            reason={apt.reason}
-            seconds={seconds}
-            callStatus={status}
-            rttMs={rttMs}
-            messages={messages}
-            draft={draft}
-            onDraft={setDraft}
-            onSendChat={sendChat}
-            cam={cam}
-            mic={mic}
-            onToggleCam={toggleCam}
-            onToggleMic={toggleMic}
-            onReconnect={reconnect}
-            devices={devices}
-            onSelectDevice={selectDevice}
-          />
-        ) : (
-        <aside className="card !p-4 flex flex-col min-h-80">
-          <strong className="text-sm">Chat da consulta</strong>
-          <div className="flex-1 overflow-auto grid gap-2.5 content-start mt-3 pr-1">
-            {messages.map((m, i) => (
-              <div key={i} className={`rounded-2xl px-3.5 py-2.5 text-sm max-w-[90%] ${m.mine ? "bg-brand text-white justify-self-end" : "bg-brand-soft"}`}>
-                <strong className="block text-xs opacity-80">{m.from}</strong>{m.text}
+      {myRole === "professional" ? (
+        <div className="grid lg:grid-cols-12 gap-5 mt-5 items-start">
+          {/* Esquerda: vídeo + controles + chat logo abaixo */}
+          <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
+            {videoBox}
+            {callControls}
+            <p className="text-xs text-slate-500 text-center -mt-1">
+              Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.
+            </p>
+            <aside className="card !p-4 flex flex-col h-72">
+              <div className="flex items-center justify-between mb-2">
+                <strong className="text-sm flex items-center gap-1.5"><Icon name="chat" className="size-4 text-brand" /> Chat da consulta</strong>
+                <span className="text-[11px] text-slate-400">Tempo real</span>
               </div>
-            ))}
+              <div className="flex-1 overflow-auto grid gap-2.5 content-start pr-1">
+                {messages.map((m, i) => (
+                  <div key={i} className={`rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%] ${m.mine ? "bg-brand text-white justify-self-end" : "bg-brand-soft"}`}>
+                    <strong className="block text-xs opacity-80">{m.from}</strong>{m.text}
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2 mt-3 shrink-0">
+                <input className="input !py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && sendChat()} placeholder="Escreva uma mensagem ao paciente…" />
+                <button className="btn !px-4" onClick={sendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
+              </div>
+            </aside>
           </div>
-          <div className="flex gap-2 mt-3">
-            <input className="input !py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && sendChat()} placeholder="Escreva uma mensagem…" />
-            <button className="btn !px-4" onClick={sendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
-          </div>
-        </aside>
-        )}
-      </div>
 
-      <div className="flex flex-wrap justify-center gap-3 mt-6">
-        <button className="btn-ghost" onClick={toggleMic}>{mic ? "Mudo" : "Ligar microfone"}</button>
-        <button className="btn-ghost" onClick={toggleCam}>{cam ? "Desligar câmera" : "Ligar câmera"}</button>
-        <button className="btn !bg-red-600 hover:!bg-red-700" onClick={end}>Encerrar consulta</button>
-      </div>
-      <p className="text-xs text-slate-400 text-center mt-4">Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.</p>
-      {myRole === "professional" && (
-        <section className="card mt-6">
-          <PrescriptionPanel appointmentId={apt.id} appointmentStatus={apt.status} />
-        </section>
+          {/* Direita: rascunho e prescrição ao lado do vídeo */}
+          <section className="lg:col-span-5 card !p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto min-w-0">
+            <PrescriptionPanel appointmentId={apt.id} appointmentStatus={apt.status} embedded />
+          </section>
+        </div>
+      ) : (
+        <>
+          <div className="grid lg:grid-cols-3 gap-4 mt-5">
+            <div className="lg:col-span-2">{videoBox}</div>
+            <PatientRoomPanel
+              appointmentId={apt.id}
+              professionalName={profName}
+              professionalCouncil={"professionalCouncil" in apt ? (apt.professionalCouncil as string | undefined) : undefined}
+              specialtyName={specialtyById(apt.specialtyId)?.name}
+              reason={apt.reason}
+              seconds={seconds}
+              callStatus={status}
+              rttMs={rttMs}
+              messages={messages}
+              draft={draft}
+              onDraft={setDraft}
+              onSendChat={sendChat}
+              cam={cam}
+              mic={mic}
+              onToggleCam={toggleCam}
+              onToggleMic={toggleMic}
+              onReconnect={reconnect}
+              devices={devices}
+              onSelectDevice={selectDevice}
+            />
+          </div>
+          <div className="mt-5">{callControls}</div>
+          <p className="text-xs text-slate-400 text-center mt-3">Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.</p>
+        </>
       )}
     </div>
   );

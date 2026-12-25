@@ -29,14 +29,14 @@ export default function AdminPanel() {
   const session = useAppState();
   // Produção: estado montado só das tabelas reais. Começa vazio
   // e, se a leitura falhar, continua vazio com o erro no banner.
-  const [remoteData, setRemoteData] = useState<Omit<AppState, "user" | "notifications"> | null>(null);
+  const [remoteData, setRemoteData] = useState<Omit<AppState, "user"> | null>(null);
   const [remoteError, setRemoteError] = useState("");
   const [remoteLoading, setRemoteLoading] = useState(true);
-  const state: AppState = useMemo(() => ({ ...emptyState(), ...(remoteData ?? {}), user: session.user, notifications: [] }), [remoteData, session]);
+  const state: AppState = useMemo(() => ({ ...emptyState(), ...(remoteData ?? {}), user: session.user }), [remoteData, session]);
   // Mutação no estado exibido (a persistência real é feita nas chamadas ao Supabase).
   function patchState(fn: (s: AppState) => AppState) {
     setRemoteData((prev) => {
-      const next = fn({ ...emptyState(), ...(prev ?? {}), user: session.user, notifications: [] });
+      const next = fn({ ...emptyState(), ...(prev ?? {}), user: session.user });
       const rest = { professionals: next.professionals, patients: next.patients,
         appointments: next.appointments, payments: next.payments, tickets: next.tickets, audit: next.audit };
       return rest;

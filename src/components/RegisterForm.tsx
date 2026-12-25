@@ -131,7 +131,7 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
       const profile = await fetchProfile(sb as never, data.user.id, form.email);
       if (!profile) throw new Error("perfil ausente");
       const user = userFromProfile(data.user.id, form.email, profile);
-      updateState((state) => ({ ...state, user, notifications: [] }));
+      updateState((state) => ({ ...state, user }));
       router.replace(panelHrefFor(user.role));
       router.refresh();
     } catch {
