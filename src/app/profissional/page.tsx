@@ -3,6 +3,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { professionalSpecialtyNames } from "@/lib/data";
 import { professionalStatusInfo } from "@/lib/registration";
+import { fetchMyAppointments } from "@/lib/appointments";
+import { bookingStateLabel, canProfessionalAccept } from "@/lib/booking";
+import type { Appointment } from "@/lib/types";
 import { updateState, useDemoState } from "@/lib/store";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { Professional } from "@/lib/types";
@@ -65,7 +68,39 @@ export default function Profissional() {
     : undefined;
   const me = supabaseConfigured ? remoteMe ?? undefined : localMe;
   const statusInfo = me ? professionalStatusInfo(me.status, me.approved) : null;
-  const mine = me ? state.appointments.filter((a) => a.professionalId === me.id) : [];
+  const [remoteAppointments, setRemoteAppointments] = useState<Appointment[]>([]);
+  const [respondError, setRespondError] = useState("");
+  useEffect(() => {
+    if (!supabaseConfigured || !me?.approved) return;
+    let active = true;
+    const load = () => fetchMyAppointments()
+      .then((rows) => { if (active) setRemoteAppointments(rows); })
+      .catch(() => {});
+    load();
+    const t = setInterval(load, 10000);
+    return () => { active = false; clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id, me?.approved]);
+  const mine = supabaseConfigured
+    ? remoteAppointments
+    : me ? state.appointments.filter((a) => a.professionalId === me.id) : [];
+  const urgentWaiting = mine.filter((a) => canProfessionalAccept(a.kind, a.status, a.paymentStatus));
+
+  async function respondUrgent(id: string, accept: boolean) {
+    setRespondError("");
+    if (supabaseConfigured) {
+      const sb = getSupabase();
+      const { error } = sb
+        ? await sb.rpc("professional_respond_urgent", { p_appointment_id: id, p_accept: accept })
+        : { error: new Error("sem sessão") };
+      if (error) { setRespondError(error.message); return; }
+      setRemoteAppointments((rows) => rows.map((a) => a.id === id
+        ? { ...a, status: accept ? "in_progress" : "cancelled" } : a));
+      return;
+    }
+    updateState((st) => ({ ...st, appointments: st.appointments.map((a) => a.id === id
+      ? { ...a, status: accept ? "in_progress" : "cancelled" } : a) }));
+  }
   const [selectedId, setSelectedId] = useState("");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
   const [record, setRecord] = useState("");
@@ -155,6 +190,26 @@ export default function Profissional() {
         ))}
       </div>
 
+      {urgentWaiting.length > 0 && (
+        <section className="card mt-8 !border-emerald-200 bg-emerald-50/60">
+          <h2 className="text-xl font-extrabold">⚡ Consulta agora aguardando você ({urgentWaiting.length})</h2>
+          <p className="text-sm text-slate-600 mt-1">Pagamento já confirmado pelo paciente. Aceite para iniciar o atendimento.</p>
+          {respondError && <p className="text-sm text-red-600 mt-3">{respondError}</p>}
+          <div className="grid gap-3 mt-4">
+            {urgentWaiting.map((a) => (
+              <article key={a.id} className="card !p-5 flex flex-wrap items-center gap-3">
+                <div className="flex-1 min-w-48">
+                  <strong>{a.patientName}</strong>
+                  <p className="text-sm text-slate-600">{a.reason || "Consulta agora"} · {bookingStateLabel(a.kind, a.status, a.paymentStatus)}</p>
+                </div>
+                <button className="btn !py-2.5 text-sm" onClick={() => respondUrgent(a.id, true)}>Aceitar consulta</button>
+                <button className="btn-ghost !py-2.5 text-sm !text-red-600 !border-red-200" onClick={() => respondUrgent(a.id, false)}>Recusar</button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="grid lg:grid-cols-2 gap-6 mt-8 items-start">
         <section>
           <h2 className="text-xl font-extrabold">Minha agenda</h2>
@@ -166,9 +221,9 @@ export default function Profissional() {
                     <strong>{a.patientName}</strong>
                     <p className="text-sm text-slate-600">{formatDateBR(a.date)} às {a.time} · {a.reason}</p>
                   </div>
-                  <span className="chip">{STATUS_LABEL[a.status]}</span>
+                  <span className="chip">{supabaseConfigured ? bookingStateLabel(a.kind, a.status, a.paymentStatus) : STATUS_LABEL[a.status]}</span>
                 </div>
-                {a.status !== "completed" && a.status !== "cancelled" && (
+                {a.status !== "completed" && a.status !== "cancelled" && (!supabaseConfigured || a.paymentStatus === "paid") && (
                   <Link href={`/consulta/${a.id}`} className="btn !py-2 text-sm mt-3" onClick={(e) => e.stopPropagation()}>🎥 Iniciar atendimento</Link>
                 )}
               </article>

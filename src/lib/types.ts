@@ -23,6 +23,7 @@ export interface Appointment {
   id: string; patientName: string; patientEmail: string; professionalId: string;
   specialtyId: string; date: string; time: string; status: AppointmentStatus;
   reason: string; kind: "scheduled" | "urgent"; createdAt: string;
+  paymentStatus?: PaymentStatus; amountCents?: number;
   record?: string; prescription?: string;
 }
 export interface Payment {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { PROFESSIONALS, SPECIALTIES, professionalHasSpecialty } from "@/lib/data";
 import { supabaseConfigured } from "@/lib/supabase";
+import { freeSlots } from "@/lib/booking";
 // GET /api/professionals?especialidade=clinica-geral — profissionais aprovados.
 // O profissional pode atuar em várias especialidades (specialty_ids): ele
 // aparece em cada uma. Produção: linhas reais do Supabase; se a leitura
@@ -39,7 +40,8 @@ export async function GET(req: Request) {
     specialtyIds: Array.isArray(p.specialty_ids) && p.specialty_ids.length ? p.specialty_ids : [p.specialty_id].filter(Boolean),
     council: p.council, bio: p.bio ?? "", rating: Number(p.rating ?? 0),
     reviews: Number(p.reviews ?? 0), priceCents: Number(p.price_cents ?? 0),
-    approved: true, online: Boolean(p.online), nextSlots: [],
+    approved: true, online: Boolean(p.online),
+    nextSlots: freeSlots(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })),
   }));
   return NextResponse.json({ professionals, demo: false });
 }

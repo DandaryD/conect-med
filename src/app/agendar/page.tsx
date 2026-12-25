@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data";
 import { updateState, useApprovedProfessionals, useDemoState } from "@/lib/store";
 import type { PaymentMethod } from "@/lib/types";
 import { formatBRL, formatDateBR, isValidEmail, nextDays, uid } from "@/lib/utils";
+import { freeSlots, slotToISO } from "@/lib/booking";
+import { createBooking, startCheckout } from "@/lib/appointments";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 
 // Fluxo de agendamento em 4 passos: especialidade → profissional → horário → pagamento.
 // Pagamento: chama /api/payments/checkout (Mercado Pago se configurado; senão demo).
@@ -29,6 +32,9 @@ function AgendarInner() {
   const [busy, setBusy] = useState(false);
   const [doneId, setDoneId] = useState("");
   const [error, setError] = useState("");
+  const [slots, setSlots] = useState<string[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState(false);
 
   const professionals = useMemo(
     () => approvedProfessionals.filter((p) => professionalHasSpecialty(p, specialtyId)),
@@ -40,12 +46,53 @@ function AgendarInner() {
   const patientName = state.user?.name ?? name;
   const patientEmail = state.user?.email ?? email;
 
+  // Horários reais do profissional no dia escolhido (grade padrão quando
+  // ele ainda não cadastrou disponibilidade). Era o que faltava: o
+  // profissional aprovado vinha sem nenhum horário para marcar.
+  useEffect(() => {
+    if (!professionalId) { setSlots([]); return; }
+    if (!supabaseConfigured) {
+      setSlots(freeSlots(date));
+      return;
+    }
+    let active = true;
+    setSlotsLoading(true);
+    (async () => {
+      const sb = getSupabase();
+      const { data, error: rpcError } = sb
+        ? await sb.rpc("professional_slots", { p_professional_id: professionalId, p_date: date })
+        : { data: null, error: new Error("sem sessão") };
+      if (!active) return;
+      setSlots(!rpcError && Array.isArray(data)
+        ? data.map((r: { slot: string }) => r.slot)
+        : freeSlots(date));
+      setSlotsLoading(false);
+    })();
+    return () => { active = false; };
+  }, [professionalId, date]);
+
   async function pay() {
     setError("");
     if (!patientName.trim() || !isValidEmail(patientEmail)) return setError("Informe nome e um e-mail válido para confirmar.");
     setBusy(true);
-    const appointmentId = uid("apt");
     try {
+      if (supabaseConfigured) {
+        // Consulta real reservada no banco com pagamento pendente; o
+        // checkout só cobra quando o Mercado Pago estiver ligado.
+        const appointmentId = await createBooking({
+          professionalId, specialtyId, startsAtISO: slotToISO(date, time),
+          kind: "scheduled", reason, method,
+        });
+        const checkout = await startCheckout({
+          appointmentId, title: `Consulta ${spec?.name} — Connect Med`,
+          amountCents: price, method, payerEmail: patientEmail,
+        });
+        if (checkout.checkoutUrl) { window.location.href = checkout.checkoutUrl; return; }
+        setPendingPayment(checkout.paymentPending);
+        setDoneId(appointmentId);
+        return;
+      }
+      const appointmentId = uid("apt");
       // Checkout no servidor: Mercado Pago real se houver token; demo caso contrário.
       const res = await fetch("/api/payments/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -74,8 +121,9 @@ function AgendarInner() {
     <div className="max-w-lg mx-auto py-16 text-center">
       <div className="card !p-10">
         <p className="text-6xl">🎉</p>
-        <h1 className="text-2xl font-extrabold mt-4">Consulta confirmada!</h1>
-        <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name}<br />{formatDateBR(date)} às {time} · {formatBRL(price)} via {method === "pix" ? "Pix" : "cartão"} (demo)</p>
+        <h1 className="text-2xl font-extrabold mt-4">{pendingPayment ? "Horário reservado!" : "Consulta confirmada!"}</h1>
+        <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name}<br />{formatDateBR(date)} às {time} · {formatBRL(price)} via {method === "pix" ? "Pix" : "cartão"}{pendingPayment ? "" : supabaseConfigured ? "" : " (demo)"}</p>
+        {pendingPayment && <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-4 text-sm">Pagamento online ainda não liberado: <strong>nenhuma cobrança foi feita</strong>. Seu horário ficou reservado aguardando pagamento em Minhas consultas.</p>}
         <div className="flex gap-3 justify-center mt-7">
           <Link href={`/sala-de-espera?consulta=${doneId}`} className="btn">Ir para sala de espera</Link>
           <Link href="/paciente" className="btn-ghost">Minhas consultas</Link>
@@ -136,12 +184,14 @@ function AgendarInner() {
           <p className="label mt-5">Dia</p>
           <div className="flex flex-wrap gap-2">
             {nextDays(7).map((d) => (
-              <button key={d} onClick={() => setDate(d)} className={`rounded-full px-4 py-2 text-sm font-semibold cursor-pointer ${date === d ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>{formatDateBR(d)}</button>
+              <button key={d} onClick={() => { setDate(d); setTime(""); }} className={`rounded-full px-4 py-2 text-sm font-semibold cursor-pointer ${date === d ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>{formatDateBR(d)}</button>
             ))}
           </div>
           <p className="label mt-5">Horário</p>
+          {slotsLoading && <p className="text-sm text-slate-500">Carregando horários…</p>}
+          {!slotsLoading && slots.length === 0 && <p className="text-sm text-slate-600">Sem horários livres neste dia. Escolha outro dia.</p>}
           <div className="flex flex-wrap gap-2">
-            {professional.nextSlots.map((t) => (
+            {slots.map((t) => (
               <button key={t} onClick={() => setTime(t)} className={`rounded-full px-4 py-2 text-sm font-semibold cursor-pointer ${time === t ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>{t}</button>
             ))}
           </div>

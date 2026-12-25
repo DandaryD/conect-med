@@ -1,5 +1,24 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Marcar horário e consulta agora
+
+- Correção: profissional aprovado vinha sem horários (`nextSlots: []`) e
+  não aparecia opção de marcar. Agora a grade de horários é real
+  (RPC `professional_slots`, padrão 08:00–19:30 a cada 30 min ou a
+  disponibilidade cadastrada), sem horários ocupados ou já passados.
+- Paciente marca horário em `/agendar` e a consulta é reservada no banco
+  (`create_booking`) com pagamento pendente.
+- Nova **consulta agora** em `/pronto-atendimento`: paciente escolhe
+  especialidade e profissional online, paga e só então o médico recebe o
+  pedido para aceitar/recusar no painel (`professional_respond_urgent`,
+  somente com pagamento confirmado).
+- Pagamento real ainda não ligado: sem Mercado Pago, checkout responde
+  pendente, nenhuma cobrança é feita e a consulta fica "Aguardando
+  pagamento" em Minhas consultas. Painéis de paciente e profissional
+  leem as consultas reais do Supabase.
+- Migration `20261225003000_agendamento_consulta_agora.sql` aplicada no
+  Supabase em 2026-12-25.
+
 ## 2026-12-25 — Erro de cadastro: limite de e-mail de confirmação
 
 - Profissional não escolhe modalidades: a plataforma sempre oferece

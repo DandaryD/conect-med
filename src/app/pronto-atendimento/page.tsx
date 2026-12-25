@@ -1,79 +1,126 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { SPECIALTIES, professionalHasSpecialty, professionalSpecialtyNames, specialtyById } from "@/lib/data";
 import { updateState, useApprovedProfessionals, useDemoState } from "@/lib/store";
-import { professionalHasSpecialty, professionalSpecialtyNames } from "@/lib/data";
+import { createBooking, startCheckout } from "@/lib/appointments";
+import { supabaseConfigured } from "@/lib/supabase";
+import type { PaymentMethod } from "@/lib/types";
 import { formatBRL, uid } from "@/lib/utils";
 
-// Pronto atendimento: fila simulada com profissional online de clínica geral.
+// Consulta agora: paciente escolhe profissional ONLINE, paga e só então o
+// médico recebe o pedido para aceitar. Sem Mercado Pago ligado, pagamento
+// fica pendente, nada é cobrado e o médico ainda não é chamado.
 export default function ProntoAtendimento() {
   const router = useRouter();
   const state = useDemoState();
-  const [reason, setReason] = useState("");
-  const [queue, setQueue] = useState<number | null>(null); // posição na fila
   const approvedProfessionals = useApprovedProfessionals();
-  const online = approvedProfessionals.filter((p) => p.online);
+  const [specialtyId, setSpecialtyId] = useState("clinica-geral");
+  const [professionalId, setProfessionalId] = useState("");
+  const [reason, setReason] = useState("");
+  const [method, setMethod] = useState<PaymentMethod>("pix");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pendingId, setPendingId] = useState("");
+  const online = approvedProfessionals.filter((p) => p.online && professionalHasSpecialty(p, specialtyId));
+  const professional = online.find((p) => p.id === professionalId) ?? online[0];
+  const spec = specialtyById(specialtyId);
+  const price = professional?.priceCents || spec?.priceCents || 0;
 
-  useEffect(() => {
-    if (queue === null || queue <= 0) return;
-    const t = setTimeout(() => setQueue((q) => (q ?? 1) - 1), 2500);
-    return () => clearTimeout(t);
-  }, [queue]);
-
-  function enter() {
-    const prof = online.find((p) => professionalHasSpecialty(p, "clinica-geral")) ?? online[0];
-    if (!prof) return;
-    const id = uid("apt");
-    const today = new Date();
-    updateState((s) => ({
-      ...s,
-      appointments: [{
-        id, patientName: s.user?.name ?? "Paciente Demo", patientEmail: s.user?.email ?? "paciente@demo.com",
-        professionalId: prof.id, specialtyId: prof.specialtyId,
-        date: today.toISOString().slice(0, 10),
-        time: today.toTimeString().slice(0, 5),
-        status: "waiting", reason: reason || "Pronto atendimento", kind: "urgent",
-        createdAt: today.toISOString(),
-      }, ...s.appointments],
-      payments: [{ id: uid("pay"), appointmentId: id, amountCents: prof.priceCents, method: "pix", status: "paid", provider: "demo", createdAt: today.toISOString() }, ...s.payments],
-    }));
-    router.push(`/sala-de-espera?consulta=${id}`);
+  async function requestNow() {
+    if (!professional) return setError("Nenhum profissional online nesta especialidade agora.");
+    setError(""); setBusy(true);
+    try {
+      if (supabaseConfigured) {
+        const appointmentId = await createBooking({
+          professionalId: professional.id, specialtyId,
+          startsAtISO: new Date().toISOString(), kind: "urgent", reason, method,
+        });
+        const checkout = await startCheckout({
+          appointmentId, title: `Consulta agora ${spec?.name} — Connect Med`,
+          amountCents: price, method, payerEmail: state.user?.email ?? "",
+        });
+        if (checkout.checkoutUrl) { window.location.href = checkout.checkoutUrl; return; }
+        setPendingId(appointmentId);
+        return;
+      }
+      const id = uid("apt"); const today = new Date();
+      updateState((s) => ({ ...s,
+        appointments: [{ id, patientName: s.user?.name ?? "Paciente Demo", patientEmail: s.user?.email ?? "paciente@demo.com",
+          professionalId: professional.id, specialtyId, date: today.toISOString().slice(0, 10),
+          time: today.toTimeString().slice(0, 5), status: "waiting", reason: reason || "Consulta agora",
+          kind: "urgent", paymentStatus: "paid", amountCents: price, createdAt: today.toISOString() }, ...s.appointments],
+        payments: [{ id: uid("pay"), appointmentId: id, amountCents: price, method, status: "paid", provider: "demo", createdAt: today.toISOString() }, ...s.payments],
+      }));
+      router.push(`/sala-de-espera?consulta=${id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível solicitar a consulta agora.");
+    } finally { setBusy(false); }
   }
+
+  if (pendingId) return (
+    <div className="py-12 max-w-lg mx-auto text-center"><div className="card !p-10">
+      <p className="text-6xl">⏳</p>
+      <h1 className="text-2xl font-extrabold mt-4">Pedido registrado</h1>
+      <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name} · {formatBRL(price)}</p>
+      <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-4 text-sm">
+        Pagamento online ainda não liberado: <strong>nenhuma cobrança foi feita</strong>.
+        Assim que o pagamento for confirmado, o médico online recebe o pedido e aceita a consulta.
+      </p>
+      <Link href="/paciente" className="btn mt-7">Ver em Minhas consultas</Link>
+    </div></div>
+  );
 
   return (
     <div className="py-12 max-w-2xl mx-auto">
-      <span className="chip">⚡ Atendimento imediato · 24h</span>
-      <h1 className="text-3xl md:text-4xl font-extrabold mt-3">Pronto atendimento online</h1>
-      <p className="text-slate-600 mt-2">Para sintomas que não podem esperar: febre, dor, mal-estar, renovação de receita e orientações rápidas.</p>
-
+      <span className="chip">⚡ Consulta agora</span>
+      <h1 className="text-3xl md:text-4xl font-extrabold mt-3">Consulta agora com médico online</h1>
+      <p className="text-slate-600 mt-2">Escolha a especialidade e um profissional online, faça o pagamento e ele aceita sua consulta.
+        Prefere outro horário? <Link href="/agendar" className="text-brand font-semibold">Marcar um horário →</Link></p>
       <div className="card mt-8">
-        <h2 className="font-bold">Profissionais online agora ({online.length})</h2>
+        <label className="label">Especialidade</label>
+        <div className="flex flex-wrap gap-2">
+          {SPECIALTIES.map((s) => (
+            <button key={s.id} onClick={() => { setSpecialtyId(s.id); setProfessionalId(""); }}
+              className={`rounded-full px-4 py-2 text-sm font-semibold cursor-pointer ${specialtyId === s.id ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>
+              {s.icon} {s.name}</button>
+          ))}
+        </div>
+        <h2 className="font-bold mt-7">Profissionais online agora ({online.length})</h2>
+        {online.length === 0 && <p className="text-sm text-slate-600 mt-3">Nenhum profissional online em {spec?.name} neste momento. Você pode{" "}
+          <Link href={`/agendar?especialidade=${specialtyId}`} className="text-brand font-semibold">marcar um horário</Link>.</p>}
         <ul className="grid gap-2.5 mt-4">
           {online.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 text-sm">
-              <span className="size-2.5 rounded-full bg-emerald-500" />
-              <strong>{p.name}</strong><span className="text-slate-500">{professionalSpecialtyNames(p)} · {p.council}</span>
-              <span className="ml-auto font-semibold text-brand">{formatBRL(p.priceCents)}</span>
-            </li>
+            <li key={p.id}><button onClick={() => setProfessionalId(p.id)}
+              className={`w-full flex items-center gap-3 text-sm text-left rounded-2xl border p-4 cursor-pointer ${professional?.id === p.id ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
+              <span className="size-2.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="flex-1 min-w-0"><strong className="block">{p.name}</strong>
+                <span className="text-slate-500">{professionalSpecialtyNames(p)} · {p.council}</span></span>
+              <strong className="text-brand">{formatBRL(p.priceCents || price)}</strong>
+            </button></li>
           ))}
         </ul>
         <div className="mt-6"><label className="label">O que você está sentindo?</label>
           <textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Descreva seus sintomas para o profissional se preparar…" /></div>
-
-        {queue === null ? (
-          <button className="btn w-full mt-6" onClick={() => setQueue(3)}>Entrar na fila agora</button>
-        ) : queue > 0 ? (
-          <div className="text-center mt-6 bg-brand-soft/60 rounded-3xl p-6">
-            <p className="text-4xl animate-pulse">⏳</p>
-            <p className="font-bold mt-2">Você é o {queue}º da fila</p>
-            <p className="text-sm text-slate-600">Tempo estimado: {queue} min. Não feche esta página.</p>
-          </div>
-        ) : (
-          <button className="btn w-full mt-6" onClick={enter}>🎥 Profissional chamando — entrar na sala</button>
-        )}
-        <p className="text-xs text-slate-400 mt-3 text-center">Pagamento demo aprovado automaticamente nesta demonstração. Em produção, Pix/cartão antes de entrar na fila.</p>
+        <p className="label mt-5">Forma de pagamento</p>
+        <div className="grid grid-cols-2 gap-3">
+          {([["pix", "⚡ Pix"], ["card", "💳 Cartão"]] as const).map(([m, t]) => (
+            <button key={m} onClick={() => setMethod(m)}
+              className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
+              <strong className="block">{t}</strong></button>
+          ))}
+        </div>
+        {error && <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-4 py-2.5 mt-4">{error}</p>}
+        <button className="btn w-full mt-6" disabled={busy || !professional} onClick={requestNow}>
+          {busy ? "Solicitando…" : professional ? `Pagar ${formatBRL(price)} e solicitar consulta agora` : "Sem profissional online"}
+        </button>
+        <p className="text-xs text-slate-400 mt-3 text-center">
+          {supabaseConfigured
+            ? "O médico só é chamado depois do pagamento confirmado. Sem o Mercado Pago ligado, nada é cobrado e o pedido fica aguardando pagamento."
+            : "Modo demo local: pagamento simulado, sem cobrança."}
+        </p>
       </div>
-
       <div className="rounded-3xl bg-red-50 border border-red-100 p-5 mt-6 text-sm">
         <strong className="text-red-700">🚨 Sinais de emergência:</strong> dor no peito, falta de ar, desmaio, sangramento intenso ou sinais de AVC — ligue <strong>192</strong> imediatamente.
       </div>
