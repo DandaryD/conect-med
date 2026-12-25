@@ -1,5 +1,22 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Teste sem pagamento só para sudosuddry@gmail.com
+
+- Exceção segura de teste: somente o paciente `sudosuddry@gmail.com`
+  cria consulta (agendada ou agora) sem pagamento, com
+  `payment_status='waived'`, valor zero e sem linha de pagamento. A
+  decisão é do banco (`create_booking` confere o e-mail do usuário
+  autenticado); o cliente não consegue se liberar. Qualquer outro
+  perfil continua aguardando pagamento confirmado.
+- Médico aceita a consulta agora liberada para teste
+  (`professional_respond_urgent` aceita `paid` ou `waived`) e consultas
+  pendentes já criadas por esse perfil são liberadas pela migration.
+- Telas de agendar/consulta agora não mostram cobrança para esse
+  perfil; sala de espera e sala de consulta leem a consulta real do
+  banco e acompanham o aceite do médico.
+- Migration `20261225015200_teste_sem_pagamento.sql` precisa ser rodada
+  no SQL Editor do Supabase para a exceção valer em produção.
+
 ## 2026-12-25 — Marcar horário e consulta agora
 
 - Correção: profissional aprovado vinha sem horários (`nextSlots: []`) e
@@ -16,8 +33,8 @@
   pendente, nenhuma cobrança é feita e a consulta fica "Aguardando
   pagamento" em Minhas consultas. Painéis de paciente e profissional
   leem as consultas reais do Supabase.
-- Migration `20261225003000_agendamento_consulta_agora.sql` aplicada no
-  Supabase em 2026-12-25.
+- Migration `20261225003000_agendamento_consulta_agora.sql` precisa ser
+  rodada no SQL Editor do Supabase.
 
 ## 2026-12-25 — Erro de cadastro: limite de e-mail de confirmação
 

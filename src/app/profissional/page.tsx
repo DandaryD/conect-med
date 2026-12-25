@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { professionalSpecialtyNames } from "@/lib/data";
 import { professionalStatusInfo } from "@/lib/registration";
 import { fetchMyAppointments } from "@/lib/appointments";
-import { bookingStateLabel, canProfessionalAccept } from "@/lib/booking";
+import { bookingStateLabel, canProfessionalAccept, isPaymentCleared } from "@/lib/booking";
 import type { Appointment } from "@/lib/types";
 import { updateState, useDemoState } from "@/lib/store";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -193,7 +193,7 @@ export default function Profissional() {
       {urgentWaiting.length > 0 && (
         <section className="card mt-8 !border-emerald-200 bg-emerald-50/60">
           <h2 className="text-xl font-extrabold">⚡ Consulta agora aguardando você ({urgentWaiting.length})</h2>
-          <p className="text-sm text-slate-600 mt-1">Pagamento já confirmado pelo paciente. Aceite para iniciar o atendimento.</p>
+          <p className="text-sm text-slate-600 mt-1">Pagamento confirmado ou consulta de teste liberada. Aceite para iniciar o atendimento.</p>
           {respondError && <p className="text-sm text-red-600 mt-3">{respondError}</p>}
           <div className="grid gap-3 mt-4">
             {urgentWaiting.map((a) => (
@@ -223,7 +223,7 @@ export default function Profissional() {
                   </div>
                   <span className="chip">{supabaseConfigured ? bookingStateLabel(a.kind, a.status, a.paymentStatus) : STATUS_LABEL[a.status]}</span>
                 </div>
-                {a.status !== "completed" && a.status !== "cancelled" && (!supabaseConfigured || a.paymentStatus === "paid") && (
+                {a.status !== "completed" && a.status !== "cancelled" && (!supabaseConfigured || isPaymentCleared(a.paymentStatus)) && (
                   <Link href={`/consulta/${a.id}`} className="btn !py-2 text-sm mt-3" onClick={(e) => e.stopPropagation()}>🎥 Iniciar atendimento</Link>
                 )}
               </article>

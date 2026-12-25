@@ -47,7 +47,7 @@ export async function fetchMyAppointments(): Promise<(Appointment & { profession
 export async function createBooking(input: {
   professionalId: string; specialtyId: string; startsAtISO: string;
   kind: "scheduled" | "urgent"; reason: string; method: "pix" | "card";
-}): Promise<string> {
+}): Promise<{ id: string; paymentStatus: string }> {
   const sb = getSupabase();
   if (!sb) throw new Error("Entre com sua conta de paciente para marcar.");
   const { data, error } = await sb.rpc("create_booking", {
@@ -59,7 +59,21 @@ export async function createBooking(input: {
     p_method: input.method,
   });
   if (error) throw new Error(error.message || "Não foi possível reservar a consulta.");
-  return data as string;
+  const id = data as string;
+  // O banco decide: perfil de teste nasce 'waived' e pula o checkout;
+  // qualquer outro nasce 'pending'. Na dúvida, trata como pendente.
+  const { data: row } = await sb.from("appointments")
+    .select("payment_status").eq("id", id).maybeSingle();
+  return { id, paymentStatus: (row?.payment_status as string) ?? "pending" };
+}
+
+/** Uma consulta real pelo id (sala de espera/consulta), com RLS de participante. */
+export async function fetchAppointmentById(id: string) {
+  const sb = getSupabase();
+  if (!sb || !id) return null;
+  const { data, error } = await sb.from("appointments").select(SELECT).eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  return mapAppointment(data as unknown as Row);
 }
 
 /** Tenta abrir o checkout. Sem Mercado Pago ligado, retorna pendente sem cobrar. */

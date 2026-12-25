@@ -1,7 +1,7 @@
 // Tipos centrais do Connect Med (espelham as tabelas do Supabase).
 export type Role = "patient" | "professional" | "admin";
 export type AppointmentStatus = "scheduled" | "waiting" | "in_progress" | "completed" | "cancelled";
-export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "waived";
 export type PaymentMethod = "pix" | "card";
 
 export interface User { id: string; name: string; email: string; role: Role; adminRole?: AdminRole; }

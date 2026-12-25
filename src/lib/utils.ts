@@ -31,5 +31,5 @@ export function splitPayment(amountCents: number) {
 export const STATUS_LABEL: Record<string, string> = {
   scheduled: "Agendada", waiting: "Na sala de espera", in_progress: "Em atendimento",
   completed: "Concluída", cancelled: "Cancelada",
-  pending: "Pendente", paid: "Pago", failed: "Falhou", refunded: "Estornado",
+  pending: "Pendente", paid: "Pago", failed: "Falhou", refunded: "Estornado", waived: "Teste sem pagamento",
 };

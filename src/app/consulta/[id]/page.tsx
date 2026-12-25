@@ -3,6 +3,9 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { specialtyById } from "@/lib/data";
 import { updateState, useDemoState } from "@/lib/store";
+import { fetchAppointmentById } from "@/lib/appointments";
+import { isPaymentCleared } from "@/lib/booking";
+import { supabaseConfigured } from "@/lib/supabase";
 
 // Sala de consulta por vídeo.
 // - Com NEXT_PUBLIC_LIVEKIT_URL / NEXT_PUBLIC_DAILY_DOMAIN configurados, o provedor
@@ -18,19 +21,35 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     (state.user.role === "patient" && found.patientEmail === state.user.email) ||
     (state.user.role === "professional" && (foundProf?.email === state.user.email || foundProf?.name === state.user.name))
   ));
-  const apt = isParticipant ? found : undefined;
+  const [remoteApt, setRemoteApt] = useState<Awaited<ReturnType<typeof fetchAppointmentById>>>(null);
+  const [remoteLoading, setRemoteLoading] = useState(supabaseConfigured);
+  // Em produção a consulta vem do banco (RLS de participante); o estado
+  // demo só vale sem Supabase configurado.
+  const apt = supabaseConfigured ? remoteApt ?? undefined : (isParticipant ? found : undefined);
   const prof = state.professionals.find((p) => p.id === apt?.professionalId);
+  const profName: string = prof?.name ?? (apt && "professionalName" in apt ? (apt.professionalName as string | undefined) : undefined) ?? "Profissional";
   const [cam, setCam] = useState(false);
   const [mic, setMic] = useState(true);
   const [ended, setEnded] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [messages, setMessages] = useState<{ from: string; text: string }[]>([
-    { from: prof?.name ?? "Profissional", text: "Olá! Pode me ouvir bem? Vamos começar a consulta." },
+    { from: "Connect Med", text: "Sala da consulta. Use o chat e ligue câmera/microfone quando estiver pronto." },
   ]);
   const [draft, setDraft] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const provider = process.env.NEXT_PUBLIC_LIVEKIT_URL ? "LiveKit" : process.env.NEXT_PUBLIC_DAILY_DOMAIN ? "Daily" : "demo (câmera local)";
+
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    let active = true;
+    const load = () => fetchAppointmentById(id)
+      .then((row) => { if (active) { setRemoteApt(row); setRemoteLoading(false); } })
+      .catch(() => { if (active) setRemoteLoading(false); });
+    load();
+    const t = setInterval(load, 10000);
+    return () => { active = false; clearInterval(t); };
+  }, [id]);
 
   useEffect(() => {
     if (ended) return;
@@ -53,18 +72,28 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     if (!draft.trim()) return;
     setMessages((m) => [...m, { from: "Você", text: draft.trim() }]);
     setDraft("");
-    setTimeout(() => setMessages((m) => [...m, { from: prof?.name ?? "Profissional", text: "Entendi. Vou registrar isso no seu prontuário." }]), 1200);
+    // Sem resposta automática em produção: chat real entra com o provedor de vídeo.
+    if (!supabaseConfigured) {
+      setTimeout(() => setMessages((m) => [...m, { from: profName, text: "Entendi. Vou registrar isso no seu prontuário." }]), 1200);
+    }
   }
 
   function end() {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
     setEnded(true);
-    if (apt) {
+    if (apt && !supabaseConfigured) {
       updateState((s) => ({ ...s, appointments: s.appointments.map((a) => a.id === apt.id ? { ...a, status: "completed" } : a) }));
     }
   }
 
+  if (remoteLoading) return <p className="py-16 text-center text-slate-500">Carregando sua consulta…</p>;
   if (!apt) return <p className="py-16 text-center text-slate-500">Consulta não encontrada ou sem acesso. <Link className="text-brand font-semibold" href={state.user?.role === "professional" ? "/profissional" : "/paciente"}>Voltar ao painel</Link></p>;
+  if (supabaseConfigured && !isPaymentCleared(apt.paymentStatus)) return (
+    <p className="py-16 text-center text-slate-500">Consulta aguardando pagamento. <Link className="text-brand font-semibold" href="/paciente">Minhas consultas</Link></p>
+  );
+  if (supabaseConfigured && apt.kind === "urgent" && apt.status === "waiting") return (
+    <p className="py-16 text-center text-slate-500">Aguardando o médico aceitar sua consulta. <Link className="text-brand font-semibold" href={`/sala-de-espera?consulta=${apt.id}`}>Voltar à sala de espera</Link></p>
+  );
   if (ended) return (
     <div className="max-w-lg mx-auto py-16 text-center"><div className="card !p-10">
       <p className="text-6xl">💜</p>
@@ -77,11 +106,11 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     </div></div>
   );
 
-  const initials = (prof?.name ?? "?").replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("");
+  const initials = profName.replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("");
   return (
     <div className="py-8">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl md:text-2xl font-extrabold">{specialtyById(apt.specialtyId)?.name} · {prof?.name}</h1>
+        <h1 className="text-xl md:text-2xl font-extrabold">{specialtyById(apt.specialtyId)?.name} · {profName}</h1>
         <span className="chip">● {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
         <span className="chip !bg-white border border-violet-200">Vídeo: {provider}</span>
       </div>
@@ -91,7 +120,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           {/* Profissional (remoto no provedor real; avatar no demo) */}
           <div className="text-center text-white">
             <span className="grid place-items-center size-24 mx-auto rounded-full bg-brand text-3xl font-display font-extrabold">{initials}</span>
-            <p className="font-semibold mt-3">{prof?.name}</p>
+            <p className="font-semibold mt-3">{profName}</p>
             <p className="text-sm text-violet-300">{prof?.council}</p>
           </div>
           {/* Sua câmera (picture-in-picture) */}

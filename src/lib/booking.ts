@@ -22,20 +22,40 @@ export function slotToISO(dateISO: string, time: string): string {
 export type BookingKind = "scheduled" | "urgent";
 
 /**
+ * Único perfil liberado para testar consulta sem pagamento. Isto aqui é
+ * só para a tela não mostrar cobrança; quem concede de verdade é o banco
+ * (create_booking confere o e-mail do usuário autenticado).
+ */
+export const TEST_WAIVER_EMAIL = "sudosuddry@gmail.com";
+export function isTestWaiverEmail(email?: string | null): boolean {
+  return (email ?? "").trim().toLowerCase() === TEST_WAIVER_EMAIL;
+}
+
+/** Pagamento confirmado ou consulta de teste liberada no banco. */
+export function isPaymentCleared(paymentStatus?: string): boolean {
+  return paymentStatus === "paid" || paymentStatus === "waived";
+}
+
+/**
  * Estado exibido ao paciente/profissional. Consulta agora só chega ao
- * médico depois do pagamento confirmado (status waiting + paid).
+ * médico depois do pagamento confirmado (waiting + paid) ou liberada
+ * para o perfil de teste (waiting + waived).
  */
 export function bookingStateLabel(kind: BookingKind, status: string, paymentStatus?: string): string {
   if (status === "cancelled") return "Cancelada";
   if (status === "completed") return "Concluída";
   if (status === "in_progress") return "Em atendimento";
-  if (paymentStatus && paymentStatus !== "paid") return "Aguardando pagamento";
-  if (kind === "urgent" && status === "waiting") return "Pago — aguardando o médico aceitar";
+  if (paymentStatus && !isPaymentCleared(paymentStatus)) return "Aguardando pagamento";
+  if (kind === "urgent" && status === "waiting") {
+    return paymentStatus === "waived"
+      ? "Teste sem pagamento — aguardando o médico aceitar"
+      : "Pago — aguardando o médico aceitar";
+  }
   if (status === "waiting") return "Na sala de espera";
-  return "Agendada e paga";
+  return paymentStatus === "waived" ? "Agendada — teste sem pagamento" : "Agendada e paga";
 }
 
-/** O médico só pode aceitar consulta agora já paga e ainda aguardando. */
+/** O médico só aceita consulta agora paga/liberada e ainda aguardando. */
 export function canProfessionalAccept(kind: BookingKind, status: string, paymentStatus?: string): boolean {
-  return kind === "urgent" && status === "waiting" && paymentStatus === "paid";
+  return kind === "urgent" && status === "waiting" && isPaymentCleared(paymentStatus);
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { specialtyById } from "@/lib/data";
 import { updateState, useDemoState } from "@/lib/store";
 import { fetchMyAppointments } from "@/lib/appointments";
-import { bookingStateLabel } from "@/lib/booking";
+import { bookingStateLabel, isPaymentCleared } from "@/lib/booking";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { Appointment } from "@/lib/types";
 import { formatBRL, formatDateBR, STATUS_LABEL } from "@/lib/utils";
@@ -64,7 +64,7 @@ export default function Paciente() {
             <strong>💊 Receita digital</strong>{"\n"}{a.prescription}
           </div>
         )}
-        {["scheduled", "waiting"].includes(a.status) && (!supabaseConfigured || a.paymentStatus === "paid") && (
+        {["scheduled", "waiting"].includes(a.status) && (!supabaseConfigured || isPaymentCleared(a.paymentStatus)) && (
           <div className="flex gap-2.5 mt-4">
             <Link href={`/sala-de-espera?consulta=${a.id}`} className="btn !py-2.5 text-sm">Entrar na sala de espera</Link>
             <button className="btn-ghost !py-2.5 text-sm !text-red-600 !border-red-200" onClick={() => cancel(a.id)}>Cancelar</button>
