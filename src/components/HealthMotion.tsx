@@ -1,5 +1,5 @@
 "use client";
-// Motores de animação do conect.MED, equivalentes aos do iTrevo e adaptados
+// Motores de animação do Connect Med, equivalentes aos do iTrevo e adaptados
 // ao tema saúde: preloader com linha de batimento (ECG), partículas suaves
 // de cuidado (pontos e cruzes médicas) em canvas, cursor com anel que vira
 // cruz de cuidado sobre elementos clicáveis e parallax do hero.
@@ -94,11 +94,11 @@ export default function HealthMotion() {
   return (
     <>
       {loading && (
-        <div className="health-loader" role="status" aria-label="Carregando o conect.MED">
+        <div className="health-loader" role="status" aria-label="Carregando o Connect Med">
           <svg viewBox="0 0 220 60" className="health-ecg" aria-hidden>
             <path d="M0 30 H55 L68 30 L78 12 L90 48 L100 30 H130 L140 18 L150 42 L158 30 H220" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <p className="font-display font-extrabold text-[#102740]">conect<span className="text-[#6e25d4]">.MED</span></p>
+          <p className="font-display font-extrabold text-[#102740]">Connect <span className="text-[#6e25d4]">Med</span></p>
           <p className="text-sm text-[#5a7896]">preparando seu cuidado…</p>
         </div>
       )}

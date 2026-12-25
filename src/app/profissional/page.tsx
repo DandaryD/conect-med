@@ -90,13 +90,13 @@ export default function Profissional() {
 
               {/* Documento imprimível (receita) — CSS @media print mostra só esta área */}
               <div className="print-area card !shadow-none mt-6">
-                <p className="font-display font-extrabold text-lg">conect<span className="text-brand">.MED</span> <span className="text-sm font-sans font-medium text-slate-500">· Receita digital</span></p>
+                <p className="font-display font-extrabold text-lg">Connect <span className="text-brand">Med</span> <span className="text-sm font-sans font-medium text-slate-500">· Receita digital</span></p>
                 <hr className="border-violet-100 my-4" />
                 <p className="text-sm"><strong>Paciente:</strong> {selected.patientName}<br />
                 <strong>Profissional:</strong> {me.name} — {me.council}<br />
                 <strong>Data:</strong> {formatDateBR(selected.date)} às {selected.time}</p>
                 <p className="mt-4 whitespace-pre-line min-h-16">{prescription || selected.prescription || "— receita a preencher —"}</p>
-                <p className="text-xs text-slate-400 mt-8">Documento gerado eletronicamente pelo conect.MED. Assinatura digital do profissional conforme ICP-Brasil em produção.</p>
+                <p className="text-xs text-slate-400 mt-8">Documento gerado eletronicamente pelo Connect Med. Assinatura digital do profissional conforme ICP-Brasil em produção.</p>
               </div>
             </>
           ) : <p className="text-slate-500 mt-3">Selecione uma consulta da agenda.</p>}

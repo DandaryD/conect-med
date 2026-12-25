@@ -29,7 +29,7 @@ export default function Cadastrar() {
         user: { id: uid("usr"), name: form.name, email: form.email, role: "professional" },
         professionals: [...s.professionals, {
           id: uid("prof"), name: form.name, specialtyId: form.specialtyId, council: form.council,
-          bio: "Profissional recém-cadastrado no conect.MED.", rating: 5, reviews: 0,
+          bio: "Profissional recém-cadastrado no Connect Med.", rating: 5, reviews: 0,
           priceCents: spec.priceCents, approved: false, online: false,
           nextSlots: ["09:00", "10:30", "14:00", "15:30", "17:00"],
         }],

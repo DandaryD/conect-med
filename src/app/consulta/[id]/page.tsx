@@ -64,7 +64,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     <div className="max-w-lg mx-auto py-16 text-center"><div className="card !p-10">
       <p className="text-6xl">💜</p>
       <h1 className="text-2xl font-extrabold mt-4">Consulta encerrada</h1>
-      <p className="text-slate-600 mt-2">Obrigado por usar o conect.MED. Receita digital e resumo estão no seu painel.</p>
+      <p className="text-slate-600 mt-2">Obrigado por usar o Connect Med. Receita digital e resumo estão no seu painel.</p>
       <div className="flex gap-3 justify-center mt-7">
         <Link href="/paciente" className="btn">Ver minhas consultas</Link>
         <Link href="/agendar" className="btn-ghost">Agendar retorno</Link>

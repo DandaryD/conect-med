@@ -5,7 +5,7 @@ import EcgBackground from "@/components/EcgBackground";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "conect.MED — Teleconsulta online",
+  title: "Connect Med — Teleconsulta online",
   description: "Agende consultas online com médicos, psicólogos e outros profissionais de saúde verificados. Pronto atendimento, receita digital e prontuário.",
 };
 

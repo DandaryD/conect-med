@@ -48,7 +48,7 @@ function AgendarInner() {
       // Checkout no servidor: Mercado Pago real se houver token; demo caso contrário.
       const res = await fetch("/api/payments/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appointmentId, title: `Consulta ${spec?.name} — conect.MED`, amountCents: price, method, payerEmail: patientEmail }),
+        body: JSON.stringify({ appointmentId, title: `Consulta ${spec?.name} — Connect Med`, amountCents: price, method, payerEmail: patientEmail }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Falha no pagamento");

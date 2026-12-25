@@ -1,4 +1,4 @@
-// Utilidades puras (testáveis) do conect.MED.
+// Utilidades puras (testáveis) do Connect Med.
 export const formatBRL = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 

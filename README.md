@@ -1,4 +1,4 @@
-# conect.MED 💜
+# Connect Med 💜
 
 Plataforma **original** de teleconsulta: agendamento, pronto atendimento, sala de
 espera, consulta por vídeo, prontuário, receita digital e painéis de paciente,
@@ -63,6 +63,16 @@ Cabeçalho com **sino de notificações** em todas as páginas.
 
 Segredos **nunca** vão para o código/chat: só nas variáveis da Vercel/servidor.
 
+### Conta administrativa (Connect Med)
+
+1. Supabase Dashboard do projeto → **Authentication → Users → Add user →
+   Create new user**: e-mail `https.ddry@gmail.com`, senha forte digitada
+   direto no painel (nunca pelo chat), marcar **Auto Confirm User**.
+2. **SQL Editor**: rodar `supabase/admin-https-ddry.sql` para ligar
+   `role = 'admin'` em `public.users` e conferir a linha retornada.
+3. Entrar em `/entrar` — o papel vem de `public.users` e abre `/admin`.
+   Para trocar a senha, usar **Esqueci minha senha** na tela de login.
+
 ## Estrutura
 
 ```
@@ -79,3 +89,7 @@ tests/            testes vitest
 - Dados de saúde são sensíveis (LGPD): RLS, auditoria (`audit_logs`) e sigilo do
   prontuário já estão modelados; receita válida exige assinatura digital do
   profissional (ICP-Brasil) em produção.
+
+## Painel administrativo — Etapa 1
+
+`/admin`: sidebar, visão geral com período, profissionais/pré-cadastros (aprovar, reprovar, correção, suspender/reativar), pacientes (CPF mascarado, sem acesso clínico), consultas/agenda (reagendar com anti-conflito, cancelar com justificativa), disponibilidade, central de suporte, auditoria, administradores/permissões e recuperação de senha por link. Com Supabase ligado exige login admin e usa RLS; sem Supabase é demo local rotulado. Migration: `supabase/admin-etapa1.sql` (rodar no SQL Editor). Etapas 2 (financeiro/planos/relatórios) e 3 (avaliações/monitoramento) ainda não implementadas.

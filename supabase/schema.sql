@@ -1,4 +1,4 @@
--- conect.MED — schema do Supabase (PostgreSQL) com Row Level Security.
+-- Connect Med — schema do Supabase (PostgreSQL) com Row Level Security.
 -- Como usar: Supabase Dashboard → SQL Editor → cole e execute.
 -- Depois preencha NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY /
 -- SUPABASE_SERVICE_ROLE_KEY nas variáveis da Vercel (nunca no código).

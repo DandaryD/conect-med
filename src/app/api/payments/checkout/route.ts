@@ -14,7 +14,7 @@ export async function POST(req: Request) {
 
   if (mercadoPagoConfigured) {
     try {
-      const { preferenceId, checkoutUrl } = await createMercadoPagoCheckout({ appointmentId, title: title ?? "Consulta conect.MED", amountCents, payerEmail });
+      const { preferenceId, checkoutUrl } = await createMercadoPagoCheckout({ appointmentId, title: title ?? "Consulta Connect Med", amountCents, payerEmail });
       return NextResponse.json({ provider: "mercado_pago", preferenceId, checkoutUrl, status: "pending" });
     } catch {
       return NextResponse.json({ error: "Falha ao criar checkout no Mercado Pago" }, { status: 502 });
