@@ -150,6 +150,8 @@ tests/            testes vitest
 Único perfil isento de pagamento, como regra permanente: a conta autenticada
 `sudosuddry@gmail.com`, conferida no banco pelo e-mail do usuário autenticado
 (`create_booking` e `request_urgent_consultation`), nunca por campo do
-cliente. Todos os demais só avançam com pagamento real confirmado; enquanto
+cliente. A isenção é **silenciosa**: nenhuma tela menciona gratuidade, teste
+ou valor zero — o fluxo e os rótulos são idênticos aos de uma consulta paga.
+Todos os demais só avançam com pagamento real confirmado; enquanto
 o Mercado Pago não estiver ligado, ficam em estado honesto de aguardando
 pagamento, sem cobrança e sem aprovação simulada.

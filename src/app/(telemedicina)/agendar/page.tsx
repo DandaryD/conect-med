@@ -7,7 +7,7 @@ import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data
 import { useApprovedProfessionals, useAppState } from "@/lib/store";
 import type { PaymentMethod } from "@/lib/types";
 import { formatBRL, formatDateBR, isValidEmail, nextDays } from "@/lib/utils";
-import { freeSlots, isPaymentExemptEmail, slotToISO } from "@/lib/booking";
+import { freeSlots, slotToISO } from "@/lib/booking";
 import { createBooking, startCheckout } from "@/lib/appointments";
 import { getSupabase } from "@/lib/supabase";
 
@@ -38,7 +38,6 @@ function AgendarInner() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(false);
   const [waived, setWaived] = useState(false);
-  const paymentExempt = isPaymentExemptEmail(state.user?.email);
 
   const professionals = useMemo(
     () => approvedProfessionals.filter((p) => professionalHasSpecialty(p, specialtyId)),
@@ -104,8 +103,7 @@ function AgendarInner() {
       <div className="card !p-10">
         <p className="text-emerald-600"><Icon name="check" className="size-16" /></p>
         <h1 className="text-2xl font-extrabold mt-4">{pendingPayment ? "Horário reservado!" : "Consulta confirmada!"}</h1>
-        <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name}<br />{formatDateBR(date)} às {time}{waived ? " · isento de pagamento" : ` · ${formatBRL(price)} via ${method === "pix" ? "Pix" : "cartão"}`}</p>
-        {waived && <p className="text-emerald-800 bg-emerald-50 rounded-2xl px-4 py-3 mt-4 text-sm">Perfil isento de pagamento: <strong>nenhum pagamento é necessário</strong> para esta consulta.</p>}
+        <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name}<br />{formatDateBR(date)} às {time}{!waived && ` · ${formatBRL(price)} via ${method === "pix" ? "Pix" : "cartão"}`}</p>
         {pendingPayment && <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-4 text-sm">Pagamento online ainda não liberado: <strong>nenhuma cobrança foi feita</strong>. Seu horário ficou reservado aguardando pagamento em Minhas consultas.</p>}
         <div className="flex gap-3 justify-center mt-7">
           <Link href={`/sala-de-espera?consulta=${doneId}`} className="btn">Ir para sala de espera</Link>
@@ -194,7 +192,7 @@ function AgendarInner() {
             <div className="flex justify-between"><dt>Especialidade</dt><dd className="font-semibold">{spec?.name}</dd></div>
             <div className="flex justify-between"><dt>Profissional</dt><dd className="font-semibold">{professional.name}</dd></div>
             <div className="flex justify-between"><dt>Quando</dt><dd className="font-semibold">{formatDateBR(date)} às {time}</dd></div>
-            <div className="flex justify-between text-base"><dt>Total</dt><dd className="font-extrabold text-brand">{paymentExempt ? "R$ 0,00 (teste)" : formatBRL(price)}</dd></div>
+            <div className="flex justify-between text-base"><dt>Total</dt><dd className="font-extrabold text-brand">{formatBRL(price)}</dd></div>
           </dl>
           {!state.user && (
             <div className="grid sm:grid-cols-2 gap-4 mt-5">
@@ -202,23 +200,21 @@ function AgendarInner() {
               <div><label className="label">Seu e-mail</label><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
             </div>
           )}
-          {paymentExempt
-            ? <p className="text-sm text-emerald-800 bg-emerald-50 rounded-2xl p-4 mt-5">Perfil isento de pagamento: esta consulta não precisa de pagamento.</p>
-            : <p className="label mt-5">Forma de pagamento</p>}
-          {!paymentExempt && <div className="grid grid-cols-2 gap-3">
+          <p className="label mt-5">Forma de pagamento</p>
+          <div className="grid grid-cols-2 gap-3">
             {([["pix", "Pix", "Aprovação imediata"], ["card", "Cartão", "Crédito ou débito"]] as const).map(([m, t, d]) => (
               <button key={m} onClick={() => setMethod(m)} className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
                 <strong className="block">{t}</strong><span className="text-sm text-slate-600">{d}</span>
               </button>
             ))}
-          </div>}
-          {!paymentExempt && method === "pix" && <p className="text-sm text-slate-600 bg-violet-50 rounded-2xl p-4 mt-4">QR Code Pix é gerado no checkout do Mercado Pago quando o pagamento online estiver liberado.</p>}
+          </div>
+          {method === "pix" && <p className="text-sm text-slate-600 bg-violet-50 rounded-2xl p-4 mt-4">QR Code Pix é gerado no checkout do Mercado Pago quando o pagamento online estiver liberado.</p>}
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-4 py-2.5 mt-4">{error}</p>}
           <div className="flex gap-3 mt-6">
             <button className="btn-ghost" onClick={() => goToStep(3)}>← Voltar</button>
-            <button className="btn flex-1" disabled={busy} onClick={pay}>{busy ? "Processando…" : paymentExempt ? "Confirmar consulta de teste" : `Pagar ${formatBRL(price)} e confirmar`}</button>
+            <button className="btn flex-1" disabled={busy} onClick={pay}>{busy ? "Processando…" : `Pagar ${formatBRL(price)} e confirmar`}</button>
           </div>
-          {!paymentExempt && <p className="text-xs text-slate-400 mt-3 text-center">Pagamento processado pelo Mercado Pago quando liberado. Enquanto isso, nenhuma cobrança é feita e o horário fica reservado aguardando pagamento.</p>}
+          <p className="text-xs text-slate-400 mt-3 text-center">Pagamento processado pelo Mercado Pago quando liberado. Enquanto isso, nenhuma cobrança é feita e o horário fica reservado aguardando pagamento.</p>
         </div>
       )}
     </div>

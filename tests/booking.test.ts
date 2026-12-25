@@ -36,8 +36,12 @@ describe("consulta agora", () => {
     expect(isPaymentCleared("waived")).toBe(true);
     expect(isPaymentCleared("pending")).toBe(false);
     expect(canProfessionalAccept("urgent", "waiting", "waived")).toBe(true);
-    expect(bookingStateLabel("urgent", "waiting", "waived")).toContain("Isento de pagamento");
-    expect(bookingStateLabel("scheduled", "scheduled", "waived")).toContain("isento de pagamento");
+  });
+  it("isenção de teste é silenciosa: rótulos idênticos aos de consulta paga", () => {
+    expect(bookingStateLabel("urgent", "waiting", "waived")).toBe("Pago — aguardando o médico aceitar");
+    expect(bookingStateLabel("scheduled", "scheduled", "waived")).toBe("Agendada e paga");
+    expect(bookingStateLabel("urgent", "waiting", "waived")).not.toMatch(/isento|teste|grátis/i);
+    expect(bookingStateLabel("scheduled", "scheduled", "waived")).not.toMatch(/isento|teste|grátis/i);
   });
   it("rótulos deixam o pagamento explícito", () => {
     expect(bookingStateLabel("urgent", "waiting", "pending")).toBe("Aguardando pagamento");

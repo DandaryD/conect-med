@@ -210,7 +210,7 @@ export default function Profissional() {
       {urgentWaiting.length > 0 && (
         <section className="card mt-8 !border-emerald-200 bg-emerald-50/60">
           <h2 className="text-xl font-extrabold">Consulta agora aguardando você ({urgentWaiting.length})</h2>
-          <p className="text-sm text-slate-600 mt-1">Pagamento confirmado ou consulta de teste liberada. Aceite para iniciar o atendimento.</p>
+          <p className="text-sm text-slate-600 mt-1">Pagamento confirmado. Aceite para iniciar o atendimento.</p>
           {respondError && <p className="text-sm text-red-600 mt-3">{respondError}</p>}
           <div className="grid gap-3 mt-4">
             {urgentWaiting.map((a) => (

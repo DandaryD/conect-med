@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data";
 import { useApprovedProfessionals, useAppState } from "@/lib/store";
 import { startCheckout } from "@/lib/appointments";
-import { isPaymentExemptEmail } from "@/lib/booking";
 import { GLOBAL_WAIT_SECONDS, searchFeedback } from "@/lib/dispatch";
 import {
   cancelUrgentSearch, fetchUrgentStatus, requestUrgentConsultation,
@@ -36,7 +35,10 @@ export default function ProntoAtendimento() {
   ).length;
   const spec = specialtyById(specialtyId);
   const price = spec?.priceCents ?? 0;
-  const paymentExempt = isPaymentExemptEmail(state.user?.email);
+  // Status devolvido pelo banco na criação (pending/waived): só evita o
+  // flash de "Aguardando pagamento" antes do 1º poll; nada é exibido sobre
+  // isenção — a tela é idêntica para todos os perfis.
+  const [initialPaymentStatus, setInitialPaymentStatus] = useState("pending");
 
   // Acompanha a busca: aceite leva direto para a sala de vídeo.
   useEffect(() => {
@@ -58,6 +60,7 @@ export default function ProntoAtendimento() {
     setError(""); setBusy(true);
     try {
         const booking = await requestUrgentConsultation({ specialtyId, reason, method });
+        setInitialPaymentStatus(booking.paymentStatus);
         setSearchId(booking.appointmentId);
         if (booking.paymentStatus === "waived") return; // já entrou na fila
         const checkout = await startCheckout({
@@ -94,7 +97,7 @@ export default function ProntoAtendimento() {
             : cancelled ? "Busca cancelada"
             : "Realizar consulta agora"}
         </h1>
-        <p className="text-slate-600 mt-2">{spec?.name} · {paymentExempt ? "isento de pagamento" : formatBRL(price)}</p>
+        <p className="text-slate-600 mt-2">{spec?.name} · {formatBRL(price)}</p>
         {timedOut ? (
           <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-4 text-sm">
             A busca durou {Math.round(GLOBAL_WAIT_SECONDS / 60)} minutos sem aceite.
@@ -107,7 +110,7 @@ export default function ProntoAtendimento() {
             <p className="text-brand-dark bg-brand-soft rounded-2xl px-4 py-3 mt-4 text-sm font-semibold" aria-live="polite">
               {searchFeedback(
                 search?.attempts ?? 0,
-                search?.paymentStatus ?? (paymentExempt ? "waived" : "pending"),
+                search?.paymentStatus ?? initialPaymentStatus,
                 search?.activeOfferPersistent ?? false,
                 search?.searchPersistent ?? false,
               )}
@@ -149,7 +152,7 @@ export default function ProntoAtendimento() {
       <span className="chip">Consulta agora</span>
       <h1 className="text-3xl md:text-4xl font-extrabold mt-3">Realizar consulta agora</h1>
       <p className="text-slate-600 mt-2">
-        Escolha a especialidade{paymentExempt ? " — seu perfil isento está liberado sem pagamento" : " e faça o pagamento"}:
+        Escolha a especialidade e faça o pagamento:
         chamamos os médicos de plantão um a um, do mais ocioso para o próximo, até alguém aceitar.
         Prefere outro horário? <Link href="/agendar" className="text-brand font-semibold">Marcar um horário →</Link>
       </p>
@@ -169,26 +172,20 @@ export default function ProntoAtendimento() {
         </p>
         <div className="mt-6"><label className="label">O que você está sentindo?</label>
           <textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Descreva seus sintomas. Um resumo curto é mostrado ao médico antes do aceite…" /></div>
-        {paymentExempt
-          ? <p className="text-sm text-emerald-800 bg-emerald-50 rounded-2xl p-4 mt-5">Perfil isento de pagamento: esta consulta não precisa de pagamento.</p>
-          : <p className="label mt-5">Forma de pagamento</p>}
-        {!paymentExempt && <div className="grid grid-cols-2 gap-3">
+        <p className="label mt-5">Forma de pagamento</p>
+        <div className="grid grid-cols-2 gap-3">
           {([["pix", "Pix"], ["card", "Cartão"]] as const).map(([m, t]) => (
             <button key={m} onClick={() => setMethod(m)}
               className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
               <strong className="block">{t}</strong></button>
           ))}
-        </div>}
+        </div>
         {error && <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-4 py-2.5 mt-4">{error}</p>}
         <button className="btn w-full mt-6" disabled={busy} onClick={requestNow}>
-          {busy ? "Solicitando…" : paymentExempt
-            ? "Realizar consulta agora (isento de pagamento)"
-            : `Pagar ${formatBRL(price)} e realizar consulta agora`}
+          {busy ? "Solicitando…" : `Pagar ${formatBRL(price)} e realizar consulta agora`}
         </button>
         <p className="text-xs text-slate-400 mt-3 text-center">
-          {paymentExempt
-            ? "Exceção só do seu perfil isento: a fila chama o plantonista sem pagamento."
-            : "A fila só chama o médico depois do pagamento confirmado. Sem o Mercado Pago ligado, nada é cobrado e o pedido fica aguardando pagamento."}
+          A fila só chama o médico depois do pagamento confirmado. Sem o Mercado Pago ligado, nada é cobrado e o pedido fica aguardando pagamento.
         </p>
       </div>
       <div className="rounded-3xl bg-red-50 border border-red-100 p-5 mt-6 text-sm">

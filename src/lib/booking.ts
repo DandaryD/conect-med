@@ -22,9 +22,10 @@ export function slotToISO(dateISO: string, time: string): string {
 export type BookingKind = "scheduled" | "urgent";
 
 /**
- * Único perfil isento de pagamento (regra permanente). Isto aqui é
- * só para a tela não mostrar cobrança; quem concede de verdade é o banco
- * (create_booking confere o e-mail do usuário autenticado).
+ * Único perfil isento de pagamento (regra permanente). Espelho da regra
+ * do banco (create_booking/request_urgent_consultation conferem o e-mail
+ * do usuário autenticado). A isenção é silenciosa: nenhuma tela menciona
+ * gratuidade, teste ou valor zero.
  */
 export const PAYMENT_EXEMPT_EMAIL = "sudosuddry@gmail.com";
 export function isPaymentExemptEmail(email?: string | null): boolean {
@@ -45,14 +46,12 @@ export function bookingStateLabel(kind: BookingKind, status: string, paymentStat
   if (status === "cancelled") return "Cancelada";
   if (status === "completed") return "Concluída";
   if (status === "in_progress") return "Em atendimento";
-  if (paymentStatus && !isPaymentCleared(paymentStatus)) return "Aguardando pagamento";
-  if (kind === "urgent" && status === "waiting") {
-    return paymentStatus === "waived"
-      ? "Isento de pagamento — aguardando o médico aceitar"
-      : "Pago — aguardando o médico aceitar";
-  }
+  // Isenção de teste não aparece na tela: exibida como pagamento normal.
+  const payment = paymentStatus === "waived" ? "paid" : paymentStatus;
+  if (payment && !isPaymentCleared(payment)) return "Aguardando pagamento";
+  if (kind === "urgent" && status === "waiting") return "Pago — aguardando o médico aceitar";
   if (status === "waiting") return "Na sala de espera";
-  return paymentStatus === "waived" ? "Agendada — isento de pagamento" : "Agendada e paga";
+  return "Agendada e paga";
 }
 
 /** O médico só aceita consulta agora paga/liberada e ainda aguardando. */

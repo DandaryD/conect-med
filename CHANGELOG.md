@@ -1,3 +1,13 @@
+## 2026-12-25 — Isenção de teste silenciosa na tela
+- A conta isenta de pagamento (regra permanente no banco) passa pelo
+  fluxo normal de agendamento e consulta agora: nenhuma tela menciona
+  "isento", "teste" ou "R$ 0,00 (teste)"; o resumo mostra o preço normal
+  e a confirmação não cita gratuidade. Rótulos de consulta (`bookingStateLabel`,
+  `STATUS_LABEL`) exibem a isenção como pagamento normal.
+- A concessão continua exclusivamente no banco (`create_booking` e
+  `request_urgent_consultation` conferem o e-mail autenticado); nada muda
+  para os demais perfis. Testes atualizados para garantir o silêncio.
+
 ## 2026-12-25 — Logout não trava mais no guard
 - Sair de qualquer perfil (paciente, médico, Superadministradora) vai
   direto à tela de login correspondente (`/entrar` ou `/admin/entrar`)
