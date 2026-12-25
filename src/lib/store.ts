@@ -21,8 +21,16 @@ function seed(): DemoState {
     payments: [
       { id: "pay-demo-1", appointmentId: "apt-demo-1", amountCents: 8900, method: "pix", status: "paid", provider: "demo", createdAt: new Date().toISOString() },
     ],
+    patients: [
+      { id:"pat-demo-1", name:"Paciente Demo", email:"paciente@demo.com", phone:"(11) 90000-0001", cpf:"12345678901", createdAt:new Date().toISOString(), status:"active", plan:"Gratuito" },
+      { id:"pat-demo-2", name:"Maria Exemplo", email:"maria@demo.com", phone:"(11) 90000-0002", cpf:"98765432100", createdAt:new Date().toISOString(), status:"active", plan:"Gratuito" },
+    ],
+    tickets: [
+      { id:"tkt-demo-1", protocol:"SUP-0001", requesterName:"Paciente Demo", requesterEmail:"paciente@demo.com", requesterType:"patient", category:"Problemas no agendamento", subject:"Não consigo reagendar (demo)", description:"Chamado de demonstração local.", priority:"normal", status:"open", createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), messages:[] },
+    ],
+    audit: [],
     notifications: [
-      { id: uid("ntf"), title: "Bem-vindo ao conect.MED", body: "Modo demo ativo: explore agendamento, pronto atendimento e painéis.", read: false, createdAt: new Date().toISOString(), href: "/especialidades" },
+      { id: uid("ntf"), title: "Bem-vindo ao Connect Med", body: "Modo demo ativo: explore agendamento, pronto atendimento e painéis.", read: false, createdAt: new Date().toISOString(), href: "/especialidades" },
     ],
   };
 }
@@ -31,7 +39,7 @@ export function loadState(): DemoState {
   if (typeof window === "undefined") return seed();
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...seed(), ...JSON.parse(raw) };
+    if (raw) { const parsed=JSON.parse(raw); const base=seed(); return { ...base, ...parsed, patients:parsed.patients??base.patients, tickets:parsed.tickets??base.tickets, audit:parsed.audit??base.audit }; }
   } catch { /* estado corrompido: volta ao seed */ }
   return seed();
 }
