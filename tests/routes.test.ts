@@ -6,6 +6,7 @@ import {
   isPublicPath,
   rolesForPath,
   safeNextPath,
+  showEcgLine,
 } from "@/lib/routes";
 
 describe("roteamento seguro por perfil", () => {
@@ -56,6 +57,20 @@ describe("roteamento seguro por perfil", () => {
     expect(authenticatedRedirectPath("/cadastrar/profissional", "patient")).toBe("/paciente");
     expect(authenticatedRedirectPath("/especialidades", "patient")).toBeNull();
     expect(authenticatedRedirectPath("/admin", "admin")).toBeNull();
+  });
+
+  it("linha do ECG só na home e no login; logado fica só a grade", () => {
+    expect(showEcgLine("/")).toBe(true);
+    expect(showEcgLine("/entrar")).toBe(true);
+    for (const path of [
+      "/admin", "/profissional", "/paciente", "/agendar",
+      "/pronto-atendimento", "/sala-de-espera", "/consulta/123",
+      "/cadastrar", "/cadastrar/paciente", "/cadastrar/profissional",
+      "/especialidades", "/redefinir-senha", "/verificar/ABC123",
+      null, undefined,
+    ]) {
+      expect(showEcgLine(path)).toBe(false);
+    }
   });
 
   it("home, autenticação e áreas protegidas nunca vão para cache", () => {

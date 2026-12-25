@@ -9,7 +9,13 @@
 // aqui é fundo do site inteiro, atrás do conteúdo, sem capturar clique.
 // Respeita prefers-reduced-motion (traçado estático) e pausa com a
 // aba oculta.
+//
+// Regra de Sudo: a LINHA do batimento só aparece na home e na tela de
+// login. Depois do login (e em qualquer outra tela) fica só a grade
+// quadriculada do CSS, sem canvas e sem animação rodando.
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { showEcgLine } from "@/lib/routes";
 
 const LINE_COLOR = "#dc2626";
 const GLOW_COLOR = "rgba(220, 38, 38, 0.45)";
@@ -26,8 +32,11 @@ function ecgSample(t: number): number {
 
 export default function EcgBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pathname = usePathname();
+  const animated = showEcgLine(pathname);
 
   useEffect(() => {
+    if (!animated) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -168,11 +177,13 @@ export default function EcgBackground() {
       document.removeEventListener("visibilitychange", onVisibility);
       reduced.removeEventListener("change", onReducedChange);
     };
-  }, []);
+  }, [animated]);
 
   return (
-    <div aria-hidden className="ecg-background">
-      <canvas ref={canvasRef} className="ecg-canvas" aria-label="Animação de batimento cardíaco" />
+    <div aria-hidden className="ecg-background" data-ecg-line={animated ? "on" : "off"}>
+      {animated && (
+        <canvas ref={canvasRef} className="ecg-canvas" aria-label="Animação de batimento cardíaco" />
+      )}
     </div>
   );
 }

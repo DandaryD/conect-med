@@ -1,5 +1,17 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — ECG: linha só na home e no login
+
+- Animação da linha de batimento cardíaco mantida apenas na página
+  home (`/`) e na tela de login (`/entrar`).
+- Após o login, em todos os perfis e telas logadas (admin,
+  profissional, paciente, agendamento, pronto atendimento, sala de
+  espera e consulta), a linha some e o fundo mantém só a grade
+  quadriculada vermelha suave. Nas demais telas públicas também fica
+  só a grade.
+- Sem canvas nem animação rodando fora da home/login
+  (`showEcgLine` em `src/lib/routes.ts`, com teste de regressão).
+
 ## 2026-12-25 — Sidebar lateral abre/fecha nos três perfis
 
 - Novo `ProfileSidebar` compartilhado (paciente, profissional e admin):

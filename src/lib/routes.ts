@@ -49,6 +49,15 @@ export function isHomePath(pathname: string) {
 }
 
 /**
+ * Linha animada do ECG só na home e na tela de login (decisão de Sudo).
+ * Em qualquer outra tela — inclusive todas as logadas, de todos os
+ * perfis — o fundo mantém apenas a grade quadriculada, sem a linha.
+ */
+export function showEcgLine(pathname: string | null | undefined) {
+  return pathname === "/" || pathname === "/entrar";
+}
+
+/**
  * Rotas que nunca podem ser servidas a partir de cache do navegador.
  * Inclui a home: ela é pública para visitante, mas precisa validar a sessão
  * no servidor para não reabrir um atalho de perfil ao usar "voltar".

@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body>
-        {/* Batimento ECG vermelho rolando no fundo, sobre o fundo atual do site */}
+        {/* Fundo ECG: grade em todas as telas; linha do batimento só na home e no login */}
         <EcgBackground />
         <Header />
         <main className="mx-auto max-w-6xl px-4">{supabaseConfigured ? children : (
