@@ -3,22 +3,22 @@
 @import "@fontsource-variable/archivo";
 @import "@fontsource-variable/sora";
 
-/* Identidade Connect Med: roxo #6d28d9 sobre fundo claro, cartões bem arredondados. */
+/* Identidade Connect Med: Visual Ice-Blue Glass (azul cobalto #2563eb, grafite #141923 e vidro fosco azul-gelo). */
 @theme {
-  --color-brand: #6d28d9;
-  --color-brand-dark: #5b21b6;
-  --color-brand-soft: #ede9fe;
-  --color-ink: #1e1b2e;
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-soft: #eaf1fe;
+  --color-ink: #141923;
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Archivo Variable", "Inter Variable", sans-serif;
   --font-sora: "Sora Variable", "Inter Variable", sans-serif;
 }
 
 :root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
-body { @apply text-ink font-sans antialiased; background:radial-gradient(60rem 40rem at 85% -10%,rgba(142,100,252,.16),transparent 60%),radial-gradient(50rem 36rem at -10% 30%,rgba(239,68,101,.10),transparent 60%),radial-gradient(46rem 34rem at 110% 75%,rgba(90,120,150,.14),transparent 60%),#faf9ff; background-attachment:fixed; }
+body { @apply text-ink font-sans antialiased; background:radial-gradient(52rem 36rem at 12% 16%,rgba(96,165,250,.38),transparent 58%),radial-gradient(54rem 38rem at 88% 12%,rgba(165,180,252,.40),transparent 60%),radial-gradient(48rem 36rem at 76% 88%,rgba(56,189,248,.28),transparent 60%),radial-gradient(46rem 34rem at 22% 84%,rgba(147,197,253,.34),transparent 58%),linear-gradient(145deg,#dce8fa 0%,#eaf1fb 48%,#d6e4f9 100%); background-attachment:fixed; }
 h1, h2, h3 { font-family: var(--font-display); }
-/* Painel administrativo separado: fundo neutro, sem grade ECG da telemedicina. */
-body.admin-body{background:linear-gradient(160deg,#f4f2fb 0%,#eef2f7 55%,#f8f7fc 100%);background-attachment:fixed}
+/* Painel administrativo separado: fundo azul-gelo neutro, sem linha ECG. */
+body.admin-body{background:linear-gradient(160deg,#eef3f9 0%,#e7eef8 55%,#f4f7fc 100%);background-attachment:fixed}
 .admin-shell aside.sticky{top:6.5rem;max-height:calc(100dvh - 8rem)}
 
 /* ===== Liquid glass (especificação de Sudo, 2026-12-25) =====
@@ -123,10 +123,10 @@ body.admin-body{background:linear-gradient(160deg,#f4f2fb 0%,#eef2f7 55%,#f8f7fc
 .card.overflow-visible{overflow:visible}
 .btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand text-white font-semibold px-6 py-3 hover:bg-brand-dark disabled:opacity-50 disabled:pointer-events-none cursor-pointer; transition:transform 160ms var(--ease-out),background-color 160ms ease,opacity 160ms ease; }
 .btn:active,.btn-ghost:active{transform:scale(0.97)}
-.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold px-6 py-3 text-brand cursor-pointer; background-color:rgba(255,255,255,.66); overflow:hidden; transition:transform 160ms var(--ease-out),background-color 160ms ease; }
-.btn-ghost:hover{background-color:rgba(237,233,254,.82)}
-.chip { @apply inline-flex items-center gap-1.5 rounded-full text-brand-dark text-xs font-semibold px-3 py-1; background-color:rgba(237,233,254,.72); overflow:hidden; }
-.input { @apply w-full rounded-2xl px-4 py-3 outline-none focus:ring-4 focus:ring-violet-100; background-color:rgba(255,255,255,.72); }
+.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold px-6 py-3 text-ink cursor-pointer; background-color:rgba(255,255,255,.72); overflow:hidden; transition:transform 160ms var(--ease-out),background-color 160ms ease; }
+.btn-ghost:hover{background-color:rgba(234,241,254,.92)}
+.chip { @apply inline-flex items-center gap-1.5 rounded-full text-brand-dark text-xs font-semibold px-3 py-1; background-color:rgba(219,234,254,.84); overflow:hidden; }
+.input { @apply w-full rounded-2xl px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100; background-color:rgba(255,255,255,.78); }
 .input:focus{border-color:var(--color-brand)}
 .glass-search{padding-inline:1.25rem}
 .glass-segmented{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem;background-color:rgba(255,255,255,.5)}
@@ -161,13 +161,13 @@ body.admin-body{background:linear-gradient(160deg,#f4f2fb 0%,#eef2f7 55%,#f8f7fc
   box-shadow:inset 0 1px .5px rgba(255,255,255,calc(.78*var(--lg-border-intensity))),inset 0 -1px 1px rgba(15,23,42,.07),0 10px 26px -14px rgba(15,23,42,.28);
 }
 [class~="bg-white"],[class~="bg-[#fafcff]"],section[class~="bg-white"]{background-color:rgba(255,255,255,.66)}
-[class~="bg-brand-soft"],[class~="bg-violet-50"],[class~="bg-[#f5f3ff]"]{background-color:rgba(237,233,254,.72)}
+[class~="bg-brand-soft"],[class~="bg-violet-50"],[class~="bg-[#f5f3ff]"]{background-color:rgba(234,241,254,.82)}
 [class~="bg-red-50"]{background-color:rgba(254,226,226,.78)}
 [class~="bg-emerald-50"]{background-color:rgba(209,250,229,.78)}
 [class~="bg-amber-50"]{background-color:rgba(254,243,199,.80)}
 [class~="bg-[#ebf1f7]"]{background-color:rgba(235,241,247,.72)}
-footer{background-color:rgba(4,21,38,.88);background-image:linear-gradient(118deg,rgba(255,255,255,.16),transparent 45%,rgba(255,255,255,.07));border-top:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px .5px rgba(255,255,255,.55)}
-table thead{background-color:rgba(237,233,254,.62)}
+footer{background-color:rgba(20,25,35,.90);background-image:linear-gradient(118deg,rgba(255,255,255,.16),transparent 45%,rgba(255,255,255,.07));border-top:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px .5px rgba(255,255,255,.55)}
+table thead{background-color:rgba(234,241,254,.78)}
 table tbody tr{transition:background-color 160ms ease}
 table tbody tr:hover{background-color:rgba(255,255,255,.42)}
 [role="alertdialog"]{backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate))}
@@ -200,7 +200,7 @@ table tbody tr:hover{background-color:rgba(255,255,255,.42)}
 .blob{animation:blob 12s ease-in-out infinite}
 @keyframes pulse-ring{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(1.9);opacity:0}}
 .pulse-ring{position:relative}
-.pulse-ring::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(110,37,212,.45);animation:pulse-ring 2.2s var(--ease-out) infinite;pointer-events:none}
+.pulse-ring::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(37,99,235,.45);animation:pulse-ring 2.2s var(--ease-out) infinite;pointer-events:none}
 @keyframes ticker-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .ticker-up{animation:ticker-up .3s var(--ease-out) both}
 .no-scrollbar::-webkit-scrollbar{display:none}
@@ -234,23 +234,19 @@ table tbody tr:hover{background-color:rgba(255,255,255,.42)}
   .step-fill{transition:none}
 }
 
-/* ===== Animações tema saúde (equivalentes às do iTrevo) ===== */
-/* Preloader com batimento, partículas de cuidado, cursor cruz e parallax. */
-.health-loader{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:.35rem;background:linear-gradient(160deg,#fafcff,#f1eafd);animation:health-loader-out .45s var(--ease-out) .95s both}
+/* ===== Animações tema saúde ===== */
+.health-loader{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:.35rem;background:linear-gradient(145deg,#dce8fa,#eaf1fb);animation:health-loader-out .45s var(--ease-out) .95s both}
 @keyframes health-loader-out{to{opacity:0;visibility:hidden}}
-.health-ecg{width:min(300px,70vw);stroke:#ef4465;stroke-dasharray:420;stroke-dashoffset:420;animation:health-ecg-draw .9s var(--ease-out) both;filter:drop-shadow(0 6px 14px rgba(239,68,101,.35))}
+.health-ecg{width:min(300px,70vw);stroke:#3b82f6;stroke-dasharray:420;stroke-dashoffset:420;animation:health-ecg-draw .9s var(--ease-out) both;filter:drop-shadow(0 6px 14px rgba(59,130,246,.35))}
 @keyframes health-ecg-draw{to{stroke-dashoffset:0}}
 .health-particles{position:fixed;inset:0;z-index:1;pointer-events:none}
 .health-cursor-dot,.health-cursor-ring{display:none;position:fixed;left:0;top:0;z-index:80;pointer-events:none}
-html.health-cursor-on .health-cursor-dot{display:block;width:7px;height:7px;border-radius:50%;background:#6e25d4}
-html.health-cursor-on .health-cursor-ring{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(110,37,212,.55);color:transparent;font-weight:800;transition:width .2s var(--ease-out),height .2s var(--ease-out),background-color .2s ease,color .2s ease}
-html.health-cursor-on .health-cursor-ring.health-ring-hover{width:52px;height:52px;background:rgba(110,37,212,.10);color:#6e25d4}
+html.health-cursor-on .health-cursor-dot{display:block;width:7px;height:7px;border-radius:50%;background:#2563eb}
+html.health-cursor-on .health-cursor-ring{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(37,99,235,.55);color:transparent;font-weight:800;transition:width .2s var(--ease-out),height .2s var(--ease-out),background-color .2s ease,color .2s ease}
+html.health-cursor-on .health-cursor-ring.health-ring-hover{width:52px;height:52px;background:rgba(37,99,235,.10);color:#2563eb}
 @media (prefers-reduced-motion:reduce){.health-loader,.health-ecg{animation:none}.health-particles,.health-cursor-dot,.health-cursor-ring{display:none!important}}
 
-/* ===== Fundo ECG: Monitor ECG em canvas (código de Sudo) ===== */
-/* Grade vermelha suave de papel de ECG no CSS (20px menor, 100px maior,
-   como no original) e canvas transparente por cima com a linha #dc2626
-   varrendo e apagando à frente, sem ponto na ponta. Fundo branco. */
-.ecg-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background-color:#ffffff;background-image:linear-gradient(rgba(220,38,38,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(220,38,38,.08) 1px,transparent 1px),linear-gradient(rgba(220,38,38,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(220,38,38,.16) 1px,transparent 1px);background-size:20px 20px,20px 20px,100px 100px,100px 100px}
+/* ===== Fundo ECG: apenas linha de batimento animada (sem grade quadriculada) ===== */
+.ecg-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:transparent}
 .ecg-canvas{display:block;width:100%;height:100%}
 @media print{.ecg-background{display:none}}
