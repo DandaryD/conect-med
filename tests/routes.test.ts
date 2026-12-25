@@ -29,6 +29,8 @@ describe("roteamento seguro por perfil", () => {
     expect(isPublicPath("/especialidades")).toBe(true);
     expect(isAuthPath("/entrar")).toBe(true);
     expect(isAuthPath("/cadastrar")).toBe(true);
+    expect(isAuthPath("/cadastrar/paciente")).toBe(true);
+    expect(isAuthPath("/cadastrar/profissional")).toBe(true);
     expect(isPublicPath("/admin")).toBe(false);
   });
 
@@ -50,6 +52,8 @@ describe("roteamento seguro por perfil", () => {
     expect(authenticatedRedirectPath("/", "patient")).toBe("/paciente");
     expect(authenticatedRedirectPath("/entrar", "admin")).toBe("/admin");
     expect(authenticatedRedirectPath("/cadastrar", "patient")).toBe("/paciente");
+    expect(authenticatedRedirectPath("/cadastrar/paciente", "professional")).toBe("/profissional");
+    expect(authenticatedRedirectPath("/cadastrar/profissional", "patient")).toBe("/paciente");
     expect(authenticatedRedirectPath("/especialidades", "patient")).toBeNull();
     expect(authenticatedRedirectPath("/admin", "admin")).toBeNull();
   });

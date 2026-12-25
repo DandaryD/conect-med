@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import {
+  councilLabel,
+  professionalStatusInfo,
+  validatePatientRegistration,
+  validateProfessionalRegistration,
+} from "@/lib/registration";
+
+const patient = {
+  name: "Paciente Teste", email: "paciente@exemplo.com", password: "senha-segura",
+  phone: "(85) 99999-9999", birthDate: "1990-01-15", cpf: "", allergies: "",
+};
+const professional = {
+  name: "Profissional Teste", email: "profissional@exemplo.com", password: "senha-segura",
+  phone: "(85) 99999-9999", category: "Médico(a)", specialtyId: "clinica-geral",
+  councilType: "CRM", councilNumber: "123.456", councilState: "CE",
+  modalities: ["video"], bio: "Experiência em atendimento clínico online.",
+};
+
+describe("cadastros separados", () => {
+  it("paciente válido não depende de aprovação", () => {
+    expect(validatePatientRegistration(patient)).toBeNull();
+    expect(validatePatientRegistration({ ...patient, birthDate: "" })).toMatch(/nascimento/);
+    expect(validatePatientRegistration({ ...patient, cpf: "123" })).toMatch(/CPF/);
+  });
+
+  it("profissional exige categoria, especialidade, registro e resumo", () => {
+    expect(validateProfessionalRegistration(professional)).toBeNull();
+    expect(validateProfessionalRegistration({ ...professional, councilNumber: "" })).toMatch(/registro/);
+    expect(validateProfessionalRegistration({ ...professional, modalities: [] })).toMatch(/modalidade/);
+    expect(councilLabel(professional)).toBe("CRM-CE 123.456");
+  });
+
+  it("status do profissional só libera atendimento quando aprovado", () => {
+    expect(professionalStatusInfo("pending", false)).toMatchObject({ label: "Aguardando aprovação", approved: false });
+    expect(professionalStatusInfo("in_review", false).approved).toBe(false);
+    expect(professionalStatusInfo("correction_requested", false).label).toBe("Correção solicitada");
+    expect(professionalStatusInfo("approved", true)).toMatchObject({ label: "Perfil aprovado", approved: true });
+  });
+});

@@ -210,8 +210,8 @@ export default function Home() {
               Cuidado médico digital de qualidade, oferecido pelas melhores empresas e parceiros de saúde.
             </p>
             <div className="reveal reveal-d3 flex flex-wrap gap-4 mt-10">
-              <Link href="/agendar" className="rounded-full bg-[#6e25d4] text-white font-bold text-lg px-9 py-4 shadow-[0_18px_40px_-10px_rgba(110,37,212,.6)] transition hover:bg-[#501c96] hover:-translate-y-0.5">Agendar consulta</Link>
-              <Link href="/cadastrar" className="rounded-full bg-white font-bold text-lg px-9 py-4 border-2 border-[#cfdae5] transition hover:border-[#6e25d4] hover:text-[#6e25d4] hover:-translate-y-0.5">Saiba como ativar</Link>
+              <Link href="/cadastrar/paciente" className="rounded-full bg-[#6e25d4] text-white font-bold text-lg px-9 py-4 shadow-[0_18px_40px_-10px_rgba(110,37,212,.6)] transition hover:bg-[#501c96] hover:-translate-y-0.5">Sou paciente</Link>
+              <Link href="/cadastrar/profissional" className="rounded-full bg-white font-bold text-lg px-9 py-4 border-2 border-[#cfdae5] transition hover:border-[#6e25d4] hover:text-[#6e25d4] hover:-translate-y-0.5">Sou profissional</Link>
             </div>
           </div>
 

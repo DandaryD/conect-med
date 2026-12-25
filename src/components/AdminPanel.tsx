@@ -187,7 +187,7 @@ export default function AdminPanel() {
 
         {(section === "professionals" || section === "approvals") && <>
           {section === "professionals" && can(role, "professionals.edit") && (supabaseConfigured
-            ? <div className="card mt-5 text-sm text-slate-600">Cadastro real de profissional entra pelo pré-cadastro em <strong>/cadastrar</strong> e é aprovado aqui em <strong>Pré-cadastros</strong>. Nenhum registro fictício é criado em produção.</div>
+            ? <div className="card mt-5 text-sm text-slate-600">Cadastro real de profissional entra pelo cadastro em <strong>/cadastrar/profissional</strong> e é aprovado aqui em <strong>Pré-cadastros</strong>. Nenhum registro fictício é criado em produção.</div>
             : <RegisterProfessional onDone={(p) => { patchState((s)=>({...s,professionals:[p,...s.professionals]})); audit("professional.created","professional",p.id); done("Profissional demo cadastrado como pendente."); }} />)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[820px]">
             <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Profissional","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
@@ -214,7 +214,7 @@ export default function AdminPanel() {
 
         {section === "patients" && <>
           {can(role,"patients.edit") && (supabaseConfigured
-            ? <div className="card mt-5 text-sm text-slate-600">Pacientes reais entram pelo cadastro em <strong>/cadastrar</strong> (Supabase Auth) e aparecem aqui automaticamente.</div>
+            ? <div className="card mt-5 text-sm text-slate-600">Pacientes reais entram pelo cadastro em <strong>/cadastrar/paciente</strong> (Supabase Auth), sem aprovação e aparecem aqui automaticamente.</div>
             : <RegisterPatient onDone={(p)=>{patchState(s=>({...s,patients:[p,...s.patients]}));audit("patient.created","patient",p.id);done("Paciente demo cadastrado.");}} />)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[760px]">
             <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Nome","CPF","Contato","Cadastro","Consultas","Plano","Status","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>

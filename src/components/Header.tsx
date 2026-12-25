@@ -7,14 +7,9 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
 import type { User } from "@/lib/types";
 
-// Cabeçalho: links institucionais (Para Empresas/Profissionais/Pacientes)
-// aparecem SOMENTE para visitante. Com qualquer perfil logado, somem.
+// Cabeçalho sem botões Para Empresas/Profissionais/Pacientes. A escolha do
+// perfil fica nos dois botões da página principal e nas telas de cadastro.
 // Notificações/sino estão desativados por enquanto.
-const NAV_LINKS = [
-  { href: "/cadastrar", label: "Para Empresas" },
-  { href: "/cadastrar", label: "Profissionais" },
-  { href: "/agendar", label: "Pacientes" },
-];
 
 export default function Header() {
   const state = useDemoState();
@@ -97,7 +92,7 @@ export default function Header() {
   const panelHref = panelHrefFor(user?.role);
   // Nunca mostra atalho de perfil na home nem nas telas de autenticação.
   const showUser = Boolean(user) && pathname !== "/" &&
-    pathname !== "/entrar" && pathname !== "/cadastrar";
+    pathname !== "/entrar" && !pathname.startsWith("/cadastrar");
 
   async function signOut() {
     const sb = getSupabase();
@@ -126,20 +121,6 @@ export default function Header() {
         </Link>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          {!checking && !user && (
-            <div className="hidden items-center md:flex">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  className="rounded-[19px] px-4 py-2.5 text-sm font-medium text-[rgb(60,90,120)] transition-colors duration-150 hover:bg-white hover:shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          )}
-
           {showUser && user ? (
             <>
               <Link

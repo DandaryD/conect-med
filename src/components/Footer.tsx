@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const COLS: [string, [string, string][]][] = [
   ["Conteúdo", [["Connect Med News", "/"], ["Hub de conteúdo", "/especialidades"], ["Blog de saúde", "/especialidades"]]],
   ["Oferta para empresas", [["Para empregadores", "/cadastrar"], ["Para operadoras de saúde", "/cadastrar"], ["Para parceiros de saúde", "/cadastrar"]]],
-  ["Profissionais de saúde", [["Login", "/entrar"], ["Venha fazer parte", "/cadastrar"], ["Suporte para profissionais", "/entrar"]]],
+  ["Profissionais de saúde", [["Login", "/entrar"], ["Venha fazer parte", "/cadastrar/profissional"], ["Suporte para profissionais", "/entrar"]]],
   ["Institucional", [["Trabalhe conosco", "/cadastrar"], ["Ouvidoria", "/entrar"], ["Políticas e termos", "/entrar"]]],
 ];
 export default function Footer() {

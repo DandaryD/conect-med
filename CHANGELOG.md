@@ -1,5 +1,20 @@
 # Changelog — Connect Med
 
+## 2026-12-24 — Cadastros separados de paciente e profissional
+
+- Barra superior sem os botões Para Empresas, Profissionais e Pacientes.
+- Página principal com dois botões: **Sou paciente** (`/cadastrar/paciente`)
+  e **Sou profissional** (`/cadastrar/profissional`), cada um com tela e
+  dados específicos; `/cadastrar` virou a escolha entre os dois perfis.
+- Paciente informa telefone, nascimento, CPF opcional e alergias opcionais
+  e entra ativo, sem aprovação. Profissional informa categoria,
+  especialidade, conselho/número/UF, modalidades e resumo, entra pendente e
+  acompanha o status de aprovação na tela do profissional; agenda e
+  atendimento só são liberados depois da aprovação administrativa.
+- Migration `20261225000500_cadastros_separados.sql` amplia o trigger de
+  cadastro para gravar os dados específicos mantendo paciente ativo e
+  profissional pendente, sem autopromoção nem autoaprovação.
+
 ## 2026-12-24 — Home logada e botão voltar
 
 - A home passou a validar a sessão no servidor: admin, profissional e

@@ -1,17 +1,69 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { specialtyById } from "@/lib/data";
+import { professionalStatusInfo } from "@/lib/registration";
 import { updateState, useDemoState } from "@/lib/store";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import type { Professional } from "@/lib/types";
 import { formatBRL, formatDateBR, splitPayment, STATUS_LABEL } from "@/lib/utils";
 
-// Painel do profissional: agenda, atendimento, prontuário e receita (PDF via impressão).
+// Painel do profissional: status de aprovação sempre visível. Agenda,
+// atendimento, prontuário e receita só depois de aprovado pela administração.
 export default function Profissional() {
   const state = useDemoState();
+  const [remoteMe, setRemoteMe] = useState<Professional | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState(supabaseConfigured);
+  const [remoteError, setRemoteError] = useState("");
+
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    let active = true;
+    (async () => {
+      const sb = getSupabase();
+      if (!sb) { if (active) { setRemoteError("Não foi possível carregar seu cadastro."); setLoadingRemote(false); } return; }
+      const { data: auth } = await sb.auth.getUser();
+      if (!auth.user) { if (active) { setRemoteError("Entre com sua conta de profissional."); setLoadingRemote(false); } return; }
+      const [{ data: row, error }, { data: profile }] = await Promise.all([
+        sb.from("professionals").select("*").eq("user_id", auth.user.id).maybeSingle(),
+        sb.from("users").select("name,email,phone").eq("id", auth.user.id).maybeSingle(),
+      ]);
+      if (!active) return;
+      if (error || !row) {
+        setRemoteError("Cadastro profissional ainda não encontrado para esta conta.");
+      } else {
+        setRemoteMe({
+          id: row.id,
+          name: profile?.name ?? auth.user.email?.split("@")[0] ?? "Profissional",
+          email: profile?.email ?? auth.user.email,
+          phone: profile?.phone ?? undefined,
+          specialtyId: row.specialty_id,
+          council: row.council || [row.council_type, row.council_state, row.council_number].filter(Boolean).join(" "),
+          bio: row.bio ?? "",
+          rating: Number(row.rating ?? 0),
+          reviews: Number(row.reviews ?? 0),
+          priceCents: Number(row.price_cents ?? 0),
+          approved: Boolean(row.approved),
+          online: Boolean(row.online),
+          nextSlots: [],
+          category: row.category ?? undefined,
+          status: row.status ?? (row.approved ? "approved" : "pending"),
+          createdAt: row.created_at,
+          modalities: row.modalities ?? ["video"],
+          reviewNote: row.review_note ?? undefined,
+        });
+      }
+      setLoadingRemote(false);
+    })();
+    return () => { active = false; };
+  }, []);
+
   // Somente o próprio profissional: nunca cai para o primeiro da lista.
-  const me = state.user?.role === "professional"
+  const localMe = state.user?.role === "professional"
     ? state.professionals.find((p) => p.email === state.user!.email || p.name === state.user!.name)
     : undefined;
+  const me = supabaseConfigured ? remoteMe ?? undefined : localMe;
+  const statusInfo = me ? professionalStatusInfo(me.status, me.approved) : null;
   const mine = me ? state.appointments.filter((a) => a.professionalId === me.id) : [];
   const [selectedId, setSelectedId] = useState("");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
@@ -21,14 +73,43 @@ export default function Profissional() {
     .filter((p) => p.status === "paid" && mine.some((a) => a.id === p.appointmentId))
     .reduce((sum, p) => sum + splitPayment(p.amountCents).professionalCents, 0);
 
-  // Produção sem profissional carregado (seed vazio com Supabase): não quebra a página.
   if (!me) {
     return (
       <div className="py-12">
         <div className="card max-w-xl">
           <h1 className="text-2xl font-extrabold">Painel do profissional</h1>
-          <p className="text-slate-600 mt-2">Nenhum profissional carregado ainda. Entre com sua conta de profissional para ver sua agenda, prontuários e receitas.</p>
-          <Link href="/entrar" className="btn mt-5">Entrar</Link>
+          <p className="text-slate-600 mt-2">
+            {loadingRemote ? "Carregando seu cadastro e o status de aprovação…" : remoteError || "Entre com sua conta de profissional para acompanhar sua aprovação."}
+          </p>
+          {!loadingRemote && <Link href="/entrar" className="btn mt-5">Entrar</Link>}
+        </div>
+      </div>
+    );
+  }
+
+  // Antes da aprovação, a tela mostra somente o andamento do cadastro.
+  if (!statusInfo?.approved) {
+    return (
+      <div className="py-12">
+        <div className="card max-w-3xl">
+          <p className="text-sm font-bold uppercase tracking-wider text-brand">Status de aprovação</p>
+          <h1 className="mt-2 text-3xl font-extrabold">{me.name}</h1>
+          <p className="mt-1 text-slate-600">
+            {[me.category, specialtyById(me.specialtyId)?.name, me.council].filter(Boolean).join(" · ")}
+          </p>
+          <div className="mt-6 rounded-3xl bg-amber-50 px-5 py-4 text-amber-900">
+            <strong className="text-lg">⏳ {statusInfo?.label}</strong>
+            <p className="mt-1 text-sm">{statusInfo?.description}</p>
+            {me.reviewNote && <p className="mt-3 text-sm"><strong>Observação da administração:</strong> {me.reviewNote}</p>}
+          </div>
+          <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+            <div><dt className="font-bold">E-mail</dt><dd className="text-slate-600">{me.email ?? "—"}</dd></div>
+            <div><dt className="font-bold">Telefone / WhatsApp</dt><dd className="text-slate-600">{me.phone ?? "—"}</dd></div>
+            <div><dt className="font-bold">Modalidades</dt><dd className="text-slate-600">{(me.modalities ?? ["video"]).map((item) => item === "video" ? "Vídeo" : item === "chat" ? "Chat" : item).join(", ")}</dd></div>
+            <div><dt className="font-bold">Cadastro enviado em</dt><dd className="text-slate-600">{me.createdAt ? new Date(me.createdAt).toLocaleString("pt-BR") : "—"}</dd></div>
+          </dl>
+          {me.bio && <div className="mt-6"><h2 className="font-extrabold">Resumo profissional</h2><p className="mt-1 text-slate-600">{me.bio}</p></div>}
+          <p className="mt-6 text-sm text-slate-500">Você pode sair e voltar quando quiser para conferir esta tela. Agenda e atendimentos aparecem aqui somente depois da aprovação.</p>
         </div>
       </div>
     );
@@ -51,11 +132,19 @@ export default function Profissional() {
           <h1 className="text-3xl font-extrabold">{me.name}</h1>
           <p className="text-slate-600 mt-1">{specialtyById(me.specialtyId)?.name} · {me.council} · ⭐ {me.rating.toFixed(1).replace(".", ",")} ({me.reviews})</p>
         </div>
-        <span className={`chip ${me.approved ? "!bg-emerald-100 !text-emerald-800" : "!bg-amber-100 !text-amber-800"}`}>
-          {me.approved ? "✓ Perfil aprovado" : "⏳ Aguardando aprovação do admin"}
-        </span>
-        <button className="btn-ghost !py-2.5 text-sm" onClick={() =>
-          updateState((s) => ({ ...s, professionals: s.professionals.map((p) => p.id === me.id ? { ...p, online: !p.online } : p) }))}>
+        <span className="chip !bg-emerald-100 !text-emerald-800">✓ {statusInfo.label}</span>
+        <button className="btn-ghost !py-2.5 text-sm" onClick={async () => {
+          const online = !me.online;
+          if (supabaseConfigured) {
+            const sb = getSupabase();
+            const { error } = sb
+              ? await sb.from("professionals").update({ online }).eq("id", me.id)
+              : { error: new Error("indisponível") };
+            if (!error) setRemoteMe((current) => current ? { ...current, online } : current);
+          } else {
+            updateState((s) => ({ ...s, professionals: s.professionals.map((p) => p.id === me.id ? { ...p, online } : p) }));
+          }
+        }}>
           {me.online ? "🟢 Online — ficar offline" : "⚪ Offline — ficar online"}
         </button>
       </div>
