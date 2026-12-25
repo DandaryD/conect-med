@@ -1,5 +1,30 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Painel do paciente (sala + portal)
+
+- Sala de teleconsulta do paciente com painel lateral enxuto em 3 abas
+  (recolhível no desktop, gaveta inferior no mobile, vídeo como foco):
+  Chat e anexos, Documentos e Resumo. Chat continua o padrão ao abrir.
+- Anexos reais em storage privado: bucket `consulta-anexos` (foto/PDF até
+  10 MB), tabela `consultation_attachments` com RLS de participante e
+  download só por URL assinada de 5 min. Migration
+  `20261225043000_anexos_consulta_privados.sql` (rodar no SQL Editor);
+  sem ela, a tela mostra estado verdadeiro de indisponível, sem demo.
+- Documentos da consulta: começa "Nenhum documento emitido ainda" e
+  atualiza por polling de 10s quando o médico assina; só `signed`/`revoked`
+  (rascunho, nota interna e CID nunca aparecem ao paciente), com Baixar
+  PDF e código de verificação.
+- Resumo: nome, especialidade e CRM/UF do médico, cronômetro e queixa
+  informada; rodapé com qualidade da conexão (RTT real do WebRTC),
+  câmera/microfone e troca de aparelho, Reconectar (restart ICE),
+  suporte e aviso de emergência SAMU 192.
+- Portal do paciente com menu lateral: Início/Consulta agora, Minhas
+  consultas (com documentos de cada consulta), Receitas e documentos,
+  Meus exames e anexos, Meu perfil e saúde (telefone/alergias do próprio
+  paciente) e Financeiro e ajuda (pagamentos reais; sem plano inventado).
+- Testes 77/77 (novos: anexo, caminho privado, filtro signed/revoked,
+  qualidade de conexão), typecheck limpo.
+
 ## 2026-12-25 — Prescrição médica eletrônica
 
 - Módulo de prescrição adaptado ao Connect Med real (Next.js + Supabase,

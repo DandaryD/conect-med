@@ -8,6 +8,7 @@ import { isPaymentCleared } from "@/lib/booking";
 import { getSupabase } from "@/lib/supabase";
 import { finishConsultation } from "@/lib/dispatch-client";
 import PrescriptionPanel from "@/components/PrescriptionPanel";
+import PatientRoomPanel from "@/components/PatientRoomPanel";
 import {
   callChannelName, callStatusLabel, iceServers, isPolitePeer, parseSignal,
   IceCandidateQueue, type CallRole, type SignalMessage,
@@ -44,6 +45,8 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     { from: "Connect Med", text: "Sala da consulta. Câmera e microfone ligam ao entrar; o vídeo conecta quando o outro participante entrar." },
   ]);
   const [draft, setDraft] = useState("");
+  const [rttMs, setRttMs] = useState<number | null>(null);
+  const [devices, setDevices] = useState<{ cameras: MediaDeviceInfo[]; mics: MediaDeviceInfo[] }>({ cameras: [], mics: [] });
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -103,6 +106,36 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, [ended]);
+
+  // Qualidade da conexão (RTT do par ICE selecionado) e aparelhos, para o
+  // rodapé do painel do paciente. Sem peer conectado, RTT fica nulo.
+  useEffect(() => {
+    if (ended) return;
+    const t = setInterval(async () => {
+      const pc = pcRef.current;
+      if (!pc || pc.connectionState !== "connected") { setRttMs(null); return; }
+      try {
+        const stats = await pc.getStats();
+        let rtt: number | null = null;
+        stats.forEach((r) => {
+          const rep = r as RTCIceCandidatePairStats;
+          if (rep.type === "candidate-pair" && rep.state === "succeeded" && typeof rep.currentRoundTripTime === "number") {
+            rtt = rep.currentRoundTripTime * 1000;
+          }
+        });
+        setRttMs(rtt);
+      } catch { setRttMs(null); }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [ended]);
+
+  useEffect(() => {
+    navigator.mediaDevices?.enumerateDevices()
+      .then((list) => setDevices({
+        cameras: list.filter((d) => d.kind === "videoinput"),
+        mics: list.filter((d) => d.kind === "audioinput"),
+      })).catch(() => {});
+  }, [cam]);
 
   // Chamada: mídia local + sinalização + peer connection.
   useEffect(() => {
@@ -362,6 +395,38 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     sendRef.current?.({ type: "chat", peerId: peerIdRef.current, id: msgId, name: myName, text });
   }
 
+  function reconnect() {
+    const pc = pcRef.current;
+    if (pc && pc.connectionState !== "closed") {
+      setStatus("connecting");
+      pc.restartIce();
+    }
+    sendRef.current?.({ type: "hello", peerId: peerIdRef.current, role: myRole, name: myName });
+  }
+
+  async function selectDevice(kind: "video" | "audio", deviceId: string) {
+    try {
+      const fresh = await navigator.mediaDevices.getUserMedia(
+        kind === "video" ? { video: { deviceId: { exact: deviceId } }, audio: false }
+          : { video: false, audio: { deviceId: { exact: deviceId } } });
+      const track = fresh.getTracks()[0];
+      const old = streamRef.current;
+      const oldTrack = kind === "video" ? old?.getVideoTracks()[0] : old?.getAudioTracks()[0];
+      if (old && oldTrack) { old.removeTrack(oldTrack); oldTrack.stop(); old.addTrack(track); }
+      else if (old) old.addTrack(track);
+      else streamRef.current = fresh;
+      const sender = pcRef.current?.getSenders().find((sd) => sd.track?.kind === kind);
+      if (sender) await sender.replaceTrack(track);
+      if (kind === "video") {
+        camRef.current = true; setCam(true);
+        if (localVideoRef.current && streamRef.current) localVideoRef.current.srcObject = streamRef.current;
+      } else { micRef.current = true; setMic(true); }
+      setMediaError("");
+    } catch {
+      setMediaError("Não foi possível trocar o aparelho. Verifique a permissão do navegador.");
+    }
+  }
+
   function end() {
     // Avisa o outro lado antes de sair; ele também libera câmera/mic.
     sendRef.current?.({ type: "end", peerId: peerIdRef.current, name: myName });
@@ -424,7 +489,29 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           <span className="absolute top-4 left-4 chip !bg-emerald-500 !text-white">● Ao vivo</span>
         </div>
 
-        {/* Chat da consulta (sincronizado pelo canal) */}
+        {myRole === "patient" ? (
+          <PatientRoomPanel
+            appointmentId={apt.id}
+            professionalName={profName}
+            professionalCouncil={"professionalCouncil" in apt ? (apt.professionalCouncil as string | undefined) : undefined}
+            specialtyName={specialtyById(apt.specialtyId)?.name}
+            reason={apt.reason}
+            seconds={seconds}
+            callStatus={status}
+            rttMs={rttMs}
+            messages={messages}
+            draft={draft}
+            onDraft={setDraft}
+            onSendChat={sendChat}
+            cam={cam}
+            mic={mic}
+            onToggleCam={toggleCam}
+            onToggleMic={toggleMic}
+            onReconnect={reconnect}
+            devices={devices}
+            onSelectDevice={selectDevice}
+          />
+        ) : (
         <aside className="card !p-4 flex flex-col min-h-80">
           <strong className="text-sm">💬 Chat da consulta</strong>
           <div className="flex-1 overflow-auto grid gap-2.5 content-start mt-3 pr-1">
@@ -440,6 +527,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
             <button className="btn !px-4" onClick={sendChat} aria-label="Enviar">➤</button>
           </div>
         </aside>
+        )}
       </div>
 
       <div className="flex flex-wrap justify-center gap-3 mt-6">

@@ -9,11 +9,11 @@ type Row = {
   payment_status?: string | null; amount_cents?: number | null;
   professional_id: string | null; // null enquanto a fila busca plantonista
   patients?: { users?: { name: string; email: string } | { name: string; email: string }[] } | null;
-  professionals?: { users?: { name: string } | { name: string }[] } | null;
+  professionals?: { council?: string | null; users?: { name: string } | { name: string }[] } | null;
 };
 const one = <T,>(v: T | T[] | null | undefined): T | undefined => (Array.isArray(v) ? v[0] : v ?? undefined);
 
-export function mapAppointment(row: Row): Appointment & { professionalName?: string; amountCents?: number } {
+export function mapAppointment(row: Row): Appointment & { professionalName?: string; professionalCouncil?: string; amountCents?: number } {
   const starts = new Date(row.starts_at);
   const patient = one(row.patients?.users);
   return {
@@ -22,6 +22,7 @@ export function mapAppointment(row: Row): Appointment & { professionalName?: str
     patientEmail: patient?.email ?? "",
     professionalId: row.professional_id ?? "",
     professionalName: one(row.professionals?.users)?.name,
+    professionalCouncil: row.professionals?.council ?? undefined,
     specialtyId: row.specialty_id,
     date: starts.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
     time: starts.toLocaleTimeString("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }),
@@ -34,9 +35,9 @@ export function mapAppointment(row: Row): Appointment & { professionalName?: str
   };
 }
 
-const SELECT = "id,specialty_id,starts_at,status,kind,reason,created_at,payment_status,amount_cents,professional_id,patients(users(name,email)),professionals(users(name))";
+const SELECT = "id,specialty_id,starts_at,status,kind,reason,created_at,payment_status,amount_cents,professional_id,patients(users(name,email)),professionals(council,users(name))";
 
-export async function fetchMyAppointments(): Promise<(Appointment & { professionalName?: string; amountCents?: number })[]> {
+export async function fetchMyAppointments(): Promise<(Appointment & { professionalName?: string; professionalCouncil?: string; amountCents?: number })[]> {
   const sb = getSupabase();
   if (!sb) return [];
   const { data, error } = await sb.from("appointments").select(SELECT).order("starts_at", { ascending: true });
