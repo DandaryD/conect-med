@@ -65,11 +65,7 @@ export default function Paciente() {
 
   return (
     <div className="py-12">
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex-1">
-          <h1 className="text-3xl font-extrabold">Olá, {state.user?.name ?? "paciente"} 👋</h1>
-          <p className="text-slate-600 mt-1">Suas consultas, receitas e histórico em um só lugar.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-4">
         <Link href="/agendar" className="btn">📅 Marcar horário</Link>
         <Link href="/pronto-atendimento" className="btn-ghost">⚡ Consulta agora</Link>
       </div>

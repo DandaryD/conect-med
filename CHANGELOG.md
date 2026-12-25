@@ -1,5 +1,11 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Painel do paciente sem saudação
+
+- Removido, a pedido de Sudo, o bloco de saudação do painel do paciente
+  ("Olá, {nome} 👋" / "Suas consultas, receitas e histórico em um só
+  lugar."). Botões Marcar horário e Consulta agora mantidos.
+
 ## 2026-12-25 — Vídeo real sincronizado, fim do demo e isenção permanente
 
 - **Causa raiz das câmeras não sincronizadas:** a sala só abria a câmera
