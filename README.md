@@ -68,7 +68,7 @@ Segredos **nunca** vão para o código/chat: só nas variáveis da Vercel/servid
 1. Supabase Dashboard do projeto → **Authentication → Users → Add user →
    Create new user**: e-mail `https.ddry@gmail.com`, senha forte digitada
    direto no painel (nunca pelo chat), marcar **Auto Confirm User**.
-2. **SQL Editor**: rodar `supabase/admin-https-ddry.sql` para ligar
+2. **SQL Editor**: rodar `supabase/migrations/20261224215042_admin_https_ddry.sql` para ligar
    `role = 'admin'` em `public.users` e conferir a linha retornada.
 3. Entrar em `/entrar` — o papel vem de `public.users` e abre `/admin`.
    Para trocar a senha, usar **Esqueci minha senha** na tela de login.
@@ -92,4 +92,4 @@ tests/            testes vitest
 
 ## Painel administrativo — Etapa 1
 
-`/admin`: sidebar, visão geral com período, profissionais/pré-cadastros (aprovar, reprovar, correção, suspender/reativar), pacientes (CPF mascarado, sem acesso clínico), consultas/agenda (reagendar com anti-conflito, cancelar com justificativa), disponibilidade, central de suporte, auditoria, administradores/permissões e recuperação de senha por link. Com Supabase ligado exige login admin e usa RLS; sem Supabase é demo local rotulado. Migration: `supabase/admin-etapa1.sql` (rodar no SQL Editor). Etapas 2 (financeiro/planos/relatórios) e 3 (avaliações/monitoramento) ainda não implementadas.
+`/admin`: sidebar, visão geral com período, profissionais/pré-cadastros (aprovar, reprovar, correção, suspender/reativar), pacientes (CPF mascarado, sem acesso clínico), consultas/agenda (reagendar com anti-conflito, cancelar com justificativa), disponibilidade, central de suporte, auditoria, administradores/permissões e recuperação de senha por link. Com Supabase ligado exige login admin e usa RLS; sem Supabase é demo local rotulado. Migration: `supabase/migrations/20261224220211_admin_etapa1.sql` (rodar no SQL Editor). Etapas 2 (financeiro/planos/relatórios) e 3 (avaliações/monitoramento) ainda não implementadas.
