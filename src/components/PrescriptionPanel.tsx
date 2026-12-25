@@ -18,10 +18,12 @@ export default function PrescriptionPanel({
   appointmentId,
   appointmentStatus,
   embedded = false,
+  onSigned,
 }: {
   appointmentId: string;
   appointmentStatus: string;
   embedded?: boolean;
+  onSigned?: (prescription: Prescription) => void;
 }) {
   const [prescription, setPrescription] = useState<Prescription | null>(null);
   const [loading, setLoading] = useState(true);
@@ -176,6 +178,51 @@ export default function PrescriptionPanel({
   async function sign() {
     if (!prescription) return;
     setBusy(true); setError(""); setNotice("");
+    const sb = getSupabase();
+    if (!sb) { setBusy(false); return; }
+
+    // Se o médico preencheu um medicamento/exame mas clicou direto em
+    // "Assinar e emitir", inclui o item automaticamente antes de assinar.
+    let currentItemsCount = prescription.items.length;
+    if (itemName.trim()) {
+      const pending = {
+        itemKind,
+        catalogMedicationId: freeText ? null : selectedMed?.id ?? null,
+        freeText: itemKind === "exam" ? true : freeText,
+        name: itemName,
+        dosageText: dosage,
+        quantity,
+      };
+      const validation = validatePrescriptionItem(pending);
+      if (validation) { setError(validation); setBusy(false); return; }
+      const { error: itemError } = await sb.rpc("add_prescription_item", {
+        p_prescription_id: prescription.id,
+        p_item_kind: itemKind,
+        p_catalog_medication_id: pending.catalogMedicationId,
+        p_free_text: pending.freeText,
+        p_name: itemName,
+        p_active_ingredient: selectedMed?.active_ingredient ?? null,
+        p_presentation: selectedMed?.presentation ?? null,
+        p_dosage_text: dosage,
+        p_route: null,
+        p_frequency: null,
+        p_duration: null,
+        p_quantity: quantity || null,
+        p_continuous_use: false,
+        p_instructions: null,
+      });
+      if (itemError) { setError(itemError.message); setBusy(false); return; }
+      setQuery(""); setItemName(""); setDosage(""); setQuantity("");
+      setSelectedMed(null); setFreeText(false);
+      currentItemsCount += 1;
+    }
+
+    if (currentItemsCount === 0) {
+      setError("Preencha e adicione ao menos um medicamento ou exame antes de assinar e enviar ao paciente.");
+      setBusy(false);
+      return;
+    }
+
     if (!(await saveHeader())) { setBusy(false); return; }
     const response = await fetch(`/api/prescricoes/${prescription.id}/assinar`, { method: "POST" });
     const body = await response.json().catch(() => ({}));
@@ -184,8 +231,10 @@ export default function PrescriptionPanel({
       setBusy(false);
       return;
     }
-    setPrescription(body.prescription as Prescription);
-    setNotice("Receita assinada e emitida. O paciente já pode baixar no painel dele.");
+    const signed = body.prescription as Prescription;
+    setPrescription(signed);
+    setNotice("Receita/exame assinado e enviado. O paciente já pode baixar na aba Documentos ou no painel dele.");
+    onSigned?.(signed);
     setBusy(false);
   }
 
@@ -266,9 +315,16 @@ export default function PrescriptionPanel({
 
           <div className="glass-segmented">
             <button className={itemKind === "medication" ? "btn !py-2 text-sm" : "btn-ghost !py-2 text-sm"}
-              onClick={() => setItemKind("medication")}>Medicamentos</button>
+              onClick={() => {
+                setItemKind("medication");
+                if (recipeType === "exam_request" && prescription.items.length === 0) setRecipeType("simple");
+              }}>Medicamentos</button>
             <button className={itemKind === "exam" ? "btn !py-2 text-sm" : "btn-ghost !py-2 text-sm"}
-              onClick={() => { setItemKind("exam"); setFreeText(true); }}>Exames</button>
+              onClick={() => {
+                setItemKind("exam");
+                setFreeText(true);
+                if (recipeType === "simple" && prescription.items.length === 0) setRecipeType("exam_request");
+              }}>Exames</button>
           </div>
 
           {itemKind === "medication" && !freeText && (
@@ -359,11 +415,9 @@ export default function PrescriptionPanel({
             <a className="btn-ghost !py-2.5 text-sm" href={`/api/prescricoes/${prescription.id}/pdf`}>
               Baixar PDF
             </a>
-            {prescription.status === "revoked" && (
-              <button className="btn !py-2.5 text-sm" disabled={busy || !canPrescribe} onClick={createDraft}>
-                Nova prescrição
-              </button>
-            )}
+            <button className="btn !py-2.5 text-sm" disabled={busy || !canPrescribe} onClick={createDraft}>
+              {prescription.status === "revoked" ? "Nova prescrição" : "Nova receita / exame"}
+            </button>
           </div>
           {prescription.status === "signed" && (
             <div className="flex flex-wrap gap-2">

@@ -554,7 +554,19 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
 
           {/* Direita: rascunho e prescrição ao lado do vídeo */}
           <section className="lg:col-span-5 card !p-4 sm:!p-5 !bg-white/95 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto min-w-0">
-            <PrescriptionPanel appointmentId={apt.id} appointmentStatus={apt.status} embedded />
+            <PrescriptionPanel
+              appointmentId={apt.id}
+              appointmentStatus={apt.status}
+              embedded
+              onSigned={(signed) => {
+                const label = signed.recipeType === "exam_request" ? "Solicitação de exames" : "Receita médica";
+                const text = `${label} emitida! Abra a aba Documentos ou seu painel em "Receitas e documentos" para baixar o PDF.`;
+                const msgId = crypto.randomUUID();
+                chatIdsRef.current.add(msgId);
+                setMessages((m) => [...m, { from: "Connect Med", text }]);
+                sendRef.current?.({ type: "chat", peerId: peerIdRef.current, id: msgId, name: "Connect Med", text });
+              }}
+            />
           </section>
         </div>
       ) : (
