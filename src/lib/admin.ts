@@ -93,3 +93,12 @@ export async function setProfessionalStatusRemote(
   }
   return { ok: true };
 }
+
+// Exclusão definitiva (paciente/médico sem histórico) via RPC auditada.
+export async function deleteAccountRemote(
+  sb: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message?: string } | null }> },
+  kind: "patient" | "professional", id: string, reason: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await sb.rpc("admin_delete_account", { p_kind: kind, p_id: id, p_reason: reason });
+  return error ? { ok: false, error: error.message ?? "erro desconhecido" } : { ok: true };
+}

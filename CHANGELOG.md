@@ -1,3 +1,6 @@
+## 2026-12-25 — Excluir paciente e médico no admin
+- Botão Excluir nas listas de pacientes e médicos, com justificativa, confirmação e auditoria; RPC `admin_delete_account` só da Superadministradora. Com consultas no histórico a exclusão é bloqueada (suspender preserva prontuário/financeiro).
+
 ## 2026-12-25 — Correção do cadastro de paciente
 - `validate_patient_signup()` declarava variável `cpf` e consultava
   `where cpf=cpf`: referência ambígua no PL/pgSQL fazia o Supabase Auth

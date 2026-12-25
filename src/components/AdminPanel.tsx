@@ -9,7 +9,7 @@ import { emptyState, useAppState } from "@/lib/store";
 import { mapRemoteAdmin, type RemoteAdminRows } from "@/lib/admin-data";
 import type { AppState } from "@/lib/types";
 import { getSupabase } from "@/lib/supabase";
-import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, setProfessionalStatusRemote, type Period } from "@/lib/admin";
+import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, setProfessionalStatusRemote, deleteAccountRemote, type Period } from "@/lib/admin";
 import { formatBRL, formatDateBR, uid, STATUS_LABEL } from "@/lib/utils";
 import type { Professional, ProfessionalStatus, TicketStatus } from "@/lib/types";
 import ProfileSidebar from "@/components/ProfileSidebar";
@@ -92,6 +92,20 @@ export default function AdminPanel() {
     patchState((s) => ({ ...s, professionals: s.professionals.map((x) => x.id === p.id ? { ...x, status, approved: status === "approved", reviewNote: justification } : x) }));
     audit(`professional.${status}`, "professional", p.id, justification);
     done(`${p.name}: ${PROF_STATUS[status]}.`);
+  }
+
+  async function deleteAccount(kind: "patient" | "professional", id: string, name: string) {
+    const reason = window.prompt(`Excluir ${name} definitivamente?\nInforme a justificativa (registrada na auditoria):`) ?? "";
+    if (!reason.trim()) return;
+    if (!window.confirm(`Confirmar exclusão definitiva de ${name}? Esta ação não pode ser desfeita. Com consultas no histórico, o banco bloqueia e orienta suspender.`)) return;
+    const sb = getSupabase();
+    if (!sb) { setFeedback("Não foi possível excluir: servidor não configurado."); return; }
+    const result = await deleteAccountRemote(sb as never, kind, id, reason.trim());
+    if (!result.ok) { setFeedback(`Não foi possível excluir: ${result.error}`); return; }
+    patchState((s) => kind === "patient"
+      ? { ...s, patients: s.patients.filter((x) => x.id !== id) }
+      : { ...s, professionals: s.professionals.filter((x) => x.id !== id) });
+    done(`${name} excluído(a) definitivamente.`);
   }
 
   async function sendPasswordReset(email: string) {
@@ -184,6 +198,7 @@ export default function AdminPanel() {
                 {can(role,"professionals.edit") && p.approved && <button className="text-red-600 font-semibold" onClick={()=>setProfessional(p,"suspended")}>Suspender</button>}
                 {can(role,"professionals.edit") && p.status==="suspended" && <button className="text-brand font-semibold" onClick={()=>setProfessional(p,"approved")}>Reativar</button>}
                 {p.email && <button className="font-semibold" onClick={()=>sendPasswordReset(p.email!)}>Redefinir senha</button>}
+                {can(role,"professionals.edit") && <button className="text-red-700 font-bold" onClick={()=>deleteAccount("professional",p.id,p.name)}>Excluir</button>}
               </div></td></tr>)}
               {(section==="approvals"?pending:professionals).length===0 && <tr><td className="p-4 text-slate-500" colSpan={9}>Nenhum médico nesta lista.</td></tr>}
             </tbody></table></div>
@@ -202,6 +217,7 @@ export default function AdminPanel() {
               <td className="p-4"><div className="flex flex-wrap gap-2">
                 <button className="font-semibold" onClick={()=>sendPasswordReset(p.email)}>Redefinir senha</button>
                 {can(role,"patients.edit") && <button className="text-red-600 font-semibold" onClick={()=>{const j=window.prompt("Justificativa:")??"";if(!j)return;const next=p.status==="active"?"suspended":"active";const sb=getSupabase();if(sb){void sb.rpc("admin_set_patient_status", { p_patient_id: p.id, p_status: next });}patchState(s=>({...s,patients:s.patients.map(x=>x.id===p.id?{...x,status:next}:x)}));audit("patient.status_changed","patient",p.id,j);done("Status do paciente atualizado.");}}>{p.status==="active"?"Suspender":"Reativar"}</button>}
+                {can(role,"patients.edit") && <button className="text-red-700 font-bold" onClick={()=>deleteAccount("patient",p.id,p.name)}>Excluir</button>}
               </div></td></tr>)}
               {patients.length===0 && <tr><td className="p-4 text-slate-500" colSpan={8}>Nenhum paciente encontrado.</td></tr>}
             </tbody></table></div>
