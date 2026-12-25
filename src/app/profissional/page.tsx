@@ -1,7 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { professionalSpecialtyNames } from "@/lib/data";
+import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
+import ShiftPanel from "@/components/ShiftPanel";
+import { sanitizeComplaintSummary } from "@/lib/dispatch";
+import { finishConsultation } from "@/lib/dispatch-client";
 import { professionalStatusInfo } from "@/lib/registration";
 import { fetchMyAppointments } from "@/lib/appointments";
 import { bookingStateLabel, canProfessionalAccept, isPaymentCleared } from "@/lib/booking";
@@ -152,6 +155,10 @@ export default function Profissional() {
 
   function saveClinical() {
     if (!selected) return;
+    if (supabaseConfigured) {
+      // Finalizar libera o plantonista e varre a fila (só o médico da consulta).
+      finishConsultation(selected.id).catch(() => {});
+    }
     updateState((s) => ({
       ...s,
       appointments: s.appointments.map((a) => a.id === selected.id
@@ -168,20 +175,6 @@ export default function Profissional() {
           <p className="text-slate-600 mt-1">{professionalSpecialtyNames(me)} · {me.council} · ⭐ {me.rating.toFixed(1).replace(".", ",")} ({me.reviews})</p>
         </div>
         <span className="chip !bg-emerald-100 !text-emerald-800">✓ {statusInfo.label}</span>
-        <button className="btn-ghost !py-2.5 text-sm" onClick={async () => {
-          const online = !me.online;
-          if (supabaseConfigured) {
-            const sb = getSupabase();
-            const { error } = sb
-              ? await sb.from("professionals").update({ online }).eq("id", me.id)
-              : { error: new Error("indisponível") };
-            if (!error) setRemoteMe((current) => current ? { ...current, online } : current);
-          } else {
-            updateState((s) => ({ ...s, professionals: s.professionals.map((p) => p.id === me.id ? { ...p, online } : p) }));
-          }
-        }}>
-          {me.online ? "🟢 Online — ficar offline" : "⚪ Offline — ficar online"}
-        </button>
       </div>
 
       <div className="grid sm:grid-cols-3 gap-4 mt-8">
@@ -189,6 +182,8 @@ export default function Profissional() {
           <div key={label} className="card !p-5"><p className="text-sm text-slate-500">{label}</p><p className="font-display text-2xl font-extrabold text-brand mt-1">{value}</p></div>
         ))}
       </div>
+
+      <ShiftPanel />
 
       {urgentWaiting.length > 0 && (
         <section className="card mt-8 !border-emerald-200 bg-emerald-50/60">
@@ -199,8 +194,8 @@ export default function Profissional() {
             {urgentWaiting.map((a) => (
               <article key={a.id} className="card !p-5 flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-48">
-                  <strong>{a.patientName}</strong>
-                  <p className="text-sm text-slate-600">{a.reason || "Consulta agora"} · {bookingStateLabel(a.kind, a.status, a.paymentStatus)}</p>
+                  <strong>{specialtyById(a.specialtyId)?.name ?? "Consulta agora"}</strong>
+                  <p className="text-sm text-slate-600">{sanitizeComplaintSummary(a.reason) || "Consulta agora"} · {bookingStateLabel(a.kind, a.status, a.paymentStatus)}</p>
                 </div>
                 <button className="btn !py-2.5 text-sm" onClick={() => respondUrgent(a.id, true)}>Aceitar consulta</button>
                 <button className="btn-ghost !py-2.5 text-sm !text-red-600 !border-red-200" onClick={() => respondUrgent(a.id, false)}>Recusar</button>

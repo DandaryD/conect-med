@@ -1,5 +1,33 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Plantão médico e despacho sequencial da consulta agora
+
+- Novo módulo de plantão: profissional aprovado liga o switch **Ativar
+  plantão** no painel, heartbeat a cada 30s e entra na fila das suas
+  especialidades. Paciente em **Realizar consulta agora** não escolhe mais
+  o médico: depois do pagamento confirmado (ou perfil de teste liberado),
+  o banco chama os plantonistas um a um, longest-idle-first, 25s por
+  alerta, espera global de 5 minutos.
+- Recusa (indisponível/fora do perfil/pausa) redistribui na hora; 3
+  alertas sem resposta pausam o plantão; desligar o plantão com alerta
+  tocando cancela a oferta e chama o próximo; finalizar a consulta
+  libera o médico e varre a fila.
+- Concorrência no Postgres: travas parciais únicas (1 oferta ativa por
+  consulta e por médico), locks em ordem fixa, `SKIP LOCKED`, sweeper
+  persistente acionado pelo polling (sem `setTimeout` em memória) e
+  trilha de auditoria `consultation_dispatch_events`.
+- LGPD: alerta do médico traz só especialidade, queixa resumida
+  sanitizada (≤120 caracteres), tentativa e contagem do servidor — nome
+  e dados do paciente só depois do aceite. Nada automatiza prescrição
+  ou diagnóstico; prontuário/receita seguem manuais do médico.
+- Adaptado à arquitetura real Next.js + Supabase (sem Express/Socket.IO):
+  realtime por polling curto das RPCs `set_doctor_shift`,
+  `doctor_heartbeat`, `request_urgent_consultation`, `get_my_offer`,
+  `accept_offer`, `reject_offer`, `get_urgent_status`,
+  `cancel_urgent_search`, `finish_consultation`, `sweep_dispatch`.
+- Migration `20261225021000_plantao_despacho_fila.sql` precisa ser rodada
+  no SQL Editor do Supabase para a fila valer em produção.
+
 ## 2026-12-25 — Teste sem pagamento só para sudosuddry@gmail.com
 
 - Exceção segura de teste: somente o paciente `sudosuddry@gmail.com`

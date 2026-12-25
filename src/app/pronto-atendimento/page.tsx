@@ -1,57 +1,77 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { SPECIALTIES, professionalHasSpecialty, professionalSpecialtyNames, specialtyById } from "@/lib/data";
+import { useEffect, useState } from "react";
+import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data";
 import { updateState, useApprovedProfessionals, useDemoState } from "@/lib/store";
-import { createBooking, startCheckout } from "@/lib/appointments";
+import { startCheckout } from "@/lib/appointments";
 import { supabaseConfigured } from "@/lib/supabase";
 import { isTestWaiverEmail } from "@/lib/booking";
+import { GLOBAL_WAIT_SECONDS, searchFeedback } from "@/lib/dispatch";
+import {
+  cancelUrgentSearch, fetchUrgentStatus, requestUrgentConsultation,
+  type UrgentStatus,
+} from "@/lib/dispatch-client";
 import type { PaymentMethod } from "@/lib/types";
 import { formatBRL, uid } from "@/lib/utils";
 
-// Consulta agora: paciente escolhe profissional ONLINE, paga e só então o
-// médico recebe o pedido para aceitar. Sem Mercado Pago ligado, pagamento
-// fica pendente, nada é cobrado e o médico ainda não é chamado.
+// Consulta agora com fila sequencial: o paciente NÃO escolhe o médico.
+// Depois do pagamento confirmado (ou perfil de teste liberado), o banco
+// chama os plantonistas da especialidade um a um (25s cada, até 5 min).
 export default function ProntoAtendimento() {
   const router = useRouter();
   const state = useDemoState();
   const approvedProfessionals = useApprovedProfessionals();
   const [specialtyId, setSpecialtyId] = useState("clinica-geral");
-  const [professionalId, setProfessionalId] = useState("");
   const [reason, setReason] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("pix");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [pendingId, setPendingId] = useState("");
-  const online = approvedProfessionals.filter((p) => p.online && professionalHasSpecialty(p, specialtyId));
-  const professional = online.find((p) => p.id === professionalId) ?? online[0];
+  const [searchId, setSearchId] = useState("");
+  const [search, setSearch] = useState<UrgentStatus | null>(null);
+  const onlineCount = approvedProfessionals.filter(
+    (p) => p.online && professionalHasSpecialty(p, specialtyId),
+  ).length;
   const spec = specialtyById(specialtyId);
-  const price = professional?.priceCents || spec?.priceCents || 0;
+  const price = spec?.priceCents ?? 0;
   const testWaiver = isTestWaiverEmail(state.user?.email);
 
+  // Acompanha a busca: aceite leva direto para a sala de vídeo.
+  useEffect(() => {
+    if (!searchId || !supabaseConfigured) return;
+    let active = true;
+    const poll = () => fetchUrgentStatus(searchId)
+      .then((status) => {
+        if (!active || !status) return;
+        setSearch(status);
+        if (status.status === "in_progress") router.push(`/consulta/${searchId}`);
+      })
+      .catch(() => {});
+    poll();
+    const t = setInterval(poll, 2000);
+    return () => { active = false; clearInterval(t); };
+  }, [searchId, router]);
+
   async function requestNow() {
-    if (!professional) return setError("Nenhum profissional online nesta especialidade agora.");
     setError(""); setBusy(true);
     try {
       if (supabaseConfigured) {
-        const booking = await createBooking({
-          professionalId: professional.id, specialtyId,
-          startsAtISO: new Date().toISOString(), kind: "urgent", reason, method,
-        });
-        const appointmentId = booking.id;
-        // Perfil de teste liberado no banco: médico já recebe o pedido.
-        if (booking.paymentStatus === "waived") {
-          router.push(`/sala-de-espera?consulta=${appointmentId}`); return;
-        }
+        const booking = await requestUrgentConsultation({ specialtyId, reason, method });
+        setSearchId(booking.appointmentId);
+        if (booking.paymentStatus === "waived") return; // já entrou na fila
         const checkout = await startCheckout({
-          appointmentId, title: `Consulta agora ${spec?.name} — Connect Med`,
-          amountCents: price, method, payerEmail: state.user?.email ?? "",
+          appointmentId: booking.appointmentId,
+          title: `Consulta agora ${spec?.name} — Connect Med`,
+          amountCents: booking.amountCents || price, method,
+          payerEmail: state.user?.email ?? "",
         });
         if (checkout.checkoutUrl) { window.location.href = checkout.checkoutUrl; return; }
-        setPendingId(appointmentId);
-        return;
+        return; // aguardando pagamento: a tela de busca explica
       }
+      const professional = approvedProfessionals.find(
+        (p) => p.online && professionalHasSpecialty(p, specialtyId),
+      ) ?? approvedProfessionals[0];
+      if (!professional) throw new Error("Nenhum profissional disponível no modo demo.");
       const id = uid("apt"); const today = new Date();
       updateState((s) => ({ ...s,
         appointments: [{ id, patientName: s.user?.name ?? "Paciente Demo", patientEmail: s.user?.email ?? "paciente@demo.com",
@@ -66,50 +86,97 @@ export default function ProntoAtendimento() {
     } finally { setBusy(false); }
   }
 
-  if (pendingId) return (
-    <div className="py-12 max-w-lg mx-auto text-center"><div className="card !p-10">
-      <p className="text-6xl">⏳</p>
-      <h1 className="text-2xl font-extrabold mt-4">Pedido registrado</h1>
-      <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name} · {formatBRL(price)}</p>
-      <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-4 text-sm">
-        Pagamento online ainda não liberado: <strong>nenhuma cobrança foi feita</strong>.
-        Assim que o pagamento for confirmado, o médico online recebe o pedido e aceita a consulta.
-      </p>
-      <Link href="/paciente" className="btn mt-7">Ver em Minhas consultas</Link>
-    </div></div>
-  );
+  async function cancelSearch() {
+    if (!searchId) return;
+    setBusy(true);
+    try {
+      await cancelUrgentSearch(searchId);
+      setSearchId(""); setSearch(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível cancelar a busca.");
+    } finally { setBusy(false); }
+  }
+
+  if (searchId) {
+    const timedOut = search?.status === "cancelled" && search.endReason === "global_timeout";
+    const cancelled = search?.status === "cancelled" && !timedOut;
+    return (
+      <div className="py-12 max-w-lg mx-auto text-center"><div className="card !p-10">
+        <p className="text-6xl">{timedOut || cancelled ? "⏰" : "🔎"}</p>
+        <h1 className="text-2xl font-extrabold mt-4">
+          {timedOut ? "Nenhum médico aceitou a tempo"
+            : cancelled ? "Busca cancelada"
+            : "Realizar consulta agora"}
+        </h1>
+        <p className="text-slate-600 mt-2">{spec?.name} · {testWaiver ? "teste sem pagamento" : formatBRL(price)}</p>
+        {timedOut ? (
+          <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-4 text-sm">
+            A busca durou {Math.round(GLOBAL_WAIT_SECONDS / 60)} minutos sem aceite.
+            Você pode tentar de novo ou marcar um horário.
+          </p>
+        ) : cancelled ? (
+          <p className="text-slate-600 mt-4 text-sm">Sua busca foi encerrada.</p>
+        ) : (
+          <>
+            <p className="text-brand-dark bg-brand-soft rounded-2xl px-4 py-3 mt-4 text-sm font-semibold" aria-live="polite">
+              {searchFeedback(search?.attempts ?? 0, search?.paymentStatus ?? (testWaiver ? "waived" : "pending"))}
+            </p>
+            {search && search.paymentStatus === "pending" && (
+              <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-3 text-sm">
+                Pagamento online ainda não liberado: <strong>nenhuma cobrança foi feita</strong>.
+                Assim que o pagamento for confirmado, chamamos os plantonistas um a um.
+              </p>
+            )}
+            <p className="text-xs text-slate-400 mt-3">
+              Chamamos um médico de plantão por vez, por até 25 segundos cada.
+              Ao aceitar, você entra direto na sala de vídeo.
+            </p>
+          </>
+        )}
+        {error && <p className="text-sm text-red-600 mt-4">{error}</p>}
+        <div className="flex flex-wrap justify-center gap-3 mt-7">
+          {!timedOut && !cancelled && (
+            <button className="btn-ghost !text-red-600 !border-red-200" disabled={busy} onClick={cancelSearch}>
+              Cancelar busca
+            </button>
+          )}
+          {(timedOut || cancelled) && (
+            <button className="btn" onClick={() => { setSearchId(""); setSearch(null); }}>
+              Tentar de novo
+            </button>
+          )}
+          <Link href="/agendar" className="btn-ghost">Marcar um horário</Link>
+          <Link href="/paciente" className="btn-ghost">Minhas consultas</Link>
+        </div>
+      </div></div>
+    );
+  }
 
   return (
     <div className="py-12 max-w-2xl mx-auto">
       <span className="chip">⚡ Consulta agora</span>
-      <h1 className="text-3xl md:text-4xl font-extrabold mt-3">Consulta agora com médico online</h1>
-      <p className="text-slate-600 mt-2">Escolha a especialidade e um profissional online{testWaiver ? " — seu perfil de teste está liberado sem pagamento" : ", faça o pagamento"} e ele aceita sua consulta.
-        Prefere outro horário? <Link href="/agendar" className="text-brand font-semibold">Marcar um horário →</Link></p>
+      <h1 className="text-3xl md:text-4xl font-extrabold mt-3">Realizar consulta agora</h1>
+      <p className="text-slate-600 mt-2">
+        Escolha a especialidade{testWaiver ? " — seu perfil de teste está liberado sem pagamento" : " e faça o pagamento"}:
+        chamamos os médicos de plantão um a um, do mais ocioso para o próximo, até alguém aceitar.
+        Prefere outro horário? <Link href="/agendar" className="text-brand font-semibold">Marcar um horário →</Link>
+      </p>
       <div className="card mt-8">
         <label className="label">Especialidade</label>
         <div className="flex flex-wrap gap-2">
           {SPECIALTIES.map((s) => (
-            <button key={s.id} onClick={() => { setSpecialtyId(s.id); setProfessionalId(""); }}
+            <button key={s.id} onClick={() => setSpecialtyId(s.id)}
               className={`rounded-full px-4 py-2 text-sm font-semibold cursor-pointer ${specialtyId === s.id ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>
               {s.icon} {s.name}</button>
           ))}
         </div>
-        <h2 className="font-bold mt-7">Profissionais online agora ({online.length})</h2>
-        {online.length === 0 && <p className="text-sm text-slate-600 mt-3">Nenhum profissional online em {spec?.name} neste momento. Você pode{" "}
-          <Link href={`/agendar?especialidade=${specialtyId}`} className="text-brand font-semibold">marcar um horário</Link>.</p>}
-        <ul className="grid gap-2.5 mt-4">
-          {online.map((p) => (
-            <li key={p.id}><button onClick={() => setProfessionalId(p.id)}
-              className={`w-full flex items-center gap-3 text-sm text-left rounded-2xl border p-4 cursor-pointer ${professional?.id === p.id ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
-              <span className="size-2.5 rounded-full bg-emerald-500 shrink-0" />
-              <span className="flex-1 min-w-0"><strong className="block">{p.name}</strong>
-                <span className="text-slate-500">{professionalSpecialtyNames(p)} · {p.council}</span></span>
-              <strong className="text-brand">{testWaiver ? "Teste · R$ 0,00" : formatBRL(p.priceCents || price)}</strong>
-            </button></li>
-          ))}
-        </ul>
+        <p className="text-sm text-slate-600 mt-5">
+          {onlineCount > 0
+            ? <>🟢 <strong>{onlineCount}</strong> profissional(is) de plantão em {spec?.name} agora.</>
+            : <>Nenhum plantonista online em {spec?.name} neste momento — a busca dura até {Math.round(GLOBAL_WAIT_SECONDS / 60)} minutos e chama quem entrar de plantão.</>}
+        </p>
         <div className="mt-6"><label className="label">O que você está sentindo?</label>
-          <textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Descreva seus sintomas para o profissional se preparar…" /></div>
+          <textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Descreva seus sintomas. Um resumo curto é mostrado ao médico antes do aceite…" /></div>
         {testWaiver
           ? <p className="text-sm text-emerald-800 bg-emerald-50 rounded-2xl p-4 mt-5">Perfil de teste liberado: esta consulta não precisa de pagamento.</p>
           : <p className="label mt-5">Forma de pagamento</p>}
@@ -121,14 +188,16 @@ export default function ProntoAtendimento() {
           ))}
         </div>}
         {error && <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-4 py-2.5 mt-4">{error}</p>}
-        <button className="btn w-full mt-6" disabled={busy || !professional} onClick={requestNow}>
-          {busy ? "Solicitando…" : professional ? (testWaiver ? "Solicitar consulta agora (teste sem pagamento)" : `Pagar ${formatBRL(price)} e solicitar consulta agora`) : "Sem profissional online"}
+        <button className="btn w-full mt-6" disabled={busy} onClick={requestNow}>
+          {busy ? "Solicitando…" : testWaiver
+            ? "Realizar consulta agora (teste sem pagamento)"
+            : `Pagar ${formatBRL(price)} e realizar consulta agora`}
         </button>
         <p className="text-xs text-slate-400 mt-3 text-center">
           {testWaiver
-            ? "Exceção só do seu perfil de teste: o médico recebe o pedido sem pagamento."
+            ? "Exceção só do seu perfil de teste: a fila chama o plantonista sem pagamento."
             : supabaseConfigured
-              ? "O médico só é chamado depois do pagamento confirmado. Sem o Mercado Pago ligado, nada é cobrado e o pedido fica aguardando pagamento."
+              ? "A fila só chama o médico depois do pagamento confirmado. Sem o Mercado Pago ligado, nada é cobrado e o pedido fica aguardando pagamento."
               : "Modo demo local: pagamento simulado, sem cobrança."}
         </p>
       </div>

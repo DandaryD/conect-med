@@ -30,14 +30,27 @@ botões de login demo em `/entrar` para ver os três painéis.
 | `/cadastrar` | Cadastro de paciente ou profissional (profissional aguarda aprovação) |
 | `/especialidades` | Busca de especialidades e profissionais aprovados |
 | `/agendar` | Fluxo em 4 passos até o pagamento Pix/cartão |
-| `/pronto-atendimento` | Fila imediata com profissionais online |
+| `/pronto-atendimento` | Realizar consulta agora: fila sequencial de plantonistas |
 | `/sala-de-espera` | Teste de câmera/microfone antes da consulta |
 | `/consulta/[id]` | Sala de vídeo + chat (LiveKit/Daily por variáveis; fallback visual) |
 | `/paciente` | Minhas consultas, receitas, cancelamento |
 | `/profissional` | Agenda, prontuário, receita com impressão/PDF |
 | `/admin` | Aprovar profissionais, consultas e financeiro |
 
-Cabeçalho com **sino de notificações** em todas as páginas.
+## Plantão e despacho da consulta agora
+
+Profissional aprovado ativa o **plantão** em `/profissional` (heartbeat a cada
+30s). O paciente pede **Realizar consulta agora** em `/pronto-atendimento` sem
+escolher médico; após pagamento confirmado (ou perfil de teste liberado), o
+Postgres despacha ofertas sequenciais de 25s aos plantonistas elegíveis da
+especialidade, longest-idle-first, com espera global de 5 minutos, recusa com
+redistribuição imediata, auto-pausa após 3 alertas sem resposta e auditoria em
+`consultation_dispatch_events`. O alerta pré-aceite não traz nome/CPF/telefone
+do paciente (LGPD). Constantes na migration
+`supabase/migrations/20261225021000_plantao_despacho_fila.sql` (oferta 25s,
+espera 300s, heartbeat 90s, 3 misses). O sweeper roda a cada polling das
+telas; opcionalmente, `pg_cron` chamando `select public.sweep_dispatch();`
+como rede de segurança.
 
 ## API routes
 

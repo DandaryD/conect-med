@@ -7,7 +7,7 @@ type Row = {
   id: string; specialty_id: string; starts_at: string; status: string;
   kind: "scheduled" | "urgent"; reason: string | null; created_at: string;
   payment_status?: string | null; amount_cents?: number | null;
-  professional_id: string;
+  professional_id: string | null; // null enquanto a fila busca plantonista
   patients?: { users?: { name: string; email: string } | { name: string; email: string }[] } | null;
   professionals?: { users?: { name: string } | { name: string }[] } | null;
 };
@@ -20,7 +20,7 @@ export function mapAppointment(row: Row): Appointment & { professionalName?: str
     id: row.id,
     patientName: patient?.name ?? "Paciente",
     patientEmail: patient?.email ?? "",
-    professionalId: row.professional_id,
+    professionalId: row.professional_id ?? "",
     professionalName: one(row.professionals?.users)?.name,
     specialtyId: row.specialty_id,
     date: starts.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),

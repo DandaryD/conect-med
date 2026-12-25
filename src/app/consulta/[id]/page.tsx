@@ -6,6 +6,7 @@ import { updateState, useDemoState } from "@/lib/store";
 import { fetchAppointmentById } from "@/lib/appointments";
 import { isPaymentCleared } from "@/lib/booking";
 import { supabaseConfigured } from "@/lib/supabase";
+import { finishConsultation } from "@/lib/dispatch-client";
 
 // Sala de consulta por vídeo.
 // - Com NEXT_PUBLIC_LIVEKIT_URL / NEXT_PUBLIC_DAILY_DOMAIN configurados, o provedor
@@ -81,6 +82,10 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
   function end() {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
     setEnded(true);
+    if (apt && supabaseConfigured) {
+      // Só o médico responsável finaliza no banco; paciente apenas sai.
+      finishConsultation(apt.id).catch(() => {});
+    }
     if (apt && !supabaseConfigured) {
       updateState((s) => ({ ...s, appointments: s.appointments.map((a) => a.id === apt.id ? { ...a, status: "completed" } : a) }));
     }
