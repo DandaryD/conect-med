@@ -4,8 +4,8 @@
 create table if not exists public.prontuario_evolucoes (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null references public.appointments(id) on delete restrict,
-  patient_id uuid references public.profiles(id) on delete restrict,
-  professional_id uuid references public.profiles(id) on delete restrict,
+  patient_id uuid references public.patients(id) on delete restrict,
+  professional_id uuid references public.users(id) on delete restrict,
   cid10 text not null default '',
   subjetivo text not null default '',
   objetivo text not null default '',
@@ -42,7 +42,10 @@ drop policy if exists prontuario_evolucoes_select on public.prontuario_evolucoes
 create policy prontuario_evolucoes_select on public.prontuario_evolucoes
 for select using (
   auth.uid() = professional_id
-  or auth.uid() = patient_id
+  or exists (
+    select 1 from public.patients p
+    where p.id = patient_id and p.user_id = auth.uid()
+  )
 );
 
 drop policy if exists prontuario_evolucoes_insert on public.prontuario_evolucoes;
@@ -55,7 +58,7 @@ for insert with check (
 create table if not exists public.teleconsulta_consentimentos (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null references public.appointments(id) on delete cascade,
-  patient_id uuid not null references public.profiles(id) on delete cascade,
+  patient_id uuid not null references public.users(id) on delete cascade,
   termo_versao text not null default 'v1.0-lgpd-cfm',
   aceito_em timestamptz not null default now(),
   unique (appointment_id, patient_id, termo_versao)
