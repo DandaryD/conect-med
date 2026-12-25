@@ -13,12 +13,13 @@ import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, 
 import { formatBRL, formatDateBR, uid, STATUS_LABEL } from "@/lib/utils";
 import type { Professional, ProfessionalStatus, TicketStatus } from "@/lib/types";
 import ProfileSidebar from "@/components/ProfileSidebar";
+import BackofficePanel from "@/components/BackofficePanel";
 
 const SECTIONS = [
   ["overview", "Visão geral", "home"], ["professionals", "Profissionais", "stethoscope"], ["approvals", "Pré-cadastros", "inbox"],
   ["patients", "Pacientes", "users"], ["appointments", "Consultas e agenda", "calendar"], ["availability", "Disponibilidade", "clock"],
   ["support", "Central de suporte", "headset"], ["audit", "Auditoria", "file"], ["staff", "Administradores e permissões", "key"],
-  ["settings", "Configurações", "settings"],
+  ["settings", "Configurações", "settings"], ["ops", "Operação ao vivo", "activity"], ["editorial", "Conteúdo clínico", "file"], ["catalog", "Catálogo Anvisa", "pill"], ["prescriptions", "Prescrições (metadados)", "file"], ["backoffice-audit", "Auditoria backoffice", "key"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 const PROF_STATUS: Record<string, string> = { pending: "Pendente", in_review: "Em análise", correction_requested: "Correção solicitada", approved: "Ativo", rejected: "Reprovado", suspended: "Suspenso", inactive: "Inativo" };
@@ -261,6 +262,7 @@ export default function AdminPanel() {
           <p className="text-sm text-slate-600">Atribuição de função: coluna <code>users.admin_role</code> (migration Etapa 1). A autorização é aplicada por RLS/backend; ocultar botão não é a proteção.</p>
         </div>}
 
+        {["ops","editorial","catalog","prescriptions","backoffice-audit"].includes(section) && <BackofficePanel view={section as never} />}
         {section === "settings" && <div className="card mt-5 grid gap-3 text-sm">
           <h2 className="font-extrabold text-base">Configurações da Etapa 1</h2>
           <p>Autenticação: Supabase Auth. Recuperação de senha por link temporário, sem exibir senha.</p>

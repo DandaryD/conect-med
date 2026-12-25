@@ -1,5 +1,9 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Backoffice separado
+
+- APIs `/api/admin/*` com RBAC deny-by-default, schemas `audit`/`editorial`, auditoria append-only, operação ao vivo agregada, catálogo, metadados de prescrições e editorial. Sem Express/Socket/Redis/pgvector/planos inexistentes. 2FA TOTP pendente de MFA, sem bypass.
+
 ## 2026-12-25 — Painel administrativo separado
 
 - Administração separada da telemedicina por route groups com raízes
