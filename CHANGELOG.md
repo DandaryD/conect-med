@@ -1,5 +1,18 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Sidebar lateral abre/fecha nos três perfis
+
+- Novo `ProfileSidebar` compartilhado (paciente, profissional e admin):
+  lateral esquerda clara e bem arredondada, item ativo em pílula preta,
+  perfil (iniciais, nome e função) embaixo, identidade Connect Med.
+- Desktop: botão recolhe para trilho de ícones e expande de volta.
+  Mobile: botão abre gaveta lateral sobre o conteúdo (fecha no fundo,
+  no item ou com Esc).
+- Conteúdo e permissões de cada perfil mantidos: paciente com as 6
+  seções; profissional aprovado com Início/plantão, Agenda, Prontuário
+  e receita e Financeiro (antes da aprovação, só Status); admin com as
+  10 seções e papéis de sempre.
+
 ## 2026-12-25 — Painel do paciente (sala + portal)
 
 - Sala de teleconsulta do paciente com painel lateral enxuto em 3 abas

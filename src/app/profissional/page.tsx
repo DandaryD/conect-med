@@ -13,6 +13,7 @@ import type { Appointment } from "@/lib/types";
 import { getSupabase } from "@/lib/supabase";
 import type { Professional } from "@/lib/types";
 import { formatBRL, formatDateBR, splitPayment } from "@/lib/utils";
+import ProfileSidebar from "@/components/ProfileSidebar";
 
 // Painel do profissional: status de aprovação sempre visível. Agenda,
 // atendimento, prontuário e receita só depois de aprovado pela administração.
@@ -102,6 +103,7 @@ export default function Profissional() {
       ? { ...a, status: accept ? "in_progress" : "cancelled" } : a));
   }
   const [selectedId, setSelectedId] = useState("");
+  const [section, setSection] = useState("inicio");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
   const [record, setRecord] = useState("");
   const earned = mine.filter((a) => a.status === "completed" && a.paymentStatus === "paid")
@@ -124,8 +126,12 @@ export default function Profissional() {
   // Antes da aprovação, a tela mostra somente o andamento do cadastro.
   if (!statusInfo?.approved) {
     return (
-      <div className="py-12">
-        <div className="card max-w-3xl">
+      <div className="py-8 lg:flex gap-6 items-start">
+        <ProfileSidebar title="Profissional"
+          items={[{ id: "status", label: "Status de aprovação", icon: "⏳" }]}
+          active="status" onSelect={() => {}}
+          profileName={me.name} profileSubtitle={me.council || "Cadastro profissional"} />
+        <div className="card max-w-3xl flex-1">
           <p className="text-sm font-bold uppercase tracking-wider text-brand">Status de aprovação</p>
           <h1 className="mt-2 text-3xl font-extrabold">{me.name}</h1>
           <p className="mt-1 text-slate-600">
@@ -166,7 +172,18 @@ export default function Profissional() {
   }
 
   return (
-    <div className="py-12">
+    <div className="py-8 lg:flex gap-6 items-start">
+      <ProfileSidebar title="Profissional"
+        items={[
+          { id: "inicio", label: "Início e plantão", icon: "🏠" },
+          { id: "agenda", label: "Minha agenda", icon: "🗓️", badge: urgentWaiting.length },
+          { id: "prontuario", label: "Prontuário e receita", icon: "💊", badge: pendingPrescriptions },
+          { id: "financeiro", label: "Financeiro", icon: "💳" },
+        ]}
+        active={section} onSelect={setSection}
+        profileName={me.name}
+        profileSubtitle={`${professionalSpecialtyNames(me)}${me.council ? ` · ${me.council}` : ""}`} />
+      <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1">
           <h1 className="text-3xl font-extrabold">{me.name}</h1>
@@ -175,6 +192,7 @@ export default function Profissional() {
         <span className="chip !bg-emerald-100 !text-emerald-800">✓ {statusInfo.label}</span>
       </div>
 
+      {section === "inicio" && <>
       <div className="grid sm:grid-cols-3 gap-4 mt-8">
         {[["Consultas na agenda", String(mine.length)], ["Concluídas", String(mine.filter((a) => a.status === "completed").length)], ["A receber (líquido)", formatBRL(earned)]].map(([label, value]) => (
           <div key={label} className="card !p-5"><p className="text-sm text-slate-500">{label}</p><p className="font-display text-2xl font-extrabold text-brand mt-1">{value}</p></div>
@@ -209,12 +227,22 @@ export default function Profissional() {
         </section>
       )}
 
-      <div className="grid lg:grid-cols-2 gap-6 mt-8 items-start">
+      </>}
+      {section === "financeiro" && (
+        <div className="grid sm:grid-cols-3 gap-4 mt-8">
+          {[["Consultas na agenda", String(mine.length)], ["Concluídas", String(mine.filter((a) => a.status === "completed").length)], ["A receber (líquido)", formatBRL(earned)]].map(([label, value]) => (
+            <div key={label} className="card !p-5"><p className="text-sm text-slate-500">{label}</p><p className="font-display text-2xl font-extrabold text-brand mt-1">{value}</p></div>
+          ))}
+        </div>
+      )}
+      {(section === "agenda" || section === "prontuario") && (
+      <div className="grid gap-6 mt-8 items-start">
+        {section === "agenda" && (
         <section>
           <h2 className="text-xl font-extrabold">Minha agenda</h2>
           <div className="grid gap-3 mt-4">
             {mine.map((a) => (
-              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-violet-100" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); }}>
+              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-violet-100" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); setSection("prontuario"); }}>
                 <div className="flex items-start gap-3">
                   <div className="flex-1">
                     <strong>{a.patientName}</strong>
@@ -230,7 +258,8 @@ export default function Profissional() {
             {mine.length === 0 && <div className="card text-slate-600">Nenhuma consulta na sua agenda ainda.</div>}
           </div>
         </section>
-
+        )}
+        {section === "prontuario" && (
         <section className="card">
           <h2 className="text-xl font-extrabold">Prontuário e receita</h2>
           {selected ? (
@@ -245,6 +274,9 @@ export default function Profissional() {
             </>
           ) : <p className="text-slate-500 mt-3">Selecione uma consulta da agenda.</p>}
         </section>
+        )}
+      </div>
+      )}
       </div>
     </div>
   );

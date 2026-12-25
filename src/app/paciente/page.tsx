@@ -13,19 +13,20 @@ import {
 import type { Appointment } from "@/lib/types";
 import type { PrescriptionSummary } from "@/lib/prescriptions";
 import { formatDateBR, formatBRL } from "@/lib/utils";
+import ProfileSidebar from "@/components/ProfileSidebar";
 
 // Portal do paciente com menu lateral enxuto: Início, Minhas consultas,
 // Receitas e documentos, Meus exames e anexos, Meu perfil e saúde,
 // Financeiro e ajuda. Tudo de dados reais (RLS); sem plano inventado,
 // sem rascunho/nota interna — documento só signed/revoked.
 type Section = "inicio" | "consultas" | "documentos" | "anexos" | "perfil" | "financeiro";
-const MENU: [Section, string][] = [
-  ["inicio", "🏠 Início"],
-  ["consultas", "🗓️ Minhas consultas"],
-  ["documentos", "💊 Receitas e documentos"],
-  ["anexos", "📎 Meus exames e anexos"],
-  ["perfil", "👤 Meu perfil e saúde"],
-  ["financeiro", "💳 Financeiro e ajuda"],
+const MENU: { id: Section; label: string; icon: string }[] = [
+  { id: "inicio", label: "Início", icon: "🏠" },
+  { id: "consultas", label: "Minhas consultas", icon: "🗓️" },
+  { id: "documentos", label: "Receitas e documentos", icon: "💊" },
+  { id: "anexos", label: "Meus exames e anexos", icon: "📎" },
+  { id: "perfil", label: "Meu perfil e saúde", icon: "👤" },
+  { id: "financeiro", label: "Financeiro e ajuda", icon: "💳" },
 ];
 
 type Apt = Appointment & { professionalName?: string; professionalCouncil?: string };
@@ -134,20 +135,14 @@ export default function Paciente() {
   );
 
   return (
-    <div className="py-8 grid lg:grid-cols-[240px_1fr] gap-6 items-start">
-      <nav className="card !p-3 flex lg:flex-col gap-1.5 overflow-x-auto" aria-label="Menu do paciente">
-        {MENU.map(([key, label]) => (
-          <button key={key} onClick={() => setSection(key)} aria-current={section === key}
-            className={`text-left whitespace-nowrap rounded-2xl px-4 py-2.5 text-sm font-semibold ${section === key ? "bg-brand text-white" : "hover:bg-brand-soft text-brand-dark"}`}>
-            {label}
-          </button>
-        ))}
-        <p className="text-xs text-slate-500 px-4 py-3 max-lg:hidden">
-          🚨 Emergência: ligue <strong>192 (SAMU)</strong>. Teleconsulta não substitui pronto-socorro.
-        </p>
-      </nav>
+    <div className="py-8 lg:flex gap-6 items-start">
+      <ProfileSidebar title="Paciente" items={MENU} active={section}
+        onSelect={(id) => setSection(id as Section)}
+        profileName={profile?.name ?? "Paciente"}
+        profileSubtitle={profile?.email ?? "Conta do paciente"}
+        footer={<>🚨 Emergência: ligue <strong>192 (SAMU)</strong>. Teleconsulta não substitui pronto-socorro.</>} />
 
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {loadError && <div className="card text-red-600 mb-4">{loadError}</div>}
 
         {section === "inicio" && (

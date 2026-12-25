@@ -11,12 +11,13 @@ import { getSupabase } from "@/lib/supabase";
 import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, setProfessionalStatusRemote, type Period } from "@/lib/admin";
 import { formatBRL, formatDateBR, uid, STATUS_LABEL } from "@/lib/utils";
 import type { Professional, ProfessionalStatus, TicketStatus } from "@/lib/types";
+import ProfileSidebar from "@/components/ProfileSidebar";
 
 const SECTIONS = [
-  ["overview", "Visão geral"], ["professionals", "Profissionais"], ["approvals", "Pré-cadastros"],
-  ["patients", "Pacientes"], ["appointments", "Consultas e agenda"], ["availability", "Disponibilidade"],
-  ["support", "Central de suporte"], ["audit", "Auditoria"], ["staff", "Administradores e permissões"],
-  ["settings", "Configurações"],
+  ["overview", "Visão geral", "🏠"], ["professionals", "Profissionais", "🩺"], ["approvals", "Pré-cadastros", "📥"],
+  ["patients", "Pacientes", "👥"], ["appointments", "Consultas e agenda", "🗓️"], ["availability", "Disponibilidade", "🕐"],
+  ["support", "Central de suporte", "🎧"], ["audit", "Auditoria", "🧾"], ["staff", "Administradores e permissões", "🔐"],
+  ["settings", "Configurações", "⚙️"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 const PROF_STATUS: Record<string, string> = { pending: "Pendente", in_review: "Em análise", correction_requested: "Correção solicitada", approved: "Ativo", rejected: "Reprovado", suspended: "Suspenso", inactive: "Inativo" };
@@ -40,7 +41,6 @@ export default function AdminPanel() {
     });
   }
   const [section, setSection] = useState<Section>("overview");
-  const [collapsed, setCollapsed] = useState(false);
   const [period, setPeriod] = useState<Period>("30d");
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [query, setQuery] = useState(""); const [feedback, setFeedback] = useState("");
@@ -116,24 +116,15 @@ export default function AdminPanel() {
   return (
     // Dashboard largo em tela cheia (até 1680px), escapando do max-w-6xl do
     // layout geral; no celular/tablet ocupa a largura disponível sem overflow.
-    <div className="py-8 w-[min(1680px,calc(100vw-2rem))] ml-[50%] -translate-x-1/2 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
-      <aside className={`card !p-4 lg:sticky lg:top-24 ${collapsed ? "lg:!w-16" : ""}`}>
-        <div className="flex items-center justify-between gap-2">
-          {!collapsed && <strong className="font-display">Connect Med<br /><span className="text-brand text-sm">Administração</span></strong>}
-          <button className="btn-ghost !px-3 !py-1.5 text-sm" aria-label="Recolher menu" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "›" : "‹"}</button>
-        </div>
-        {!collapsed && <p className="text-xs text-slate-500 mt-2">{state.user?.name ?? "Administrador"} · {ADMIN_ROLE_LABEL[role]}</p>}
-        <nav className="grid gap-1 mt-4" aria-label="Administração">
-          {SECTIONS.map(([id, label]) => (
-            <button key={id} onClick={() => setSection(id)} aria-current={section === id}
-              className={`text-left rounded-xl px-3 py-2 text-sm font-semibold cursor-pointer ${section === id ? "bg-brand text-white" : "hover:bg-brand-soft"}`}>
-              {collapsed ? label.slice(0, 1) : label}</button>
-          ))}
-          {!collapsed && <p className="text-xs text-slate-400 px-3 pt-3">Financeiro completo, planos e relatórios: Etapa 2. Avaliações e monitoramento: Etapa 3.</p>}
-        </nav>
-      </aside>
+    <div className="py-8 w-[min(1680px,calc(100vw-2rem))] ml-[50%] -translate-x-1/2 lg:flex gap-6 items-start">
+      <ProfileSidebar title="Administração"
+        items={SECTIONS.map(([id, label, icon]) => ({ id, label, icon }))}
+        active={section} onSelect={(id) => setSection(id as Section)}
+        profileName={state.user?.name ?? "Administrador"}
+        profileSubtitle={ADMIN_ROLE_LABEL[role]}
+        footer="Financeiro completo, planos e relatórios: Etapa 2. Avaliações e monitoramento: Etapa 3." />
 
-      <section className="min-w-0 mt-6 lg:mt-0">
+      <section className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-extrabold flex-1">{SECTIONS.find(([id]) => id === section)?.[1]}</h1>
           <input className="input w-full sm:!w-72" placeholder="Buscar nome, registro, e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Busca" />
