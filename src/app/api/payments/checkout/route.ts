@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { createMercadoPagoCheckout, mercadoPagoConfigured } from "@/lib/integrations";
-import { supabaseConfigured } from "@/lib/supabase";
-import { isValidEmail, uid } from "@/lib/utils";
+import { isValidEmail } from "@/lib/utils";
 // POST /api/payments/checkout — Pix/cartão via Mercado Pago quando há token;
-// sem token, checkout DEMO aprovado na hora (nada é cobrado).
+// sem token, responde pendente honesto — nunca aprova sem cobrar.
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const { appointmentId, title, amountCents, method, payerEmail } = body ?? {};
@@ -21,13 +20,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Falha ao criar checkout no Mercado Pago" }, { status: 502 });
     }
   }
-  // Produção nunca aprova pagamento demo: sem Mercado Pago ligado, a
-  // consulta fica reservada com pagamento pendente e nada é cobrado.
-  if (supabaseConfigured) {
-    return NextResponse.json(
-      { error: "Pagamento online ainda não liberado. Nenhuma cobrança foi feita; sua consulta ficou reservada aguardando pagamento.", status: "pending" },
-      { status: 501 },
-    );
-  }
-  return NextResponse.json({ provider: "demo", paymentId: uid("pay"), status: "paid", method, amountCents });
+  // Sem Mercado Pago ligado nada é cobrado nem aprovado: a consulta fica
+  // reservada com pagamento pendente até a integração ser configurada.
+  return NextResponse.json(
+    { error: "Pagamento online ainda não liberado. Nenhuma cobrança foi feita; sua consulta ficou reservada aguardando pagamento.", status: "pending" },
+    { status: 501 },
+  );
 }

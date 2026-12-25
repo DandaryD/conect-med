@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { PROFESSIONALS, SPECIALTIES, professionalHasSpecialty } from "@/lib/data";
+import { SPECIALTIES } from "@/lib/data";
 import { supabaseConfigured } from "@/lib/supabase";
 import { freeSlots } from "@/lib/booking";
 // GET /api/professionals?especialidade=clinica-geral — profissionais aprovados.
 // O profissional pode atuar em várias especialidades (specialty_ids): ele
 // aparece em cada uma. Produção: linhas reais do Supabase; se a leitura
-// falhar, lista vazia — nunca o catálogo demo.
+// falhar, lista vazia — nunca profissionais fictícios.
 type Row = { id: string; specialty_id: string; specialty_ids?: string[] | null; council: string; bio: string | null;
   rating: number | null; reviews: number | null; price_cents: number | null;
   online: boolean | null; users: { name: string } | { name: string }[] | null };
@@ -15,8 +15,7 @@ export async function GET(req: Request) {
   const specParam = new URL(req.url).searchParams.get("especialidade");
   const spec = specParam && SPECIALTIES.some((s) => s.id === specParam) ? specParam : null;
   if (!supabaseConfigured) {
-    const professionals = PROFESSIONALS.filter((p) => p.approved && (!spec || professionalHasSpecialty(p, spec)));
-    return NextResponse.json({ professionals, demo: true });
+    return NextResponse.json({ professionals: [], error: "Configuração do Supabase ausente." }, { status: 503 });
   }
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
   let query = sb.from("professionals")
@@ -33,7 +32,7 @@ export async function GET(req: Request) {
     if (spec) fallback = fallback.eq("specialty_id", spec);
     result = await fallback as unknown as typeof result;
   }
-  if (result.error) return NextResponse.json({ professionals: [], demo: false, error: "Profissionais indisponíveis no momento." });
+  if (result.error) return NextResponse.json({ professionals: [], error: "Profissionais indisponíveis no momento." });
   const professionals = ((result.data ?? []) as unknown as Row[]).map((p) => ({
     id: p.id, name: (Array.isArray(p.users) ? p.users[0]?.name : p.users?.name) ?? "Profissional",
     specialtyId: p.specialty_id,
@@ -43,5 +42,5 @@ export async function GET(req: Request) {
     approved: true, online: Boolean(p.online),
     nextSlots: freeSlots(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })),
   }));
-  return NextResponse.json({ professionals, demo: false });
+  return NextResponse.json({ professionals });
 }

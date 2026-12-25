@@ -1,14 +1,13 @@
 "use client";
 // Painel administrativo Connect Med — Etapa 1.
-// Fonte de dados: com Supabase configurado, SOMENTE linhas reais das tabelas
-// (RLS) — nunca o seed demo; sem Supabase, demo local ROTULADO como demo.
+// Fonte de dados: SOMENTE linhas reais das tabelas do Supabase (RLS).
 // Nunca exibe prontuário, prescrição ou conteúdo clínico.
 import { useEffect, useMemo, useState } from "react";
-import { SPECIALTIES, professionalSpecialtyNames, specialtyById } from "@/lib/data";
-import { emptyState, updateState, useDemoState } from "@/lib/store";
+import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
+import { emptyState, useAppState } from "@/lib/store";
 import { mapRemoteAdmin, type RemoteAdminRows } from "@/lib/admin-data";
-import type { DemoState } from "@/lib/types";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import type { AppState } from "@/lib/types";
+import { getSupabase } from "@/lib/supabase";
 import { ADMIN_ROLE_LABEL, PERMISSIONS, adminRoleOf, can, dailySeries, maskCpf, overviewMetrics, setProfessionalStatusRemote, type Period } from "@/lib/admin";
 import { formatBRL, formatDateBR, uid, STATUS_LABEL } from "@/lib/utils";
 import type { Professional, ProfessionalStatus, TicketStatus } from "@/lib/types";
@@ -24,21 +23,17 @@ const PROF_STATUS: Record<string, string> = { pending: "Pendente", in_review: "E
 const TICKET_STATUS: Record<TicketStatus, string> = { open: "Aberto", in_progress: "Em atendimento", waiting_user: "Aguardando usuário", waiting_internal: "Aguardando setor interno", resolved: "Resolvido", closed: "Encerrado" };
 
 export default function AdminPanel() {
-  const demoState = useDemoState();
-  // Produção: estado montado só das tabelas reais. Começa vazio (sem demo)
+  const session = useAppState();
+  // Produção: estado montado só das tabelas reais. Começa vazio
   // e, se a leitura falhar, continua vazio com o erro no banner.
-  const [remoteData, setRemoteData] = useState<Omit<DemoState, "user" | "notifications"> | null>(null);
+  const [remoteData, setRemoteData] = useState<Omit<AppState, "user" | "notifications"> | null>(null);
   const [remoteError, setRemoteError] = useState("");
-  const [remoteLoading, setRemoteLoading] = useState(supabaseConfigured);
-  const state: DemoState = useMemo(() => supabaseConfigured
-    ? { ...emptyState(), ...(remoteData ?? {}), user: demoState.user, notifications: [] }
-    : demoState, [remoteData, demoState]);
-  // Mutação no estado exibido: demo grava no localStorage; produção grava no
-  // estado remoto (a persistência real é feita nas chamadas ao Supabase).
-  function patchState(fn: (s: DemoState) => DemoState) {
-    if (!supabaseConfigured) { updateState(fn); return; }
+  const [remoteLoading, setRemoteLoading] = useState(true);
+  const state: AppState = useMemo(() => ({ ...emptyState(), ...(remoteData ?? {}), user: session.user, notifications: [] }), [remoteData, session]);
+  // Mutação no estado exibido (a persistência real é feita nas chamadas ao Supabase).
+  function patchState(fn: (s: AppState) => AppState) {
     setRemoteData((prev) => {
-      const next = fn({ ...emptyState(), ...(prev ?? {}), user: demoState.user, notifications: [] });
+      const next = fn({ ...emptyState(), ...(prev ?? {}), user: session.user, notifications: [] });
       const rest = { professionals: next.professionals, patients: next.patients,
         appointments: next.appointments, payments: next.payments, tickets: next.tickets, audit: next.audit };
       return rest;
@@ -55,7 +50,7 @@ export default function AdminPanel() {
 
   // Com Supabase: carrega as linhas reais (RLS decide o que o admin enxerga).
   useEffect(() => {
-    const sb = getSupabase(); if (!sb || demoState.user?.role !== "admin") return;
+    const sb = getSupabase(); if (!sb || session.user?.role !== "admin") return;
     (async () => {
       setRemoteLoading(true);
       const tables = ["users", "professionals", "patients", "appointments", "payments",
@@ -70,7 +65,7 @@ export default function AdminPanel() {
       setRemoteError(errors.join(" · "));
       setRemoteLoading(false);
     })();
-  }, [demoState.user?.role]);
+  }, [session.user?.role]);
 
   function audit(action: string, entity: string, entityId: string, justification = "") {
     const entry = { id: uid("aud"), actor: state.user?.email ?? "admin", action, entity, entityId, justification, result: "ok", createdAt: new Date().toISOString() };
@@ -99,13 +94,13 @@ export default function AdminPanel() {
 
   async function sendPasswordReset(email: string) {
     const sb = getSupabase();
-    if (!sb) { setFeedback("Recuperação real exige Supabase ligado; nenhum e-mail foi enviado no modo demo."); return; }
+    if (!sb) { setFeedback("Configuração do servidor incompleta; nenhum e-mail foi enviado."); return; }
     await sb.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/redefinir-senha` });
     audit("user.password_reset_requested", "user", email);
     done("Se a conta existir, o link de redefinição foi enviado. A senha atual nunca é exibida.");
   }
 
-  if (supabaseConfigured && state.user?.role !== "admin") {
+  if (state.user?.role !== "admin") {
     return <div className="py-14 max-w-lg mx-auto card"><h1 className="text-2xl font-extrabold">Administração</h1>
       <p className="text-slate-600 mt-2">Acesso restrito a administradores. Entre com a conta administrativa.</p>
       <a className="btn mt-5" href="/entrar">Entrar</a></div>;
@@ -143,17 +138,12 @@ export default function AdminPanel() {
           <h1 className="text-3xl font-extrabold flex-1">{SECTIONS.find(([id]) => id === section)?.[1]}</h1>
           <input className="input w-full sm:!w-72" placeholder="Buscar nome, registro, e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Busca" />
         </div>
-        {supabaseConfigured ? (
-          <p className={`text-sm mt-2 rounded-2xl px-4 py-2.5 ${remoteError ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">
+        <div>          <p className={`text-sm mt-2 rounded-2xl px-4 py-2.5 ${remoteError ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">
             {remoteLoading ? "Fonte: Supabase — carregando dados reais…"
-              : remoteError ? <>Fonte: Supabase (produção). Leitura bloqueada em {remoteError}. Nenhum dado demo é exibido — aplique <code>supabase/fix-admin-rls.sql</code> no SQL Editor.</>
+              : remoteError ? <>Fonte: Supabase (produção). Leitura bloqueada em {remoteError}. Nenhum dado fictício é exibido — aplique <code>supabase/fix-admin-rls.sql</code> no SQL Editor.</>
               : <>Fonte: Supabase — dados reais da plataforma (RLS). {state.professionals.length} profissional(is) · {state.patients.length} paciente(s) · {state.appointments.length} consulta(s).</>}
           </p>
-        ) : (
-          <p className="text-sm mt-2 rounded-2xl px-4 py-2.5 bg-amber-50 text-amber-900">
-            Modo demo local (Supabase não configurado): dados fictícios deste navegador, não são dados reais da plataforma.
-          </p>
-        )}
+        </div>
         {feedback && <p className={`text-sm mt-3 rounded-2xl px-4 py-2.5 ${feedback.startsWith("Não foi possível") ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">{feedback}</p>}
 
         {section === "overview" && <>
@@ -184,9 +174,7 @@ export default function AdminPanel() {
         </>}
 
         {(section === "professionals" || section === "approvals") && <>
-          {section === "professionals" && can(role, "professionals.edit") && (supabaseConfigured
-            ? <div className="card mt-5 text-sm text-slate-600">Cadastro real de profissional entra pelo cadastro em <strong>/cadastrar/profissional</strong> e é aprovado aqui em <strong>Pré-cadastros</strong>. Nenhum registro fictício é criado em produção.</div>
-            : <RegisterProfessional onDone={(p) => { patchState((s)=>({...s,professionals:[p,...s.professionals]})); audit("professional.created","professional",p.id); done("Profissional demo cadastrado como pendente."); }} />)}
+          {section === "professionals" && can(role, "professionals.edit") && (<div className="card mt-5 text-sm text-slate-600">Cadastro real de profissional entra pelo cadastro em <strong>/cadastrar/profissional</strong> e é aprovado aqui em <strong>Pré-cadastros</strong>. Nenhum registro fictício é criado em produção.</div>)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[820px]">
             <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Profissional","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
             <tbody>{(section==="approvals"?pending:professionals).map((p) => <tr key={p.id} className="border-b border-violet-50">
@@ -211,9 +199,7 @@ export default function AdminPanel() {
         </>}
 
         {section === "patients" && <>
-          {can(role,"patients.edit") && (supabaseConfigured
-            ? <div className="card mt-5 text-sm text-slate-600">Pacientes reais entram pelo cadastro em <strong>/cadastrar/paciente</strong> (Supabase Auth), sem aprovação e aparecem aqui automaticamente.</div>
-            : <RegisterPatient onDone={(p)=>{patchState(s=>({...s,patients:[p,...s.patients]}));audit("patient.created","patient",p.id);done("Paciente demo cadastrado.");}} />)}
+          {can(role,"patients.edit") && (<div className="card mt-5 text-sm text-slate-600">Pacientes reais entram pelo cadastro em <strong>/cadastrar/paciente</strong> (Supabase Auth), sem aprovação e aparecem aqui automaticamente.</div>)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[760px]">
             <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Nome","CPF","Contato","Cadastro","Consultas","Plano","Status","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
             <tbody>{patients.map((p)=><tr key={p.id} className="border-b border-violet-50">
@@ -286,7 +272,7 @@ export default function AdminPanel() {
 
         {section === "settings" && <div className="card mt-5 grid gap-3 text-sm">
           <h2 className="font-extrabold text-base">Configurações da Etapa 1</h2>
-          <p>Autenticação: Supabase Auth {supabaseConfigured ? "ligado" : "não configurado (demo)"}. Recuperação de senha por link temporário, sem exibir senha.</p>
+          <p>Autenticação: Supabase Auth. Recuperação de senha por link temporário, sem exibir senha.</p>
           <p>Privacidade: dados administrativos separados dos clínicos; prontuário/receita fora deste painel; CPF mascarado; auditoria de ações sensíveis.</p>
           <p>Comissão da plataforma: 10% (configurável/versionada entra na Etapa 2 financeira).</p>
           <p>Saúde operacional, planos, relatórios e exportações: Etapas 2/3, sem botões fictícios aqui.</p>
@@ -296,31 +282,6 @@ export default function AdminPanel() {
   );
 }
 
-function RegisterProfessional({ onDone }: { onDone: (p: Professional) => void }) {
-  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [council,setCouncil]=useState("");
-  const [specialtyId,setSpecialtyId]=useState(SPECIALTIES[0].id); const [price,setPrice]=useState("150");
-  return <form className="card mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-3" onSubmit={(e)=>{e.preventDefault();
-    onDone({ id: uid("prof"), name, email, council, specialtyId, bio:"", rating:0, reviews:0,
-      priceCents: Math.round(Number(price.replace(",","."))*100)||0, approved:false, online:false,
-      nextSlots:[], status:"pending", createdAt:new Date().toISOString(), modalities:["video","chat"] }); setName("");setEmail("");setCouncil("");}}>
-    <h2 className="font-extrabold sm:col-span-2 lg:col-span-3">Cadastrar profissional (entra pendente de aprovação)</h2>
-    <input className="input" required placeholder="Nome completo" value={name} onChange={e=>setName(e.target.value)} />
-    <input className="input" required type="email" placeholder="E-mail" value={email} onChange={e=>setEmail(e.target.value)} />
-    <input className="input" required placeholder="Conselho e registro (CRM-SP 123456)" value={council} onChange={e=>setCouncil(e.target.value)} />
-    <select className="input" value={specialtyId} onChange={e=>setSpecialtyId(e.target.value)}>{SPECIALTIES.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
-    <input className="input" inputMode="decimal" placeholder="Valor da consulta (R$)" value={price} onChange={e=>setPrice(e.target.value)} />
-    <button className="btn">Cadastrar</button></form>;
-}
-function RegisterPatient({ onDone }: { onDone: (p: import("@/lib/types").PatientRecord) => void }) {
-  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [phone,setPhone]=useState("");
-  return <form className="card mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-3" onSubmit={(e)=>{e.preventDefault();
-    onDone({ id: uid("pat"), name, email, phone, createdAt:new Date().toISOString(), status:"active", plan:"Gratuito" }); setName("");setEmail("");setPhone("");}}>
-    <h2 className="font-extrabold sm:col-span-2 lg:col-span-4">Cadastrar paciente</h2>
-    <input className="input" required placeholder="Nome completo" value={name} onChange={e=>setName(e.target.value)} />
-    <input className="input" required type="email" placeholder="E-mail" value={email} onChange={e=>setEmail(e.target.value)} />
-    <input className="input" placeholder="Telefone/WhatsApp" value={phone} onChange={e=>setPhone(e.target.value)} />
-    <button className="btn">Cadastrar</button></form>;
-}
 function SupportSection({ tickets, canReply, onChange }: { tickets: import("@/lib/types").SupportTicket[]; canReply: boolean;
   onChange: (t: import("@/lib/types").SupportTicket[], action: string, id: string) => void }) {
   const [reply,setReply]=useState<Record<string,string>>({});

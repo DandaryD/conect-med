@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingStateLabel, canProfessionalAccept, freeSlots, isPaymentCleared, isTestWaiverEmail, slotToISO } from "@/lib/booking";
+import { bookingStateLabel, canProfessionalAccept, freeSlots, isPaymentCleared, isPaymentExemptEmail, slotToISO } from "@/lib/booking";
 
 describe("grade de horários", () => {
   it("mostra horários livres e remove ocupados", () => {
@@ -26,18 +26,18 @@ describe("consulta agora", () => {
     expect(canProfessionalAccept("scheduled", "waiting", "paid")).toBe(false);
   });
   it("exceção de teste é só do perfil liberado", () => {
-    expect(isTestWaiverEmail("sudosuddry@gmail.com")).toBe(true);
-    expect(isTestWaiverEmail(" SudoSuddry@Gmail.com ")).toBe(true);
-    expect(isTestWaiverEmail("outro@gmail.com")).toBe(false);
-    expect(isTestWaiverEmail("sudosuddry@gmail.com.evil.com")).toBe(false);
-    expect(isTestWaiverEmail(undefined)).toBe(false);
+    expect(isPaymentExemptEmail("sudosuddry@gmail.com")).toBe(true);
+    expect(isPaymentExemptEmail(" SudoSuddry@Gmail.com ")).toBe(true);
+    expect(isPaymentExemptEmail("outro@gmail.com")).toBe(false);
+    expect(isPaymentExemptEmail("sudosuddry@gmail.com.evil.com")).toBe(false);
+    expect(isPaymentExemptEmail(undefined)).toBe(false);
   });
   it("consulta liberada para teste chega ao médico sem pagamento", () => {
     expect(isPaymentCleared("waived")).toBe(true);
     expect(isPaymentCleared("pending")).toBe(false);
     expect(canProfessionalAccept("urgent", "waiting", "waived")).toBe(true);
-    expect(bookingStateLabel("urgent", "waiting", "waived")).toContain("Teste sem pagamento");
-    expect(bookingStateLabel("scheduled", "scheduled", "waived")).toContain("teste sem pagamento");
+    expect(bookingStateLabel("urgent", "waiting", "waived")).toContain("Isento de pagamento");
+    expect(bookingStateLabel("scheduled", "scheduled", "waived")).toContain("isento de pagamento");
   });
   it("rótulos deixam o pagamento explícito", () => {
     expect(bookingStateLabel("urgent", "waiting", "pending")).toBe("Aguardando pagamento");

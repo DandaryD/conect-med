@@ -3,22 +3,17 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { specialtyById } from "@/lib/data";
-import { updateState, useDemoState } from "@/lib/store";
 import { formatDateBR } from "@/lib/utils";
 import { fetchAppointmentById } from "@/lib/appointments";
 import { bookingStateLabel, isPaymentCleared } from "@/lib/booking";
-import { supabaseConfigured } from "@/lib/supabase";
 
 // Sala de espera: testa câmera/microfone e aguarda o profissional chamar.
 function SalaInner() {
   const id = useSearchParams().get("consulta") ?? "";
-  const state = useDemoState();
-  const demoApt = state.appointments.find((a) => a.id === id && state.user?.role === "patient" && a.patientEmail === state.user.email);
   const [remoteApt, setRemoteApt] = useState<Awaited<ReturnType<typeof fetchAppointmentById>>>(null);
-  const [remoteLoading, setRemoteLoading] = useState(supabaseConfigured);
-  const apt = supabaseConfigured ? remoteApt ?? undefined : demoApt;
-  const prof = state.professionals.find((p) => p.id === apt?.professionalId);
-  const profName: string = prof?.name ?? (apt && "professionalName" in apt ? (apt.professionalName as string | undefined) : undefined) ?? "profissional";
+  const [remoteLoading, setRemoteLoading] = useState(true);
+  const apt = remoteApt ?? undefined;
+  const profName: string = (apt && "professionalName" in apt ? (apt.professionalName as string | undefined) : undefined) ?? "profissional";
   const [cam, setCam] = useState(false);
   const [mic, setMic] = useState(true);
   const [seconds, setSeconds] = useState(0);
@@ -27,7 +22,6 @@ function SalaInner() {
 
   // Consulta real: carrega do banco (RLS) e acompanha o aceite do médico.
   useEffect(() => {
-    if (!supabaseConfigured) return;
     let active = true;
     const load = () => fetchAppointmentById(id)
       .then((row) => { if (active) { setRemoteApt(row); setRemoteLoading(false); } })
@@ -39,13 +33,23 @@ function SalaInner() {
 
   useEffect(() => {
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => { clearInterval(t); streamRef.current?.getTracks().forEach((tr) => tr.stop()); };
+    // Ao sair da sala de espera (navegar, voltar, fechar a aba) a câmera e
+    // o microfone do teste são liberados de verdade.
+    const release = () => {
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+    };
+    window.addEventListener("pagehide", release);
+    return () => { clearInterval(t); window.removeEventListener("pagehide", release); release(); };
   }, []);
 
   async function toggleCam() {
     if (cam) {
       streamRef.current?.getTracks().forEach((tr) => tr.stop());
-      streamRef.current = null; setCam(false); return;
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+      setCam(false); return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: mic });
@@ -77,12 +81,9 @@ function SalaInner() {
         <button className="btn-ghost" onClick={() => setMic((v) => !v)}>{mic ? "🎙️ Microfone ligado" : "🔇 Microfone mudo"}</button>
       </div>
 
-      {supabaseConfigured && (
-        <p className="mt-6"><span className="chip">{bookingStateLabel(apt.kind, apt.status, apt.paymentStatus)}</span></p>
-      )}
-      {(!supabaseConfigured || (isPaymentCleared(apt.paymentStatus) && apt.status !== "waiting")) ? (
-        <Link href={`/consulta/${apt.id}`} className="btn mt-8 text-base px-10"
-          onClick={() => { if (!supabaseConfigured) updateState((s) => ({ ...s, appointments: s.appointments.map((a) => a.id === apt.id ? { ...a, status: "in_progress" } : a) })); }}>
+      <div>        <p className="mt-6"><span className="chip">{bookingStateLabel(apt.kind, apt.status, apt.paymentStatus)}</span></p></div>
+      {(isPaymentCleared(apt.paymentStatus) && apt.status !== "waiting") ? (
+        <Link href={`/consulta/${apt.id}`} className="btn mt-8 text-base px-10">
           Entrar na consulta →
         </Link>
       ) : (

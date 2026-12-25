@@ -4,9 +4,9 @@
 // trocando marca, textos e imagens por Connect Med próprios.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { PROFESSIONALS, SPECIALTIES, professionalSpecialtyNames, specialtyById } from "@/lib/data";
+import { SPECIALTIES, professionalSpecialtyNames, specialtyById } from "@/lib/data";
+import { useApprovedProfessionals } from "@/lib/store";
 import HealthMotion from "@/components/HealthMotion";
-import { supabaseConfigured } from "@/lib/supabase";
 
 /* Revelação ao rolar: cada bloco entra subindo, como na referência. */
 function useReveal() {
@@ -19,32 +19,6 @@ function useReveal() {
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
-}
-
-/* Contador animado dos números grandes. */
-function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
-  const [n, setN] = useState(0);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let cleanup: (() => void) | undefined;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const tick = (t: number) => {
-        const p = Math.min(1, (t - t0) / 1600);
-        setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) raf = requestAnimationFrame(tick);
-      };
-      let raf = requestAnimationFrame(tick);
-      cleanup = () => cancelAnimationFrame(raf);
-    }, { threshold: 0.4 });
-    io.observe(el);
-    return () => { io.disconnect(); cleanup?.(); };
-  }, [to]);
-  return <span ref={ref}>{n.toLocaleString("pt-BR")}{suffix}</span>;
 }
 
 const ROTATING = ["suas consultas", "seus exames", "sua vida"];
@@ -70,11 +44,9 @@ const SOLUTIONS = [
   ["Saúde mental", "Psicologia e psiquiatria online integradas à jornada de cuidado.", "🧠"],
 ];
 const STORIES = [
-  ["Gestão de pessoas", "“No fim do dia, é sobre resultado.”", "Quando alguém não está bem, a equipe já pergunta se está usando o Connect Med. O indicador de afastamento caiu e segue caindo.", "M. D.", "Diretora de Gente e Gestão"],
-  ["Saúde do trabalhador", "“O suporte emocional que nossos colaboradores precisavam.”", "Precisávamos de terapia acessível, inclusive de casa. Encontramos uma plataforma simples e acolhedora.", "A. F.", "Médico do trabalho"],
-  ["Paciente Connect Med", "“Muito mais fácil manter meus cuidados em dia.”", "Ter acesso a esse cuidado digital transformou minha relação com a minha saúde e com a minha rotina.", "M. E.", "Paciente"],
-  ["Paciente Connect Med", "“Tem sido essencial para o meu bem-estar.”", "Faço as sessões de onde estiver, com tranquilidade. Os lembretes de agendamento ajudam demais.", "A. B.", "Paciente"],
-  ["Gestora de operadora", "“Qualidade assistencial e suporte de gestão robusto.”", "Comecei como gestora e virei paciente: tecnologia, protocolos sólidos e um time clínico de excelência.", "A. L.", "Médica e gestora"],
+  ["Privacidade", "Sua consulta é só sua.", "Vídeo ponto a ponto entre paciente e profissional, sem gravação e com acesso restrito aos participantes da consulta.", "🔒", "Compromisso Connect Med"],
+  ["Profissionais verificados", "Só atende quem foi aprovado.", "Todo profissional passa por análise da administração antes de aparecer para agendamento e pronto atendimento.", "✓", "Compromisso Connect Med"],
+  ["Sem sair de casa", "Consulta, chat e receita no mesmo lugar.", "Agende, entre na sala de vídeo, converse pelo chat e receba orientações e receita ao final do atendimento.", "💜", "Compromisso Connect Med"],
 ];
 const NEWS = [
   ["Lançamento", "Pronto atendimento digital com espera média de poucos minutos", "Como organizamos a fila para o paciente falar com um profissional sem sair de casa.", "from-[#6e25d4] to-[#a98afb]"],
@@ -117,7 +89,7 @@ function NotebookSequence() {
   }, []);
   const [title] = NOTEBOOK_FRAMES[frame];
   return (
-    <div ref={wrapRef} className="relative mt-16 h-[280vh]" aria-label="Demonstração da plataforma Connect Med ao rolar a página">
+    <div ref={wrapRef} className="relative mt-16 h-[280vh]" aria-label="Telas da plataforma Connect Med ao rolar a página">
       <div className="sticky top-24 md:top-28">
         <div className="mx-auto max-w-5xl">
           <div className="rounded-t-[1.8rem] md:rounded-t-[2.4rem] bg-[#102740] p-2.5 md:p-3 shadow-[0_50px_100px_-35px_rgba(4,21,38,.55)]">
@@ -185,8 +157,9 @@ export default function Home() {
   const pickSolution = (i: number) => { setSolution(i); setTick((t) => t + 1); };
   const pickStory = (i: number) => { setStory(i); setTick((t) => t + 1); };
 
-  // Produção nunca mostra profissional demo: destaque só no modo demo.
-  const featured = supabaseConfigured ? [] : PROFESSIONALS.filter((p) => p.approved && p.online).slice(0, 4);
+  // Destaque só com profissionais reais aprovados e online (banco).
+  const approvedProfessionals = useApprovedProfessionals();
+  const featured = approvedProfessionals.filter((p) => p.online).slice(0, 4);
 
   return (
     <div className="full-bleed overflow-x-clip text-[#102740]">
@@ -198,7 +171,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-7xl px-5 md:px-10 pt-14 md:pt-24 pb-16 grid lg:grid-cols-[1.05fr_.95fr] gap-14 items-center">
           <div>
             <span className="reveal inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm font-semibold">
-              <span className="text-amber-400 tracking-widest">★★★★★</span> Nota 4,8 · Baixe o app
+              <span aria-hidden>💜</span> Teleconsulta com profissionais verificados
             </span>
             <h1 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[0.98] text-[3.4rem] md:text-[5.6rem] mt-8">
               Saúde<br />que conecta<br />
@@ -253,8 +226,8 @@ export default function Home() {
               </div>
             </div>
             <div data-health-parallax="22" className="floaty absolute -left-6 md:-left-16 top-24 rounded-3xl glass px-5 py-4" style={{ "--r": "-3deg", animationDelay: ".8s" } as React.CSSProperties}>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#5a7896]">Espera média</p>
-              <p className="font-display font-extrabold text-3xl text-[#6e25d4]">7 min</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-[#5a7896]">Consulta agora</p>
+              <p className="font-display font-extrabold text-3xl text-[#6e25d4]">online</p>
             </div>
             <div data-health-parallax="16" className="floaty absolute -right-3 md:-right-12 bottom-16 rounded-3xl glass px-5 py-4 flex items-center gap-3" style={{ "--r": "3deg", animationDelay: "1.6s" } as React.CSSProperties}>
               <span className="grid place-items-center size-11 rounded-full bg-emerald-100 text-xl">✓</span>
@@ -285,8 +258,8 @@ export default function Home() {
           <article className="reveal card-lift relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#310f66]/90 via-[#501c96]/85 to-[#8149f2]/80 backdrop-blur-md border border-white/25 shadow-[0_24px_60px_-20px_rgba(80,28,150,.55)] text-white p-10 min-h-80 flex flex-col">
             <div aria-hidden className="blob absolute -right-24 -top-24 size-72 bg-white/15" />
             <p className="relative text-sm font-bold uppercase tracking-[.25em] text-white/75">Pronto atendimento digital</p>
-            <p className="relative font-display font-extrabold leading-none mt-auto pt-16 text-6xl md:text-7xl">em até <span className="text-[#c6b4fe]">7 min</span></p>
-            <p className="relative text-white/70 text-sm mt-5">*Tempo para início do atendimento, não de duração da consulta. Tempo médio de espera, pode variar com a demanda.</p>
+            <p className="relative font-display font-extrabold leading-none mt-auto pt-16 text-6xl md:text-7xl">sem sair <span className="text-[#c6b4fe]">de casa</span></p>
+            <p className="relative text-white/70 text-sm mt-5">A fila chama os profissionais de plantão da especialidade, um a um, até alguém aceitar.</p>
             <Link href="/pronto-atendimento" className="relative inline-flex w-fit mt-7 rounded-full bg-white text-[#310f66] font-bold px-7 py-3.5 transition hover:-translate-y-0.5">Entrar agora</Link>
           </article>
           <article className="reveal reveal-d1 card-lift relative overflow-hidden rounded-[2.5rem] glass-soft p-10 min-h-80 flex flex-col">
@@ -473,9 +446,9 @@ export default function Home() {
         {/* Número grande */}
         <div className="reveal mt-24 text-center">
           <p className="font-display font-extrabold tracking-tight leading-none text-[5rem] md:text-[9rem] text-[#102740]">
-            +<Counter to={1000} />
+            {SPECIALTIES.length}
           </p>
-          <p className="text-xl md:text-2xl text-[#5a7896] mt-4"><strong className="text-[#102740]">pacientes e empresas</strong> cuidando da saúde com o Connect Med</p>
+          <p className="text-xl md:text-2xl text-[#5a7896] mt-4"><strong className="text-[#102740]">especialidades</strong> para cuidar da sua saúde com o Connect Med</p>
         </div>
       </section>
 
@@ -484,9 +457,9 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-5 md:px-10 py-20 md:py-28">
           <div className="flex flex-wrap items-end justify-between gap-8">
             <div>
-              <p className="reveal inline-flex rounded-full glass-dark px-4 py-1.5 text-sm font-bold">Avaliação 4,8 de 5</p>
-              <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-6">Nossa comunidade recomenda</h2>
-              <p className="reveal reveal-d2 text-white/65 text-lg mt-4">A nota de quem usa é o nosso índice de recomendação.</p>
+              <p className="reveal inline-flex rounded-full glass-dark px-4 py-1.5 text-sm font-bold">Nossos compromissos</p>
+              <h2 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[1.02] text-4xl md:text-6xl mt-6">Cuidado com responsabilidade</h2>
+              <p className="reveal reveal-d2 text-white/65 text-lg mt-4">Privacidade, profissionais verificados e atendimento sem sair de casa.</p>
             </div>
             <div className="flex gap-3">
               {[-1, 1].map((d) => (
@@ -506,7 +479,6 @@ export default function Home() {
               </span>
             </div>
             <div>
-              <p className="text-amber-300 tracking-[.35em] text-lg">★★★★★</p>
               <h3 className="font-display font-extrabold text-3xl md:text-4xl leading-tight mt-4">{STORIES[story][1]}</h3>
               <p className="text-white/75 text-lg leading-relaxed mt-5 max-w-3xl">{STORIES[story][2]}</p>
             </div>

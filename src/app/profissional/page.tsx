@@ -9,21 +9,18 @@ import { professionalStatusInfo } from "@/lib/registration";
 import { fetchMyAppointments } from "@/lib/appointments";
 import { bookingStateLabel, canProfessionalAccept, isPaymentCleared } from "@/lib/booking";
 import type { Appointment } from "@/lib/types";
-import { updateState, useDemoState } from "@/lib/store";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 import type { Professional } from "@/lib/types";
-import { formatBRL, formatDateBR, splitPayment, STATUS_LABEL } from "@/lib/utils";
+import { formatBRL, formatDateBR, splitPayment } from "@/lib/utils";
 
 // Painel do profissional: status de aprovação sempre visível. Agenda,
 // atendimento, prontuário e receita só depois de aprovado pela administração.
 export default function Profissional() {
-  const state = useDemoState();
   const [remoteMe, setRemoteMe] = useState<Professional | null>(null);
-  const [loadingRemote, setLoadingRemote] = useState(supabaseConfigured);
+  const [loadingRemote, setLoadingRemote] = useState(true);
   const [remoteError, setRemoteError] = useState("");
 
   useEffect(() => {
-    if (!supabaseConfigured) return;
     let active = true;
     (async () => {
       const sb = getSupabase();
@@ -65,16 +62,12 @@ export default function Profissional() {
     return () => { active = false; };
   }, []);
 
-  // Somente o próprio profissional: nunca cai para o primeiro da lista.
-  const localMe = state.user?.role === "professional"
-    ? state.professionals.find((p) => p.email === state.user!.email || p.name === state.user!.name)
-    : undefined;
-  const me = supabaseConfigured ? remoteMe ?? undefined : localMe;
+  const me = remoteMe ?? undefined;
   const statusInfo = me ? professionalStatusInfo(me.status, me.approved) : null;
   const [remoteAppointments, setRemoteAppointments] = useState<Appointment[]>([]);
   const [respondError, setRespondError] = useState("");
   useEffect(() => {
-    if (!supabaseConfigured || !me?.approved) return;
+    if (!me?.approved) return;
     let active = true;
     const load = () => fetchMyAppointments()
       .then((rows) => { if (active) setRemoteAppointments(rows); })
@@ -82,35 +75,26 @@ export default function Profissional() {
     load();
     const t = setInterval(load, 10000);
     return () => { active = false; clearInterval(t); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id, me?.approved]);
-  const mine = supabaseConfigured
-    ? remoteAppointments
-    : me ? state.appointments.filter((a) => a.professionalId === me.id) : [];
+  const mine = remoteAppointments;
   const urgentWaiting = mine.filter((a) => canProfessionalAccept(a.kind, a.status, a.paymentStatus));
 
   async function respondUrgent(id: string, accept: boolean) {
     setRespondError("");
-    if (supabaseConfigured) {
-      const sb = getSupabase();
-      const { error } = sb
-        ? await sb.rpc("professional_respond_urgent", { p_appointment_id: id, p_accept: accept })
-        : { error: new Error("sem sessão") };
-      if (error) { setRespondError(error.message); return; }
-      setRemoteAppointments((rows) => rows.map((a) => a.id === id
-        ? { ...a, status: accept ? "in_progress" : "cancelled" } : a));
-      return;
-    }
-    updateState((st) => ({ ...st, appointments: st.appointments.map((a) => a.id === id
-      ? { ...a, status: accept ? "in_progress" : "cancelled" } : a) }));
+    const sb = getSupabase();
+    const { error } = sb
+      ? await sb.rpc("professional_respond_urgent", { p_appointment_id: id, p_accept: accept })
+      : { error: new Error("sem sessão") };
+    if (error) { setRespondError(error.message); return; }
+    setRemoteAppointments((rows) => rows.map((a) => a.id === id
+      ? { ...a, status: accept ? "in_progress" : "cancelled" } : a));
   }
   const [selectedId, setSelectedId] = useState("");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
   const [record, setRecord] = useState("");
   const [prescription, setPrescription] = useState("");
-  const earned = state.payments
-    .filter((p) => p.status === "paid" && mine.some((a) => a.id === p.appointmentId))
-    .reduce((sum, p) => sum + splitPayment(p.amountCents).professionalCents, 0);
+  const earned = mine.filter((a) => a.status === "completed" && a.paymentStatus === "paid")
+    .reduce((sum, a) => sum + splitPayment(a.amountCents ?? 0).professionalCents, 0);
 
   if (!me) {
     return (
@@ -153,18 +137,25 @@ export default function Profissional() {
     );
   }
 
-  function saveClinical() {
-    if (!selected) return;
-    if (supabaseConfigured) {
-      // Finalizar libera o plantonista e varre a fila (só o médico da consulta).
-      finishConsultation(selected.id).catch(() => {});
+  async function saveClinical() {
+    if (!selected || !me) return;
+    const sb = getSupabase();
+    if (sb) {
+      // Prontuário e receita reais nas tabelas (RLS do profissional).
+      if (record.trim()) {
+        await sb.from("medical_records").upsert(
+          { appointment_id: selected.id, professional_id: me.id, notes: record.trim(), updated_at: new Date().toISOString() },
+          { onConflict: "appointment_id" });
+      }
+      if (prescription.trim()) {
+        await sb.from("prescriptions").insert(
+          { appointment_id: selected.id, professional_id: me.id, content: prescription.trim() });
+      }
     }
-    updateState((s) => ({
-      ...s,
-      appointments: s.appointments.map((a) => a.id === selected.id
-        ? { ...a, record: record || a.record, prescription: prescription || a.prescription, status: "completed" }
-        : a),
-    }));
+    // Finalizar libera o plantonista e varre a fila (só o médico da consulta).
+    finishConsultation(selected.id).catch(() => {});
+    setRemoteAppointments((rows) => rows.map((a) => a.id === selected.id
+      ? { ...a, record: record || a.record, prescription: prescription || a.prescription, status: "completed" } : a));
   }
 
   return (
@@ -216,9 +207,9 @@ export default function Profissional() {
                     <strong>{a.patientName}</strong>
                     <p className="text-sm text-slate-600">{formatDateBR(a.date)} às {a.time} · {a.reason}</p>
                   </div>
-                  <span className="chip">{supabaseConfigured ? bookingStateLabel(a.kind, a.status, a.paymentStatus) : STATUS_LABEL[a.status]}</span>
+                  <span className="chip">{bookingStateLabel(a.kind, a.status, a.paymentStatus)}</span>
                 </div>
-                {a.status !== "completed" && a.status !== "cancelled" && (!supabaseConfigured || isPaymentCleared(a.paymentStatus)) && (
+                {a.status !== "completed" && a.status !== "cancelled" && isPaymentCleared(a.paymentStatus) && (
                   <Link href={`/consulta/${a.id}`} className="btn !py-2 text-sm mt-3" onClick={(e) => e.stopPropagation()}>🎥 Iniciar atendimento</Link>
                 )}
               </article>

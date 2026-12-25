@@ -1,7 +1,6 @@
 // Mapeamento das linhas reais do Supabase para o formato do painel admin.
-// Produção (Supabase configurado) usa SOMENTE isto; o seed demo de
-// src/lib/data.ts + store.ts só existe sem Supabase, rotulado na interface.
-import type { DemoState } from "./types";
+// O painel usa SOMENTE isto: linhas reais, nenhum dado fictício.
+import type { AppState } from "./types";
 
 // Linha crua do PostgREST: colunas variam por tabela, mapeadas abaixo.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -15,7 +14,7 @@ const councilOf = (p: Row) =>
   p.council || [p.council_type, p.council_state && p.council_number ? `${p.council_state} ${p.council_number}` : p.council_number]
     .filter(Boolean).join("-") || "—";
 
-export function mapRemoteAdmin(rows: RemoteAdminRows): Omit<DemoState, "user" | "notifications"> {
+export function mapRemoteAdmin(rows: RemoteAdminRows): Omit<AppState, "user" | "notifications"> {
   const users = new Map((rows.users ?? []).map((u) => [u.id, u]));
   const professionals = (rows.professionals ?? []).map((p) => {
     const u = users.get(p.user_id);

@@ -1,48 +1,93 @@
 "use client";
 import Link from "next/link";
-import { use, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { specialtyById } from "@/lib/data";
-import { updateState, useDemoState } from "@/lib/store";
+import { useAppState } from "@/lib/store";
 import { fetchAppointmentById } from "@/lib/appointments";
 import { isPaymentCleared } from "@/lib/booking";
-import { supabaseConfigured } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 import { finishConsultation } from "@/lib/dispatch-client";
+import {
+  callChannelName, callStatusLabel, iceServers, isPolitePeer, parseSignal,
+  IceCandidateQueue, type CallRole, type SignalMessage,
+} from "@/lib/webrtc";
 
-// Sala de consulta por vídeo.
-// - Com NEXT_PUBLIC_LIVEKIT_URL / NEXT_PUBLIC_DAILY_DOMAIN configurados, o provedor
-//   real entra aqui (token emitido por API route no servidor — ver README).
-// - Sem variáveis: fallback visual com a câmera local (getUserMedia) + avatar do
-//   profissional, chat e controles funcionais. Nada sai do navegador.
+// Sala de consulta por vídeo WebRTC ponto a ponto (paciente <-> profissional),
+// com usuários reais autenticados e consulta real do banco.
+// Sinalização: Supabase Realtime Broadcast no canal da consulta (privado,
+// com RLS de participante quando a migration de realtime está aplicada;
+// se o canal privado for recusado, cai para o canal pelo UUID da consulta).
+// A mídia nunca passa pelo servidor e nada é gravado.
+type CallStatus = "waiting" | "connecting" | "connected" | "ended";
+
 export default function Consulta({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const state = useDemoState();
-  const found = state.appointments.find((a) => a.id === id);
-  const foundProf = state.professionals.find((p) => p.id === found?.professionalId);
-  const isParticipant = Boolean(found && state.user && (
-    (state.user.role === "patient" && found.patientEmail === state.user.email) ||
-    (state.user.role === "professional" && (foundProf?.email === state.user.email || foundProf?.name === state.user.name))
-  ));
+  const state = useAppState();
   const [remoteApt, setRemoteApt] = useState<Awaited<ReturnType<typeof fetchAppointmentById>>>(null);
-  const [remoteLoading, setRemoteLoading] = useState(supabaseConfigured);
-  // Em produção a consulta vem do banco (RLS de participante); o estado
-  // demo só vale sem Supabase configurado.
-  const apt = supabaseConfigured ? remoteApt ?? undefined : (isParticipant ? found : undefined);
-  const prof = state.professionals.find((p) => p.id === apt?.professionalId);
-  const profName: string = prof?.name ?? (apt && "professionalName" in apt ? (apt.professionalName as string | undefined) : undefined) ?? "Profissional";
+  const [remoteLoading, setRemoteLoading] = useState(true);
+  const apt = remoteApt ?? undefined;
+  const profName: string = (apt && "professionalName" in apt ? (apt.professionalName as string | undefined) : undefined) ?? "Profissional";
+  const myRole: CallRole = state.user?.role === "professional" ? "professional" : "patient";
+  const myName = state.user?.name ?? (myRole === "professional" ? profName : apt?.patientName ?? "Paciente");
+  const remoteName = myRole === "professional" ? (apt?.patientName ?? "Paciente") : profName;
+  const canEnter = Boolean(apt) && isPaymentCleared(apt!.paymentStatus) && !(apt!.kind === "urgent" && apt!.status === "waiting");
+
   const [cam, setCam] = useState(false);
   const [mic, setMic] = useState(true);
+  const [mediaError, setMediaError] = useState("");
   const [ended, setEnded] = useState(false);
+  const [status, setStatus] = useState<CallStatus>("waiting");
+  const [remoteCam, setRemoteCam] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [messages, setMessages] = useState<{ from: string; text: string }[]>([
-    { from: "Connect Med", text: "Sala da consulta. Use o chat e ligue câmera/microfone quando estiver pronto." },
+  const [messages, setMessages] = useState<{ from: string; text: string; mine?: boolean }[]>([
+    { from: "Connect Med", text: "Sala da consulta. Câmera e microfone ligam ao entrar; o vídeo conecta quando o outro participante entrar." },
   ]);
   const [draft, setDraft] = useState("");
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const provider = process.env.NEXT_PUBLIC_LIVEKIT_URL ? "LiveKit" : process.env.NEXT_PUBLIC_DAILY_DOMAIN ? "Daily" : "demo (câmera local)";
 
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const sendRef = useRef<((msg: SignalMessage) => void) | null>(null);
+  const peerIdRef = useRef("");
+  const remotePeerRef = useRef<{ peerId: string; role: CallRole } | null>(null);
+  const iceQueueRef = useRef(new IceCandidateQueue());
+  const makingOfferRef = useRef(false);
+  const ignoreOfferRef = useRef(false);
+  const endedRef = useRef(false);
+  const chatIdsRef = useRef(new Set<string>());
+  const camRef = useRef(false);
+  const micRef = useRef(true);
+
+  if (!peerIdRef.current && typeof crypto !== "undefined") peerIdRef.current = crypto.randomUUID();
+
+  // Libera de verdade câmera e microfone deste aparelho: para TODAS as
+  // tracks (readyState "ended"), limpa os vídeos e fecha a conexão.
+  // É o que apaga o indicador de câmera/mic do sistema.
+  const teardownMedia = useCallback(() => {
+    streamRef.current?.getTracks().forEach((tr) => tr.stop());
+    streamRef.current = null;
+    if (localVideoRef.current) localVideoRef.current.srcObject = null;
+    if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
+    pcRef.current?.close();
+    pcRef.current = null;
+    iceQueueRef.current.reset();
+    remotePeerRef.current = null;
+    camRef.current = false;
+    setCam(false);
+    setRemoteCam(false);
+  }, []);
+
+  const finishLocally = useCallback(() => {
+    if (endedRef.current) return;
+    endedRef.current = true;
+    teardownMedia();
+    setStatus("ended");
+    setEnded(true);
+  }, [teardownMedia]);
+
+  // Carrega a consulta real e acompanha mudanças (aceite, status).
   useEffect(() => {
-    if (!supabaseConfigured) return;
     let active = true;
     const load = () => fetchAppointmentById(id)
       .then((row) => { if (active) { setRemoteApt(row); setRemoteLoading(false); } })
@@ -57,105 +102,347 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, [ended]);
-  useEffect(() => () => streamRef.current?.getTracks().forEach((tr) => tr.stop()), []);
+
+  // Chamada: mídia local + sinalização + peer connection.
+  useEffect(() => {
+    if (!canEnter || endedRef.current) return;
+    let disposed = false;
+    const peerId = peerIdRef.current;
+    let cleanupChannel: (() => void) | null = null;
+
+    const send = (msg: SignalMessage) => sendRef.current?.(msg);
+
+    function ensurePeer(): RTCPeerConnection {
+      if (pcRef.current && pcRef.current.connectionState !== "closed") return pcRef.current;
+      const pc = new RTCPeerConnection({ iceServers: iceServers() });
+      pcRef.current = pc;
+      iceQueueRef.current.reset();
+      // Trilhas locais (ou transceivers vazios, para receber mesmo sem câmera).
+      const stream = streamRef.current;
+      const videoTrack = stream?.getVideoTracks()[0];
+      const audioTrack = stream?.getAudioTracks()[0];
+      if (videoTrack) pc.addTrack(videoTrack, stream!);
+      else pc.addTransceiver("video", { direction: "sendrecv" });
+      if (audioTrack) pc.addTrack(audioTrack, stream!);
+      else pc.addTransceiver("audio", { direction: "sendrecv" });
+
+      pc.ontrack = (event) => {
+        const [remoteStream] = event.streams;
+        if (remoteVideoRef.current && remoteStream) {
+          remoteVideoRef.current.srcObject = remoteStream;
+          remoteVideoRef.current.play().catch(() => { /* autoplay: o clique em qualquer botão retoma */ });
+        }
+        if (event.track.kind === "video") {
+          setRemoteCam(!event.track.muted);
+          event.track.onunmute = () => setRemoteCam(true);
+          event.track.onmute = () => setRemoteCam(false);
+          event.track.onended = () => setRemoteCam(false);
+        }
+      };
+      pc.onicecandidate = (event) => {
+        if (event.candidate) send({ type: "ice", peerId, candidate: event.candidate.toJSON() });
+      };
+      pc.onnegotiationneeded = async () => {
+        try {
+          makingOfferRef.current = true;
+          await pc.setLocalDescription();
+          if (pc.localDescription) send({ type: "offer", peerId, sdp: pc.localDescription.toJSON() });
+        } catch { /* renegociação seguinte tenta de novo */ } finally {
+          makingOfferRef.current = false;
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        if (disposed || endedRef.current) return;
+        if (pc.connectionState === "connected") setStatus("connected");
+        else if (pc.connectionState === "connecting") setStatus("connecting");
+        else if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
+          setStatus("connecting");
+          // Reconexão: só o lado impolite reinicia o ICE, para não colidir.
+          const polite = isPolitePeer(myRole, peerId, remotePeerRef.current?.role, remotePeerRef.current?.peerId);
+          if (!polite) setTimeout(() => { if (pcRef.current === pc && pc.connectionState !== "connected" && pc.connectionState !== "closed") pc.restartIce(); }, 2500);
+        }
+      };
+      return pc;
+    }
+
+    async function handleSignal(raw: unknown) {
+      const msg = parseSignal(raw);
+      if (!msg || msg.peerId === peerId || disposed || endedRef.current) return;
+      if (msg.type === "chat") {
+        if (chatIdsRef.current.has(msg.id)) return;
+        chatIdsRef.current.add(msg.id);
+        setMessages((m) => [...m, { from: msg.name, text: msg.text }]);
+        return;
+      }
+      if (msg.type === "end") {
+        // O outro encerrou: libera câmera/mic daqui também.
+        setMessages((m) => [...m, { from: "Connect Med", text: `${msg.name || remoteName} encerrou a consulta.` }]);
+        finishLocally();
+        return;
+      }
+      if (msg.type === "bye") {
+        if (remotePeerRef.current?.peerId === msg.peerId) {
+          remotePeerRef.current = null;
+          pcRef.current?.close();
+          pcRef.current = null;
+          if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
+          setRemoteCam(false);
+          setStatus("waiting");
+        }
+        return;
+      }
+      if (msg.type === "media") { setRemoteCam(msg.cam); return; }
+      if (msg.type === "hello") {
+        const isNewPeer = remotePeerRef.current?.peerId !== msg.peerId;
+        remotePeerRef.current = { peerId: msg.peerId, role: msg.role };
+        if (isNewPeer && pcRef.current) {
+          // O outro recarregou a página: fecha o peer antigo e renegocia.
+          pcRef.current.close();
+          pcRef.current = null;
+          if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
+        }
+        setStatus((s) => (s === "connected" ? s : "connecting"));
+        ensurePeer();
+        // Responde o hello só ao recém-chegado (senão vira loop de hellos).
+        if (isNewPeer) send({ type: "hello", peerId, role: myRole, name: myName });
+        send({ type: "media", peerId, cam: camRef.current, mic: micRef.current });
+        return;
+      }
+      const pc = ensurePeer();
+      const polite = isPolitePeer(myRole, peerId, remotePeerRef.current?.role, remotePeerRef.current?.peerId);
+      try {
+        if (msg.type === "offer") {
+          const collision = makingOfferRef.current || pc.signalingState !== "stable";
+          ignoreOfferRef.current = !polite && collision;
+          if (ignoreOfferRef.current) return;
+          await pc.setRemoteDescription(msg.sdp);
+          await iceQueueRef.current.flush((c) => pc.addIceCandidate(c).catch(() => {}));
+          await pc.setLocalDescription();
+          if (pc.localDescription) send({ type: "answer", peerId, sdp: pc.localDescription.toJSON() });
+        } else if (msg.type === "answer") {
+          if (pc.signalingState === "have-local-offer") {
+            await pc.setRemoteDescription(msg.sdp);
+            await iceQueueRef.current.flush((c) => pc.addIceCandidate(c).catch(() => {}));
+          }
+        } else if (msg.type === "ice") {
+          await iceQueueRef.current.add(msg.candidate, (c) => pc.addIceCandidate(c).catch(() => {}));
+        }
+      } catch { /* sinal fora de ordem: a próxima negociação corrige */ }
+    }
+
+    async function startMedia() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        if (disposed || endedRef.current) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+        streamRef.current = stream;
+        camRef.current = true;
+        micRef.current = true;
+        setCam(true);
+        setMic(true);
+        setMediaError("");
+        if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+      } catch {
+        if (!disposed) setMediaError("Câmera/microfone não autorizados. Você ainda vê e ouve o outro participante; use “Ligar câmera” para tentar de novo.");
+      }
+    }
+
+    async function connectSupabase() {
+      const sb = getSupabase();
+      if (!sb) { setMediaError("Configuração do servidor incompleta. Recarregue a página."); return; }
+      // Canal privado exige o token da sessão no Realtime (RLS de participante).
+      const { data } = await sb.auth.getSession();
+      if (data.session?.access_token) sb.realtime.setAuth(data.session.access_token);
+      const open = (isPrivate: boolean) => new Promise<boolean>((resolve) => {
+        const channel = sb.channel(callChannelName(id), {
+          config: { private: isPrivate, broadcast: { self: false }, presence: { key: peerId } },
+        });
+        let settled = false;
+        channel
+          .on("broadcast", { event: "signal" }, ({ payload }) => { void handleSignal(payload); })
+          .on("presence", { event: "join" }, () => {
+            send({ type: "hello", peerId, role: myRole, name: myName });
+          })
+          .subscribe((channelStatus) => {
+            if (channelStatus === "SUBSCRIBED") {
+              sendRef.current = (msg) => { void channel.send({ type: "broadcast", event: "signal", payload: msg }); };
+              cleanupChannel = () => { sendRef.current = null; void sb.removeChannel(channel); };
+              void channel.track({ role: myRole, name: myName });
+              send({ type: "hello", peerId, role: myRole, name: myName });
+              if (!settled) { settled = true; resolve(true); }
+            } else if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
+              void sb.removeChannel(channel);
+              if (!settled) { settled = true; resolve(false); }
+            }
+          });
+        setTimeout(() => { if (!settled) { settled = true; resolve(false); } }, 8000);
+      });
+      const okPrivate = await open(true);
+      if (!okPrivate && !disposed) {
+        // Migration de canal privado ainda não aplicada: canal pelo UUID da
+        // consulta (não adivinhável), só com sinalização e chat.
+        const okPublic = await open(false);
+        if (!okPublic && !disposed) setMediaError("Não foi possível conectar à sala. Recarregue a página para tentar de novo.");
+      }
+    }
+
+    void (async () => {
+      await startMedia();
+      if (disposed) return;
+      await connectSupabase();
+    })();
+
+    const onPageHide = () => {
+      // Fechar a aba/navegar: avisa o outro e libera câmera/mic na hora.
+      try { send({ type: "bye", peerId }); } catch { /* página fechando */ }
+      teardownMedia();
+    };
+    window.addEventListener("pagehide", onPageHide);
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("pagehide", onPageHide);
+      try { send({ type: "bye", peerId }); } catch { /* canal já fechado */ }
+      cleanupChannel?.();
+      teardownMedia();
+    };
+    // A chamada nasce uma vez por consulta liberada; papel/nome são estáveis.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEnter, id]);
 
   async function toggleCam() {
-    if (cam) { streamRef.current?.getTracks().forEach((tr) => tr.stop()); streamRef.current = null; setCam(false); return; }
+    const stream = streamRef.current;
+    const videoTrack = stream?.getVideoTracks()[0];
+    if (videoTrack) {
+      videoTrack.enabled = !videoTrack.enabled;
+      camRef.current = videoTrack.enabled;
+      setCam(videoTrack.enabled);
+      sendRef.current?.({ type: "media", peerId: peerIdRef.current, cam: videoTrack.enabled, mic: micRef.current });
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: mic });
-      streamRef.current = stream;
-      if (videoRef.current) videoRef.current.srcObject = stream;
+      const fresh = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      streamRef.current = fresh;
+      camRef.current = true;
+      micRef.current = true;
       setCam(true);
-    } catch { /* permissão negada: mantém avatar */ }
+      setMic(true);
+      setMediaError("");
+      if (localVideoRef.current) localVideoRef.current.srcObject = fresh;
+      const pc = pcRef.current;
+      if (pc) {
+        for (const track of fresh.getTracks()) {
+          const sender = pc.getSenders().find((s) => !s.track && s.track === null && pc.getTransceivers().some((t) => t.sender === s && t.receiver.track?.kind === track.kind));
+          if (sender) await sender.replaceTrack(track);
+          else pc.addTrack(track, fresh);
+        }
+      }
+      sendRef.current?.({ type: "media", peerId: peerIdRef.current, cam: true, mic: true });
+    } catch {
+      setMediaError("Câmera/microfone não autorizados. Verifique a permissão do navegador e tente de novo.");
+    }
   }
 
-  function send() {
-    if (!draft.trim()) return;
-    setMessages((m) => [...m, { from: "Você", text: draft.trim() }]);
+  function toggleMic() {
+    const audioTrack = streamRef.current?.getAudioTracks()[0];
+    const next = audioTrack ? !audioTrack.enabled : !mic;
+    if (audioTrack) audioTrack.enabled = next;
+    micRef.current = next;
+    setMic(next);
+    sendRef.current?.({ type: "media", peerId: peerIdRef.current, cam: camRef.current, mic: next });
+  }
+
+  function sendChat() {
+    const text = draft.trim();
+    if (!text) return;
+    const msgId = crypto.randomUUID();
+    chatIdsRef.current.add(msgId);
+    setMessages((m) => [...m, { from: "Você", text, mine: true }]);
     setDraft("");
-    // Sem resposta automática em produção: chat real entra com o provedor de vídeo.
-    if (!supabaseConfigured) {
-      setTimeout(() => setMessages((m) => [...m, { from: profName, text: "Entendi. Vou registrar isso no seu prontuário." }]), 1200);
-    }
+    sendRef.current?.({ type: "chat", peerId: peerIdRef.current, id: msgId, name: myName, text });
   }
 
   function end() {
-    streamRef.current?.getTracks().forEach((tr) => tr.stop());
-    setEnded(true);
-    if (apt && supabaseConfigured) {
+    // Avisa o outro lado antes de sair; ele também libera câmera/mic.
+    sendRef.current?.({ type: "end", peerId: peerIdRef.current, name: myName });
+    if (apt) {
       // Só o médico responsável finaliza no banco; paciente apenas sai.
       finishConsultation(apt.id).catch(() => {});
     }
-    if (apt && !supabaseConfigured) {
-      updateState((s) => ({ ...s, appointments: s.appointments.map((a) => a.id === apt.id ? { ...a, status: "completed" } : a) }));
-    }
+    // Pequena espera para o aviso sair antes de fechar o canal.
+    setTimeout(finishLocally, 350);
   }
 
   if (remoteLoading) return <p className="py-16 text-center text-slate-500">Carregando sua consulta…</p>;
   if (!apt) return <p className="py-16 text-center text-slate-500">Consulta não encontrada ou sem acesso. <Link className="text-brand font-semibold" href={state.user?.role === "professional" ? "/profissional" : "/paciente"}>Voltar ao painel</Link></p>;
-  if (supabaseConfigured && !isPaymentCleared(apt.paymentStatus)) return (
+  if (!isPaymentCleared(apt.paymentStatus)) return (
     <p className="py-16 text-center text-slate-500">Consulta aguardando pagamento. <Link className="text-brand font-semibold" href="/paciente">Minhas consultas</Link></p>
   );
-  if (supabaseConfigured && apt.kind === "urgent" && apt.status === "waiting") return (
+  if (apt.kind === "urgent" && apt.status === "waiting") return (
     <p className="py-16 text-center text-slate-500">Aguardando o médico aceitar sua consulta. <Link className="text-brand font-semibold" href={`/sala-de-espera?consulta=${apt.id}`}>Voltar à sala de espera</Link></p>
   );
   if (ended) return (
     <div className="max-w-lg mx-auto py-16 text-center"><div className="card !p-10">
       <p className="text-6xl">💜</p>
       <h1 className="text-2xl font-extrabold mt-4">Consulta encerrada</h1>
-      <p className="text-slate-600 mt-2">Obrigado por usar o Connect Med. Receita digital e resumo estão no seu painel.</p>
+      <p className="text-slate-600 mt-2">Câmera e microfone foram desligados neste aparelho. Obrigado por usar o Connect Med.</p>
       <div className="flex gap-3 justify-center mt-7">
-        <Link href="/paciente" className="btn">Ver minhas consultas</Link>
+        <Link href={myRole === "professional" ? "/profissional" : "/paciente"} className="btn">Voltar ao painel</Link>
         <Link href="/agendar" className="btn-ghost">Agendar retorno</Link>
       </div>
     </div></div>
   );
 
-  const initials = profName.replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("");
+  const initials = remoteName.replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("");
   return (
     <div className="py-8">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl md:text-2xl font-extrabold">{specialtyById(apt.specialtyId)?.name} · {profName}</h1>
         <span className="chip">● {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
-        <span className="chip !bg-white border border-violet-200">Vídeo: {provider}</span>
+        <span className="chip !bg-white border border-violet-200">Vídeo: WebRTC</span>
+        <span className="chip !bg-white border border-violet-200">{callStatusLabel(status)}</span>
       </div>
+      {mediaError && <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">{mediaError}</p>}
 
       <div className="grid lg:grid-cols-3 gap-4 mt-5">
         <div className="lg:col-span-2 relative rounded-3xl overflow-hidden bg-ink aspect-video grid place-items-center">
-          {/* Profissional (remoto no provedor real; avatar no demo) */}
-          <div className="text-center text-white">
-            <span className="grid place-items-center size-24 mx-auto rounded-full bg-brand text-3xl font-display font-extrabold">{initials}</span>
-            <p className="font-semibold mt-3">{profName}</p>
-            <p className="text-sm text-violet-300">{prof?.council}</p>
-          </div>
+          {/* Outro participante (vídeo remoto real) */}
+          <video ref={remoteVideoRef} autoPlay playsInline
+            className={`absolute inset-0 size-full object-cover ${remoteCam ? "" : "hidden"}`} />
+          {!remoteCam && (
+            <div className="text-center text-white">
+              <span className="grid place-items-center size-24 mx-auto rounded-full bg-brand text-3xl font-display font-extrabold">{initials}</span>
+              <p className="font-semibold mt-3">{remoteName}</p>
+              <p className="text-sm text-violet-300">{status === "connected" ? "Câmera do outro participante desligada" : callStatusLabel(status)}</p>
+            </div>
+          )}
           {/* Sua câmera (picture-in-picture) */}
           <div className="absolute bottom-4 right-4 w-36 md:w-44 aspect-video rounded-2xl overflow-hidden bg-violet-950 border-2 border-white/30 grid place-items-center">
-            <video ref={videoRef} autoPlay muted playsInline className={`size-full object-cover ${cam ? "" : "hidden"}`} />
+            <video ref={localVideoRef} autoPlay muted playsInline className={`size-full object-cover ${cam ? "" : "hidden"}`} />
             {!cam && <span className="text-white text-2xl">🧑</span>}
           </div>
           <span className="absolute top-4 left-4 chip !bg-emerald-500 !text-white">● Ao vivo</span>
         </div>
 
-        {/* Chat da consulta */}
+        {/* Chat da consulta (sincronizado pelo canal) */}
         <aside className="card !p-4 flex flex-col min-h-80">
           <strong className="text-sm">💬 Chat da consulta</strong>
           <div className="flex-1 overflow-auto grid gap-2.5 content-start mt-3 pr-1">
             {messages.map((m, i) => (
-              <div key={i} className={`rounded-2xl px-3.5 py-2.5 text-sm max-w-[90%] ${m.from === "Você" ? "bg-brand text-white justify-self-end" : "bg-brand-soft"}`}>
+              <div key={i} className={`rounded-2xl px-3.5 py-2.5 text-sm max-w-[90%] ${m.mine ? "bg-brand text-white justify-self-end" : "bg-brand-soft"}`}>
                 <strong className="block text-xs opacity-80">{m.from}</strong>{m.text}
               </div>
             ))}
           </div>
           <div className="flex gap-2 mt-3">
             <input className="input !py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Escreva uma mensagem…" />
-            <button className="btn !px-4" onClick={send} aria-label="Enviar">➤</button>
+              onKeyDown={(e) => e.key === "Enter" && sendChat()} placeholder="Escreva uma mensagem…" />
+            <button className="btn !px-4" onClick={sendChat} aria-label="Enviar">➤</button>
           </div>
         </aside>
       </div>
 
       <div className="flex flex-wrap justify-center gap-3 mt-6">
-        <button className="btn-ghost" onClick={() => setMic((v) => !v)}>{mic ? "🎙️ Mudo" : "🎙️ Ligar microfone"}</button>
+        <button className="btn-ghost" onClick={toggleMic}>{mic ? "🎙️ Mudo" : "🎙️ Ligar microfone"}</button>
         <button className="btn-ghost" onClick={toggleCam}>{cam ? "📷 Desligar câmera" : "📷 Ligar câmera"}</button>
         <button className="btn !bg-red-600 hover:!bg-red-700" onClick={end}>📞 Encerrar consulta</button>
       </div>

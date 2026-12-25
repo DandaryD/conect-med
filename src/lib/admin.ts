@@ -1,5 +1,5 @@
 // Regras puras do painel administrativo (Etapa 1) — testáveis sem UI.
-import type { AdminRole, Appointment, DemoState, Payment } from "./types";
+import type { AdminRole, Appointment, AppState, Payment } from "./types";
 import { splitPayment } from "./utils";
 
 export const ADMIN_ROLE_LABEL: Record<AdminRole, string> = {
@@ -41,7 +41,7 @@ export function inPeriod(iso: string, period: Period, from = "", to = "", now = 
   return d >= start && d <= now;
 }
 
-export function overviewMetrics(state: DemoState, period: Period, from = "", to = "") {
+export function overviewMetrics(state: AppState, period: Period, from = "", to = "") {
   const today = new Date().toISOString().slice(0, 10);
   const appts = state.appointments.filter((a) => inPeriod(a.createdAt, period, from, to));
   const paid = state.payments.filter((p) => p.status === "paid" && inPeriod(p.createdAt, period, from, to));

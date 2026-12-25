@@ -22,16 +22,16 @@ export function slotToISO(dateISO: string, time: string): string {
 export type BookingKind = "scheduled" | "urgent";
 
 /**
- * Único perfil liberado para testar consulta sem pagamento. Isto aqui é
+ * Único perfil isento de pagamento (regra permanente). Isto aqui é
  * só para a tela não mostrar cobrança; quem concede de verdade é o banco
  * (create_booking confere o e-mail do usuário autenticado).
  */
-export const TEST_WAIVER_EMAIL = "sudosuddry@gmail.com";
-export function isTestWaiverEmail(email?: string | null): boolean {
-  return (email ?? "").trim().toLowerCase() === TEST_WAIVER_EMAIL;
+export const PAYMENT_EXEMPT_EMAIL = "sudosuddry@gmail.com";
+export function isPaymentExemptEmail(email?: string | null): boolean {
+  return (email ?? "").trim().toLowerCase() === PAYMENT_EXEMPT_EMAIL;
 }
 
-/** Pagamento confirmado ou consulta de teste liberada no banco. */
+/** Pagamento confirmado ou isenção permanente concedida no banco. */
 export function isPaymentCleared(paymentStatus?: string): boolean {
   return paymentStatus === "paid" || paymentStatus === "waived";
 }
@@ -39,7 +39,7 @@ export function isPaymentCleared(paymentStatus?: string): boolean {
 /**
  * Estado exibido ao paciente/profissional. Consulta agora só chega ao
  * médico depois do pagamento confirmado (waiting + paid) ou liberada
- * para o perfil de teste (waiting + waived).
+ * para o perfil isento (waiting + waived).
  */
 export function bookingStateLabel(kind: BookingKind, status: string, paymentStatus?: string): string {
   if (status === "cancelled") return "Cancelada";
@@ -48,11 +48,11 @@ export function bookingStateLabel(kind: BookingKind, status: string, paymentStat
   if (paymentStatus && !isPaymentCleared(paymentStatus)) return "Aguardando pagamento";
   if (kind === "urgent" && status === "waiting") {
     return paymentStatus === "waived"
-      ? "Teste sem pagamento — aguardando o médico aceitar"
+      ? "Isento de pagamento — aguardando o médico aceitar"
       : "Pago — aguardando o médico aceitar";
   }
   if (status === "waiting") return "Na sala de espera";
-  return paymentStatus === "waived" ? "Agendada — teste sem pagamento" : "Agendada e paga";
+  return paymentStatus === "waived" ? "Agendada — isento de pagamento" : "Agendada e paga";
 }
 
 /** O médico só aceita consulta agora paga/liberada e ainda aguardando. */

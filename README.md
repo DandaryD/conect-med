@@ -6,33 +6,34 @@ profissional e administrador. Visual roxo `#6d28d9` sobre fundo claro, cartões
 arredondados.
 
 **Stack:** Next.js 15 (App Router) + TypeScript + Tailwind CSS v4, API routes no
-próprio Next (deploy único e gratuito na Vercel), Supabase preparado por variáveis.
+próprio Next (deploy único e gratuito na Vercel), Supabase (Auth, Postgres com RLS e Realtime).
 
-## Rodar localmente (modo demo, sem nenhuma variável)
+## Rodar localmente
 
 ```bash
 npm install
+cp .env.example .env.local   # preencha as variáveis do Supabase
 npm run dev        # http://localhost:3000
 npm test           # testes unitários (vitest)
 npm run build      # build de produção
 ```
 
-Sem variáveis o app roda em **modo demo**: dados no `localStorage` do navegador,
-checkout aprovado na hora (nada é cobrado) e vídeo com a câmera local. Use os
-botões de login demo em `/entrar` para ver os três painéis.
+Não existe modo demo: sem as variáveis do Supabase o app mostra erro de
+configuração. Usuários, profissionais, consultas e pagamentos são sempre
+reais (banco com RLS); nada fictício é exibido nem aprovado sem cobrança.
 
 ## Páginas
 
 | Rota | O que faz |
 |---|---|
 | `/` | Landing: proposta, especialidades, como funciona, destaques |
-| `/entrar` | Login (demo: paciente / profissional / admin) |
+| `/entrar` | Login real (Supabase Auth; papel vem de public.users) |
 | `/cadastrar` | Cadastro de paciente ou profissional (profissional aguarda aprovação) |
 | `/especialidades` | Busca de especialidades e profissionais aprovados |
 | `/agendar` | Fluxo em 4 passos até o pagamento Pix/cartão |
 | `/pronto-atendimento` | Realizar consulta agora: fila sequencial de plantonistas |
 | `/sala-de-espera` | Teste de câmera/microfone antes da consulta |
-| `/consulta/[id]` | Sala de vídeo + chat (LiveKit/Daily por variáveis; fallback visual) |
+| `/consulta/[id]` | Sala de vídeo WebRTC ponto a ponto + chat sincronizado |
 | `/paciente` | Minhas consultas, receitas, cancelamento |
 | `/profissional` | Agenda, prontuário, receita com impressão/PDF |
 | `/admin` | Aprovar profissionais, consultas e financeiro |
@@ -41,7 +42,7 @@ botões de login demo em `/entrar` para ver os três painéis.
 
 Profissional aprovado ativa o **plantão** em `/profissional` (heartbeat a cada
 30s). O paciente pede **Realizar consulta agora** em `/pronto-atendimento` sem
-escolher médico; após pagamento confirmado (ou perfil de teste liberado), o
+escolher médico; após pagamento confirmado (ou perfil isento de pagamento), o
 Postgres despacha ofertas sequenciais de 25s aos plantonistas elegíveis da
 especialidade, longest-idle-first, com espera global de 5 minutos, recusa com
 redistribuição imediata, auto-pausa após 3 alertas sem resposta e auditoria em
@@ -55,20 +56,22 @@ como rede de segurança.
 ## API routes
 
 `GET /api/health` · `GET /api/specialties` · `GET /api/professionals` ·
-`GET|POST /api/appointments` · `GET /api/notifications` ·
-`POST /api/auth/demo` · `POST /api/payments/checkout` · `GET /api/admin/overview`
+`POST /api/payments/checkout` · `GET /api/admin/overview`
 
 ## Ligar produção (tudo por variáveis — ver `.env.example`)
 
-1. **Supabase** — crie o projeto, execute `supabase/schema.sql` no SQL Editor
-   (tabelas `users`, `patients`, `professionals`, `specialties`, `appointments`,
-   `payments`, `medical_records`, `prescriptions`, `notifications`, `audit_logs`,
-   com RLS) e preencha `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   e `SUPABASE_SERVICE_ROLE_KEY`. Troque o estado demo (`src/lib/store.ts`) por
-   consultas ao Supabase e o login por Supabase Auth.
-2. **Vídeo** — LiveKit (`NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`,
-   `LIVEKIT_API_SECRET`) **ou** Daily (`NEXT_PUBLIC_DAILY_DOMAIN`, `DAILY_API_KEY`).
-   O token da sala deve ser emitido numa API route no servidor.
+1. **Supabase** — projeto com as migrations de `supabase/migrations/` aplicadas
+   (tabelas com RLS, RPCs de agendamento/despacho e canal privado de
+   sinalização `20261225030000_realtime_consulta_privado.sql`) e variáveis
+   `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` na Vercel.
+2. **Vídeo** — WebRTC ponto a ponto próprio, sem provedor externo: mídia
+   direta entre os navegadores, sinalização e chat pelo Supabase Realtime
+   Broadcast no canal da consulta. STUN público por padrão; TURN opcional
+   por `NEXT_PUBLIC_TURN_URLS`/`NEXT_PUBLIC_TURN_USERNAME`/
+   `NEXT_PUBLIC_TURN_CREDENTIAL` — sem TURN, redes com NAT simétrico/CGNAT
+   podem não conectar (próximo passo: TURN gratuito limitado ou pago).
+   Ao encerrar a consulta, os dois lados param todas as tracks e fecham a
+   conexão, liberando câmera e microfone dos aparelhos.
 3. **Mercado Pago** — `MERCADO_PAGO_ACCESS_TOKEN` (+ chave pública e segredo do
    webhook). Com o token, `/api/payments/checkout` cria a preferência real
    (Pix + cartão) e redireciona; confirme o pagamento pelo webhook antes de
@@ -91,7 +94,7 @@ Segredos **nunca** vão para o código/chat: só nas variáveis da Vercel/servid
 ```
 src/app/          páginas + api/ (route handlers)
 src/components/   Header (sino), Footer, cartões
-src/lib/          types, data (seed), store (demo), supabase, integrations, utils
+src/lib/          types, data (especialidades), store (sessão real), supabase, webrtc, integrations, utils
 supabase/         schema.sql com RLS
 tests/            testes vitest
 ```
@@ -105,4 +108,13 @@ tests/            testes vitest
 
 ## Painel administrativo — Etapa 1
 
-`/admin`: sidebar, visão geral com período, profissionais/pré-cadastros (aprovar, reprovar, correção, suspender/reativar), pacientes (CPF mascarado, sem acesso clínico), consultas/agenda (reagendar com anti-conflito, cancelar com justificativa), disponibilidade, central de suporte, auditoria, administradores/permissões e recuperação de senha por link. Com Supabase ligado exige login admin e usa RLS; sem Supabase é demo local rotulado. Migration: `supabase/migrations/20261224220211_admin_etapa1.sql` (rodar no SQL Editor). Etapas 2 (financeiro/planos/relatórios) e 3 (avaliações/monitoramento) ainda não implementadas.
+`/admin`: sidebar, visão geral com período, profissionais/pré-cadastros (aprovar, reprovar, correção, suspender/reativar), pacientes (CPF mascarado, sem acesso clínico), consultas/agenda (reagendar com anti-conflito, cancelar com justificativa), disponibilidade, central de suporte, auditoria, administradores/permissões e recuperação de senha por link. Exige login admin real e usa RLS. Migration: `supabase/migrations/20261224220211_admin_etapa1.sql` (rodar no SQL Editor). Etapas 2 (financeiro/planos/relatórios) e 3 (avaliações/monitoramento) ainda não implementadas.
+
+## Pagamento e isenção
+
+Único perfil isento de pagamento, como regra permanente: a conta autenticada
+`sudosuddry@gmail.com`, conferida no banco pelo e-mail do usuário autenticado
+(`create_booking` e `request_urgent_consultation`), nunca por campo do
+cliente. Todos os demais só avançam com pagamento real confirmado; enquanto
+o Mercado Pago não estiver ligado, ficam em estado honesto de aguardando
+pagamento, sem cobrança e sem aprovação simulada.

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { PROFESSIONALS, SPECIALTIES, professionalHasSpecialty, professionalSpecialtyNames } from "@/lib/data";
+import { SPECIALTIES, professionalHasSpecialty, professionalSpecialtyNames } from "@/lib/data";
 import { formatBRL, isValidEmail, nextDays, splitPayment } from "@/lib/utils";
 
-// Testes das regras puras e da integridade do catálogo demo.
+// Testes das regras puras e da integridade do catálogo real de especialidades.
 describe("utils", () => {
   it("formata valores em BRL", () => {
     expect(formatBRL(8900)).toContain("89");
     expect(formatBRL(0)).toContain("0");
   });
   it("valida e-mails", () => {
-    expect(isValidEmail("paciente@demo.com")).toBe(true);
+    expect(isValidEmail("paciente@exemplo.com")).toBe(true);
     expect(isValidEmail("sem-arroba")).toBe(false);
     expect(isValidEmail("a@b")).toBe(false);
   });
@@ -26,14 +26,10 @@ describe("utils", () => {
   });
 });
 
-describe("catálogo demo", () => {
+describe("catálogo de especialidades", () => {
   it("toda especialidade tem preço positivo", () => {
     expect(SPECIALTIES.length).toBeGreaterThanOrEqual(10);
     for (const s of SPECIALTIES) expect(s.priceCents).toBeGreaterThan(0);
-  });
-  it("todo profissional aponta para especialidade existente", () => {
-    const ids = new Set(SPECIALTIES.map((s) => s.id));
-    for (const p of PROFESSIONALS) expect(ids.has(p.specialtyId)).toBe(true);
   });
   it("profissional com várias especialidades aparece em cada uma", () => {
     const p = { specialtyId: "clinica-geral", specialtyIds: ["clinica-geral", "cardiologia", "pediatria"] };
@@ -41,9 +37,5 @@ describe("catálogo demo", () => {
     expect(professionalHasSpecialty(p, "pediatria")).toBe(true);
     expect(professionalHasSpecialty(p, "dermatologia")).toBe(false);
     expect(professionalSpecialtyNames(p)).toContain("Cardiologia");
-  });
-  it("existe profissional pendente para testar aprovação no admin", () => {
-    expect(PROFESSIONALS.some((p) => !p.approved)).toBe(true);
-    expect(PROFESSIONALS.some((p) => p.approved && p.online)).toBe(true);
   });
 });

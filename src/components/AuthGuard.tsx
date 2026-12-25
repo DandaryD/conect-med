@@ -2,8 +2,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
-import { loadState, updateState } from "@/lib/store";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { updateState } from "@/lib/store";
+import { getSupabase } from "@/lib/supabase";
 import type { Role } from "@/lib/types";
 
 // Segunda barreira no cliente: o conteúdo protegido só monta depois de
@@ -25,13 +25,6 @@ export default function AuthGuard({ roles, children }: {
 
     async function verify() {
       setAllowed(false);
-      if (!supabaseConfigured) {
-        const local = loadState().user;
-        if (!local) return router.replace(`/entrar?next=${encodeURIComponent(pathname)}`);
-        if (!allowedRoles.includes(local.role)) return router.replace(panelHrefFor(local.role));
-        if (alive) setAllowed(true);
-        return;
-      }
       const sb = getSupabase();
       if (!sb) return router.replace("/entrar?erro=perfil");
       const { data, error } = await sb.auth.getUser();

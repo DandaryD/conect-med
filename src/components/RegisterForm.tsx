@@ -11,8 +11,7 @@ import {
   validateProfessionalRegistration,
 } from "@/lib/registration";
 import { updateState } from "@/lib/store";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
-import { uid } from "@/lib/utils";
+import { getSupabase } from "@/lib/supabase";
 
 const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 const CATEGORIES = ["Médico(a)", "Psicólogo(a)", "Nutricionista", "Fisioterapeuta", "Fonoaudiólogo(a)", "Enfermeiro(a)", "Outro profissional de saúde"];
@@ -50,36 +49,6 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
     const specialty = SPECIALTIES.find((item) => item.id === specialtyIds[0]) ?? SPECIALTIES[0];
     const council = councilLabel(form);
 
-    if (!supabaseConfigured) {
-      const userId = uid("usr");
-      if (professional) {
-        updateState((state) => ({
-          ...state,
-          user: { id: userId, name: form.name, email: form.email, role: "professional" },
-          notifications: [],
-          professionals: [...state.professionals, {
-            id: uid("prof"), name: form.name, email: form.email, phone: form.phone,
-            specialtyId: specialty.id, specialtyIds, council, bio: "",
-            rating: 5, reviews: 0, priceCents: specialty.priceCents, approved: false,
-            online: false, nextSlots: [], category: form.category, status: "pending",
-            createdAt: new Date().toISOString(), modalities,
-          }],
-        }));
-        router.replace("/profissional");
-      } else {
-        updateState((state) => ({
-          ...state,
-          user: { id: userId, name: form.name, email: form.email, role: "patient" },
-          notifications: [],
-          patients: [...state.patients, {
-            id: uid("pat"), name: form.name, email: form.email, phone: form.phone,
-            cpf: form.cpf || undefined, createdAt: new Date().toISOString(), status: "active",
-          }],
-        }));
-        router.replace("/paciente");
-      }
-      return;
-    }
 
     const sb = getSupabase();
     if (!sb) return setError("Cadastro indisponível no momento.");

@@ -1,5 +1,34 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Vídeo real sincronizado, fim do demo e isenção permanente
+
+- **Causa raiz das câmeras não sincronizadas:** a sala só abria a câmera
+  local (`getUserMedia`) e mostrava avatar do outro lado; não havia WebRTC
+  nenhum e o selo dizia "demo (câmera local)".
+- **Videochamada real:** WebRTC ponto a ponto paciente <-> profissional,
+  sinalização e chat pelo Supabase Realtime Broadcast no canal da consulta
+  (privado com RLS de participante pela migration
+  `20261225030000_realtime_consulta_privado.sql`; enquanto ela não for
+  aplicada, canal pelo UUID da consulta). Perfect negotiation (paciente
+  polite), fila de ICE, presence/hello, reconexão ao recarregar, câmera e
+  microfone automáticos ao entrar, vídeo remoto na tela grande e local no
+  PiP, mudo/câmera atuando nas tracks reais. STUN público por padrão; TURN
+  opcional por `NEXT_PUBLIC_TURN_*` (sem TURN, NAT simétrico/CGNAT pode
+  falhar).
+- **Encerrar libera câmera e microfone dos dois lados:** quem encerra avisa
+  pelo canal; os dois param todas as tracks (`readyState` ended), limpam os
+  vídeos, fecham a conexão e saem do canal. O mesmo vale ao navegar, voltar
+  ou fechar a aba, e na sala de espera.
+- **Nada de demo em todo o sistema:** removidos store demo com seed
+  fictício/localStorage, login demo, `/api/auth/demo`, consultas em memória,
+  checkout que aprovava sem cobrar, catálogo de profissionais fictícios,
+  respostas automáticas e textos/números fictícios da home. Sem variáveis
+  do Supabase, erro de configuração. Sem Mercado Pago, estado honesto de
+  aguardando pagamento, sem cobrança nem aprovação simulada.
+- **Isenção permanente:** somente `sudosuddry@gmail.com` é isento de
+  pagamento, conferido no banco pelo e-mail autenticado nos dois fluxos
+  (marcar horário e consulta agora). Nenhum outro bypass.
+
 ## 2026-12-25 — Correção: consulta agora travava com erro no banco
 
 - Ao clicar **Realizar consulta agora**, o paciente via

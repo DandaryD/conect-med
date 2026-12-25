@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EcgBackground from "@/components/EcgBackground";
+import { supabaseConfigured } from "@/lib/supabase";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +17,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Batimento ECG vermelho rolando no fundo, sobre o fundo atual do site */}
         <EcgBackground />
         <Header />
-        <main className="mx-auto max-w-6xl px-4">{children}</main>
+        <main className="mx-auto max-w-6xl px-4">{supabaseConfigured ? children : (
+          <div className="py-16 text-center">
+            <h1 className="text-2xl font-extrabold">Configuração incompleta</h1>
+            <p className="text-slate-600 mt-2">O Connect Med precisa das variáveis do Supabase para funcionar com usuários reais. Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no servidor.</p>
+          </div>
+        )}</main>
         <Footer />
       </body>
     </html>

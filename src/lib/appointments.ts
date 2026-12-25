@@ -60,7 +60,7 @@ export async function createBooking(input: {
   });
   if (error) throw new Error(error.message || "Não foi possível reservar a consulta.");
   const id = data as string;
-  // O banco decide: perfil de teste nasce 'waived' e pula o checkout;
+  // O banco decide: perfil isento nasce 'waived' e pula o checkout;
   // qualquer outro nasce 'pending'. Na dúvida, trata como pendente.
   const { data: row } = await sb.from("appointments")
     .select("payment_status").eq("id", id).maybeSingle();

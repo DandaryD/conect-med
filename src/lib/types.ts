@@ -28,11 +28,11 @@ export interface Appointment {
 }
 export interface Payment {
   id: string; appointmentId: string; amountCents: number; method: PaymentMethod;
-  status: PaymentStatus; provider: "demo" | "mercado_pago"; createdAt: string;
+  status: PaymentStatus; provider: "mercado_pago"; createdAt: string;
 }
 export interface AppNotification { id: string; title: string; body: string; read: boolean; createdAt: string; href?: string; }
 
-export interface DemoState {
+export interface AppState {
   user: User | null;
   professionals: Professional[];
   appointments: Appointment[];

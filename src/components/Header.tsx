@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { loadState, updateState, useDemoState } from "@/lib/store";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { loadState, updateState } from "@/lib/store";
+import { getSupabase } from "@/lib/supabase";
 import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
 import type { User } from "@/lib/types";
 
@@ -12,20 +12,12 @@ import type { User } from "@/lib/types";
 // Notificações/sino estão desativados por enquanto.
 
 export default function Header() {
-  const state = useDemoState();
   const router = useRouter();
   const pathname = usePathname();
   const [verifiedUser, setVerifiedUser] = useState<User | null>(null);
-  const [checking, setChecking] = useState(supabaseConfigured);
+  const [checking, setChecking] = useState(true);
 
   const verify = useCallback(async () => {
-    if (!supabaseConfigured) {
-      const local = loadState().user;
-      setVerifiedUser(local);
-      setChecking(false);
-      if (local && pathname === "/") router.replace(panelHrefFor(local.role));
-      return;
-    }
     setChecking(true);
     const sb = getSupabase();
     if (!sb) { setVerifiedUser(null); setChecking(false); return; }
@@ -59,9 +51,6 @@ export default function Header() {
 
   useEffect(() => { void verify(); }, [verify, pathname]);
   useEffect(() => {
-    if (!supabaseConfigured) setVerifiedUser(state.user);
-  }, [state.user]);
-  useEffect(() => {
     const sb = getSupabase();
     if (!sb) return;
     const { data } = sb.auth.onAuthStateChange((event) => {
@@ -88,7 +77,7 @@ export default function Header() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [router, verify]);
 
-  const user = supabaseConfigured ? verifiedUser : state.user;
+  const user = verifiedUser;
   const panelHref = panelHrefFor(user?.role);
   // Nunca mostra atalho de perfil na home nem nas telas de autenticação.
   const showUser = Boolean(user) && pathname !== "/" &&

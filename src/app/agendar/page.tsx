@@ -3,18 +3,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data";
-import { updateState, useApprovedProfessionals, useDemoState } from "@/lib/store";
+import { useApprovedProfessionals, useAppState } from "@/lib/store";
 import type { PaymentMethod } from "@/lib/types";
-import { formatBRL, formatDateBR, isValidEmail, nextDays, uid } from "@/lib/utils";
-import { freeSlots, isTestWaiverEmail, slotToISO } from "@/lib/booking";
+import { formatBRL, formatDateBR, isValidEmail, nextDays } from "@/lib/utils";
+import { freeSlots, isPaymentExemptEmail, slotToISO } from "@/lib/booking";
 import { createBooking, startCheckout } from "@/lib/appointments";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 
 // Fluxo de agendamento em 4 passos: especialidade → profissional → horário → pagamento.
-// Pagamento: chama /api/payments/checkout (Mercado Pago se configurado; senão demo).
+// Pagamento: chama /api/payments/checkout (Mercado Pago quando configurado;
+// sem ele, a consulta fica reservada com pagamento pendente, sem cobrança).
 function AgendarInner() {
   const params = useSearchParams();
-  const state = useDemoState();
+  const state = useAppState();
   const approvedProfessionals = useApprovedProfessionals();
   const [step, setStep] = useState(1);
   // Direção do último movimento: avançar entra da direita, voltar da esquerda.
@@ -36,7 +37,7 @@ function AgendarInner() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(false);
   const [waived, setWaived] = useState(false);
-  const testWaiver = isTestWaiverEmail(state.user?.email);
+  const paymentExempt = isPaymentExemptEmail(state.user?.email);
 
   const professionals = useMemo(
     () => approvedProfessionals.filter((p) => professionalHasSpecialty(p, specialtyId)),
@@ -53,10 +54,6 @@ function AgendarInner() {
   // profissional aprovado vinha sem nenhum horário para marcar.
   useEffect(() => {
     if (!professionalId) { setSlots([]); return; }
-    if (!supabaseConfigured) {
-      setSlots(freeSlots(date));
-      return;
-    }
     let active = true;
     setSlotsLoading(true);
     (async () => {
@@ -78,7 +75,6 @@ function AgendarInner() {
     if (!patientName.trim() || !isValidEmail(patientEmail)) return setError("Informe nome e um e-mail válido para confirmar.");
     setBusy(true);
     try {
-      if (supabaseConfigured) {
         // Consulta real reservada no banco com pagamento pendente; o
         // checkout só cobra quando o Mercado Pago estiver ligado.
         const booking = await createBooking({
@@ -86,7 +82,7 @@ function AgendarInner() {
           kind: "scheduled", reason, method,
         });
         const appointmentId = booking.id;
-        // Perfil de teste liberado no banco: sem checkout, sem cobrança.
+        // Perfil isento de pagamento no banco: sem checkout, sem cobrança.
         if (booking.paymentStatus === "waived") {
           setWaived(true); setPendingPayment(false); setDoneId(appointmentId); return;
         }
@@ -97,28 +93,6 @@ function AgendarInner() {
         if (checkout.checkoutUrl) { window.location.href = checkout.checkoutUrl; return; }
         setPendingPayment(checkout.paymentPending);
         setDoneId(appointmentId);
-        return;
-      }
-      const appointmentId = uid("apt");
-      // Checkout no servidor: Mercado Pago real se houver token; demo caso contrário.
-      const res = await fetch("/api/payments/checkout", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appointmentId, title: `Consulta ${spec?.name} — Connect Med`, amountCents: price, method, payerEmail: patientEmail }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Falha no pagamento");
-      if (data.checkoutUrl) { window.location.href = data.checkoutUrl; return; } // Mercado Pago
-      // Demo: grava consulta + pagamento aprovado localmente.
-      updateState((s) => ({
-        ...s,
-        appointments: [{
-          id: appointmentId, patientName, patientEmail, professionalId, specialtyId,
-          date, time, status: "scheduled", reason: reason || "Consulta agendada", kind: "scheduled",
-          createdAt: new Date().toISOString(),
-        }, ...s.appointments],
-        payments: [{ id: uid("pay"), appointmentId, amountCents: price, method, status: "paid", provider: "demo", createdAt: new Date().toISOString() }, ...s.payments],
-      }));
-      setDoneId(appointmentId);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro inesperado no pagamento.");
     } finally { setBusy(false); }
@@ -129,8 +103,8 @@ function AgendarInner() {
       <div className="card !p-10">
         <p className="text-6xl">🎉</p>
         <h1 className="text-2xl font-extrabold mt-4">{pendingPayment ? "Horário reservado!" : "Consulta confirmada!"}</h1>
-        <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name}<br />{formatDateBR(date)} às {time}{waived ? " · teste sem pagamento" : ` · ${formatBRL(price)} via ${method === "pix" ? "Pix" : "cartão"}`}{pendingPayment ? "" : supabaseConfigured ? "" : " (demo)"}</p>
-        {waived && <p className="text-emerald-800 bg-emerald-50 rounded-2xl px-4 py-3 mt-4 text-sm">Perfil de teste liberado: <strong>nenhum pagamento é necessário</strong> para esta consulta.</p>}
+        <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name}<br />{formatDateBR(date)} às {time}{waived ? " · isento de pagamento" : ` · ${formatBRL(price)} via ${method === "pix" ? "Pix" : "cartão"}`}</p>
+        {waived && <p className="text-emerald-800 bg-emerald-50 rounded-2xl px-4 py-3 mt-4 text-sm">Perfil isento de pagamento: <strong>nenhum pagamento é necessário</strong> para esta consulta.</p>}
         {pendingPayment && <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-4 text-sm">Pagamento online ainda não liberado: <strong>nenhuma cobrança foi feita</strong>. Seu horário ficou reservado aguardando pagamento em Minhas consultas.</p>}
         <div className="flex gap-3 justify-center mt-7">
           <Link href={`/sala-de-espera?consulta=${doneId}`} className="btn">Ir para sala de espera</Link>
@@ -219,7 +193,7 @@ function AgendarInner() {
             <div className="flex justify-between"><dt>Especialidade</dt><dd className="font-semibold">{spec?.name}</dd></div>
             <div className="flex justify-between"><dt>Profissional</dt><dd className="font-semibold">{professional.name}</dd></div>
             <div className="flex justify-between"><dt>Quando</dt><dd className="font-semibold">{formatDateBR(date)} às {time}</dd></div>
-            <div className="flex justify-between text-base"><dt>Total</dt><dd className="font-extrabold text-brand">{testWaiver ? "R$ 0,00 (teste)" : formatBRL(price)}</dd></div>
+            <div className="flex justify-between text-base"><dt>Total</dt><dd className="font-extrabold text-brand">{paymentExempt ? "R$ 0,00 (teste)" : formatBRL(price)}</dd></div>
           </dl>
           {!state.user && (
             <div className="grid sm:grid-cols-2 gap-4 mt-5">
@@ -227,23 +201,23 @@ function AgendarInner() {
               <div><label className="label">Seu e-mail</label><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
             </div>
           )}
-          {testWaiver
-            ? <p className="text-sm text-emerald-800 bg-emerald-50 rounded-2xl p-4 mt-5">Perfil de teste liberado: esta consulta não precisa de pagamento.</p>
+          {paymentExempt
+            ? <p className="text-sm text-emerald-800 bg-emerald-50 rounded-2xl p-4 mt-5">Perfil isento de pagamento: esta consulta não precisa de pagamento.</p>
             : <p className="label mt-5">Forma de pagamento</p>}
-          {!testWaiver && <div className="grid grid-cols-2 gap-3">
+          {!paymentExempt && <div className="grid grid-cols-2 gap-3">
             {([["pix", "⚡ Pix", "Aprovação imediata"], ["card", "💳 Cartão", "Crédito ou débito"]] as const).map(([m, t, d]) => (
               <button key={m} onClick={() => setMethod(m)} className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
                 <strong className="block">{t}</strong><span className="text-sm text-slate-600">{d}</span>
               </button>
             ))}
           </div>}
-          {!testWaiver && method === "pix" && <p className="text-sm text-slate-600 bg-violet-50 rounded-2xl p-4 mt-4">▦ QR Code Pix é gerado no checkout do Mercado Pago quando configurado. No modo demo, o pagamento é aprovado na hora, sem cobrança.</p>}
+          {!paymentExempt && method === "pix" && <p className="text-sm text-slate-600 bg-violet-50 rounded-2xl p-4 mt-4">▦ QR Code Pix é gerado no checkout do Mercado Pago quando o pagamento online estiver liberado.</p>}
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-4 py-2.5 mt-4">{error}</p>}
           <div className="flex gap-3 mt-6">
             <button className="btn-ghost" onClick={() => goToStep(3)}>← Voltar</button>
-            <button className="btn flex-1" disabled={busy} onClick={pay}>{busy ? "Processando…" : testWaiver ? "Confirmar consulta de teste" : `Pagar ${formatBRL(price)} e confirmar`}</button>
+            <button className="btn flex-1" disabled={busy} onClick={pay}>{busy ? "Processando…" : paymentExempt ? "Confirmar consulta de teste" : `Pagar ${formatBRL(price)} e confirmar`}</button>
           </div>
-          {!testWaiver && <p className="text-xs text-slate-400 mt-3 text-center">Pagamento processado pelo Mercado Pago quando configurado. Sem configuração, checkout demo — nada é cobrado.</p>}
+          {!paymentExempt && <p className="text-xs text-slate-400 mt-3 text-center">Pagamento processado pelo Mercado Pago quando liberado. Enquanto isso, nenhuma cobrança é feita e o horário fica reservado aguardando pagamento.</p>}
         </div>
       )}
     </div>

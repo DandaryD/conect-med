@@ -3,20 +3,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { updateState } from "@/lib/store";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 import { fetchProfile, userFromProfile } from "@/lib/profile";
 import { safeNextPath } from "@/lib/routes";
-import type { Role } from "@/lib/types";
-import { isValidEmail, uid } from "@/lib/utils";
+import { isValidEmail } from "@/lib/utils";
 
 // Login real pelo Supabase Auth quando configurado: papel vem de public.users.
 // Perfil ausente/inválido/suspenso encerra a sessão; nunca vira paciente.
-// Sem Supabase, somente demo local rotulado.
-const DEMO: { role: Role; label: string; name: string; email: string }[] = [
-  { role: "patient", label: "🧑 Entrar como paciente demo", name: "Paciente Demo", email: "paciente@demo.com" },
-  { role: "professional", label: "🩺 Entrar como profissional demo", name: "Dra. Ana Ribeiro", email: "ana@demo.com" },
-  { role: "admin", label: "🛡️ Entrar como administrador demo", name: "Admin Connect Med", email: "admin@demo.com" },
-];
 
 export default function Entrar() {
   const router = useRouter();
@@ -57,10 +50,6 @@ export default function Entrar() {
     return () => { alive = false; };
   }, [router]);
 
-  function loginDemo(name: string, mail: string, role: Role) {
-    updateState((s) => ({ ...s, user: { id: uid("usr"), name, email: mail, role }, notifications: [] }));
-    router.replace(safeNextPath(nextPath, role));
-  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -68,7 +57,7 @@ export default function Entrar() {
     if (!isValidEmail(email)) return setError("Informe um e-mail válido.");
     if (password.length < 6) return setError("Informe sua senha.");
     const supabase = getSupabase();
-    if (!supabase) return loginDemo(email.split("@")[0], email, "patient");
+    if (!supabase) return setError("Configuração do servidor incompleta. Tente novamente mais tarde.");
     setBusy(true);
     const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
     if (authError || !data.user) { setBusy(false); return setError("E-mail ou senha inválidos."); }
@@ -92,7 +81,7 @@ export default function Entrar() {
     setError(""); setInfo("");
     if (!isValidEmail(email)) return setError("Informe seu e-mail acima para recuperar a conta.");
     const supabase = getSupabase();
-    if (!supabase) return setError("Recuperação disponível com o Supabase ligado.");
+    if (!supabase) return setError("Configuração do servidor incompleta. Tente novamente mais tarde.");
     setBusy(true);
     await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/redefinir-senha` });
     setBusy(false);
@@ -114,14 +103,6 @@ export default function Entrar() {
           <button className="btn w-full" disabled={busy}>Entrar</button>
           <button type="button" className="text-sm text-brand font-semibold" onClick={forgot} disabled={busy}>Esqueci minha senha</button>
         </form>
-        {!supabaseConfigured && <>
-          <div className="flex items-center gap-3 my-6 text-xs text-slate-400"><span className="h-px bg-violet-100 flex-1" />MODO DEMO<span className="h-px bg-violet-100 flex-1" /></div>
-          <div className="grid gap-2.5">
-            {DEMO.map((d) => (
-              <button key={d.role} className="btn-ghost w-full" onClick={() => loginDemo(d.name, d.email, d.role)}>{d.label}</button>
-            ))}
-          </div>
-        </>}
         <p className="text-sm text-center mt-6">Ainda não tem conta? <Link href="/cadastrar" className="text-brand font-semibold">Criar conta grátis</Link></p>
       </div>
     </div>

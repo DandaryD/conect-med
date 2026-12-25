@@ -1,12 +1,10 @@
-// Integrações preparadas por variáveis de ambiente (sem segredos no código).
-// Vídeo: LiveKit ou Daily. Pagamento: Mercado Pago (Pix/cartão).
-// Sem variáveis, tudo cai para o modo demo — nada é cobrado e a sala usa câmera local.
+// Integrações reais por variáveis de ambiente (sem segredos no código).
+// Vídeo: WebRTC ponto a ponto próprio (sinalização Supabase Realtime).
+// Pagamento: Mercado Pago (Pix/cartão), só com token configurado.
 
-export type VideoProvider = "livekit" | "daily" | "demo";
+export type VideoProvider = "webrtc";
 export function videoProvider(): VideoProvider {
-  if (process.env.NEXT_PUBLIC_LIVEKIT_URL && process.env.LIVEKIT_API_KEY) return "livekit";
-  if (process.env.NEXT_PUBLIC_DAILY_DOMAIN && process.env.DAILY_API_KEY) return "daily";
-  return "demo";
+  return "webrtc";
 }
 
 export const mercadoPagoConfigured = Boolean(process.env.MERCADO_PAGO_ACCESS_TOKEN);
@@ -14,7 +12,7 @@ export const mercadoPagoConfigured = Boolean(process.env.MERCADO_PAGO_ACCESS_TOK
 /**
  * Cria a preferência de checkout no Mercado Pago (Pix + cartão).
  * Só é chamado no servidor e somente quando o token está configurado;
- * caso contrário a API route devolve um checkout demo.
+ * caso contrário a API route responde pagamento pendente.
  */
 export async function createMercadoPagoCheckout(input: {
   appointmentId: string; title: string; amountCents: number; payerEmail: string;

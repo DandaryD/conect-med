@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
+import { professionalSpecialtyNames } from "@/lib/data";
 import type { Professional, Specialty } from "@/lib/types";
 import { formatBRL } from "@/lib/utils";
 
@@ -16,7 +16,6 @@ export function SpecialtyCard({ s }: { s: Specialty }) {
 }
 
 export function ProfessionalCard({ p }: { p: Professional }) {
-  const spec = specialtyById(p.specialtyId);
   const initials = p.name.replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("");
   return (
     <article className="card flex flex-col">

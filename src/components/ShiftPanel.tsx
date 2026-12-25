@@ -11,7 +11,6 @@ import {
   acceptOffer, doctorHeartbeat, fetchMyOffer, rejectOffer, setDoctorShift,
   type ShiftStatus,
 } from "@/lib/dispatch-client";
-import { supabaseConfigured } from "@/lib/supabase";
 
 // Plantão do profissional aprovado: switch, heartbeat a cada 30s e modal
 // de alerta da oferta sequencial (som em loop + contagem do servidor).
@@ -47,7 +46,7 @@ export default function ShiftPanel() {
 
   // Estado inicial + heartbeat (prova presença para a fila).
   useEffect(() => {
-    if (!supabaseConfigured) return;
+    
     let active = true;
     const beat = () => doctorHeartbeat()
       .then((status) => { if (active) setShift(status); })
@@ -59,7 +58,7 @@ export default function ShiftPanel() {
 
   // Polling curto da oferta da vez; também aciona o sweeper no banco.
   useEffect(() => {
-    if (!supabaseConfigured || !shift?.isOnCall || shift.isBusy) return;
+    if (!shift?.isOnCall || shift.isBusy) return;
     let active = true;
     const poll = () => fetchMyOffer()
       .then((next) => {
@@ -138,7 +137,6 @@ export default function ShiftPanel() {
     } finally { setBusy(false); }
   }
 
-  if (!supabaseConfigured) return null;
 
   return (
     <section className="card mt-8 !border-violet-200">
