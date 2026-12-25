@@ -7,13 +7,18 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 describe("painel administrativo separado da telemedicina", () => {
   it("admin tem raiz própria, só admin, sem ECG/cabeçalho/rodapé/plantão", () => {
     const layout = read("src/app/(admin)/layout.tsx");
+    const panelLayout = read("src/app/(admin)/(painel)/layout.tsx");
     expect(layout).toContain("<html");
-    expect(layout).toContain('roles={["admin"]}');
-    expect(layout).toContain("AdminShell");
+    expect(panelLayout).toContain('roles={["admin"]}');
+    expect(panelLayout).toContain("AdminShell");
     for (const forbidden of ["EcgBackground", "Header", "Footer", "ShiftProvider", "ShiftPanel"]) {
       expect(layout).not.toContain(forbidden);
     }
-    expect(existsSync(join(process.cwd(), "src/app/(admin)/admin/page.tsx"))).toBe(true);
+    expect(existsSync(join(process.cwd(), "src/app/(admin)/(painel)/admin/page.tsx"))).toBe(true);
+    expect(existsSync(join(process.cwd(), "src/app/(admin)/admin/entrar/page.tsx"))).toBe(true);
+    expect(read("src/app/(admin)/admin/entrar/page.tsx")).toContain('audience="admin"');
+    expect(read("src/app/(telemedicina)/entrar/page.tsx")).toContain('audience="clinical"');
+    expect(read("src/components/AdminShell.tsx")).toContain('"/admin/entrar"');
     expect(existsSync(join(process.cwd(), "src/app/layout.tsx"))).toBe(false);
   });
 

@@ -23,7 +23,11 @@ export default function RedefinirSenha() {
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (updateError) return setError("Link expirado ou inválido. Peça um novo em Esqueci minha senha.");
-    router.replace("/entrar");
+    // Volta à entrada da própria superfície (clínica ou administrativa)
+    // e encerra a sessão de recuperação para exigir login novo.
+    const next = new URLSearchParams(window.location.search).get("next");
+    await supabase.auth.signOut();
+    router.replace(next === "/admin/entrar" ? "/admin/entrar" : "/entrar");
   }
 
   return (

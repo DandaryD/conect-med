@@ -27,7 +27,8 @@ reais (banco com RLS); nada fictício é exibido nem aprovado sem cobrança.
 | Rota | O que faz |
 |---|---|
 | `/` | Landing: proposta, especialidades, como funciona, destaques |
-| `/entrar` | Login real (Supabase Auth; papel vem de public.users) |
+| `/entrar` | Login clínico: somente paciente e profissional |
+| `/admin/entrar` | Login administrativo separado: somente administrador |
 | `/cadastrar` | Cadastro de paciente ou profissional (profissional aguarda aprovação) |
 | `/especialidades` | Busca de especialidades e profissionais aprovados |
 | `/agendar` | Fluxo em 4 passos até o pagamento Pix/cartão |
@@ -36,7 +37,11 @@ reais (banco com RLS); nada fictício é exibido nem aprovado sem cobrança.
 | `/consulta/[id]` | Sala de vídeo WebRTC ponto a ponto + chat sincronizado |
 | `/paciente` | Minhas consultas, receitas, cancelamento |
 | `/profissional` | Agenda, prontuário, receita com impressão/PDF |
-| `/admin` | Aprovar profissionais, consultas e financeiro |
+| `/admin` | Painel administrativo separado (sem sessão cai em `/admin/entrar`) |
+
+Subdomínio administrativo: o código já trata host `admin.*` servindo só a
+administração. Para ativar, ligar um domínio próprio na Vercel e apontar
+`admin.<domínio>` para o mesmo projeto; sem domínio, usar `/admin/entrar`.
 
 ## Plantão e despacho da consulta agora
 

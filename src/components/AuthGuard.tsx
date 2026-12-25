@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
 import { updateState } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
+import { ADMIN_LOGIN_PATH, CLINICAL_LOGIN_PATH } from "@/lib/routes";
 import type { Role } from "@/lib/types";
 
 // Segunda barreira no cliente: o conteúdo protegido só monta depois de
@@ -21,17 +22,20 @@ export default function AuthGuard({ roles, children }: {
   useEffect(() => {
     let alive = true;
     const allowedRoles = rolesKey.split(",") as Role[];
+    const loginPath = allowedRoles.length === 1 && allowedRoles[0] === "admin"
+      ? ADMIN_LOGIN_PATH
+      : CLINICAL_LOGIN_PATH;
     const clearLocalUser = () => updateState((s) => ({ ...s, user: null, notifications: [] }));
 
     async function verify() {
       setAllowed(false);
       const sb = getSupabase();
-      if (!sb) return router.replace("/entrar?erro=perfil");
+      if (!sb) return router.replace(`${loginPath}?erro=perfil`);
       const { data, error } = await sb.auth.getUser();
       if (!alive) return;
       if (error || !data.user?.email) {
         clearLocalUser();
-        return router.replace(`/entrar?next=${encodeURIComponent(pathname)}`);
+        return router.replace(`${loginPath}?next=${encodeURIComponent(pathname)}`);
       }
       try {
         const profile = await fetchProfile(sb as never, data.user.id, data.user.email);
@@ -46,7 +50,7 @@ export default function AuthGuard({ roles, children }: {
       } catch {
         await sb.auth.signOut();
         clearLocalUser();
-        if (alive) router.replace("/entrar?erro=perfil");
+        if (alive) router.replace(`${loginPath}?erro=perfil`);
       }
     }
 
@@ -67,7 +71,7 @@ export default function AuthGuard({ roles, children }: {
       if (event === "SIGNED_OUT") {
         setAllowed(false);
         clearLocalUser();
-        router.replace("/entrar");
+        router.replace(loginPath);
       }
     }) ?? { data: null };
     return () => {

@@ -105,7 +105,7 @@ export default function AdminPanel() {
   if (state.user?.role !== "admin") {
     return <div className="py-14 max-w-lg mx-auto card"><h1 className="text-2xl font-extrabold">Administração</h1>
       <p className="text-slate-600 mt-2">Acesso restrito a administradores. Entre com a conta administrativa.</p>
-      <a className="btn mt-5" href="/entrar">Entrar</a></div>;
+      <a className="btn mt-5" href="/admin/entrar">Entrar</a></div>;
   }
 
   const q = query.trim().toLowerCase();

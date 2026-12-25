@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  adminHostRedirectPath,
   authenticatedRedirectPath,
+  isAdminHost,
+  isAdminLoginPath,
   isAuthPath,
   isNoStorePath,
   isPublicPath,
+  loginPathForPath,
+  loginPathForRole,
   rolesForPath,
   safeNextPath,
   showEcgLine,
@@ -48,15 +53,49 @@ describe("roteamento seguro por perfil", () => {
   });
 
   it("home logada redireciona cada perfil ao próprio painel", () => {
-    expect(authenticatedRedirectPath("/", "admin")).toBe("/admin");
+    expect(authenticatedRedirectPath("/", "admin")).toBe("/admin/entrar");
     expect(authenticatedRedirectPath("/", "professional")).toBe("/profissional");
     expect(authenticatedRedirectPath("/", "patient")).toBe("/paciente");
-    expect(authenticatedRedirectPath("/entrar", "admin")).toBe("/admin");
+    expect(authenticatedRedirectPath("/entrar", "admin")).toBe("/admin/entrar");
     expect(authenticatedRedirectPath("/cadastrar", "patient")).toBe("/paciente");
     expect(authenticatedRedirectPath("/cadastrar/paciente", "professional")).toBe("/profissional");
     expect(authenticatedRedirectPath("/cadastrar/profissional", "patient")).toBe("/paciente");
     expect(authenticatedRedirectPath("/especialidades", "patient")).toBeNull();
     expect(authenticatedRedirectPath("/admin", "admin")).toBeNull();
+  });
+
+  it("login administrativo é separado do clínico", () => {
+    expect(isAdminLoginPath("/admin/entrar")).toBe(true);
+    expect(isAuthPath("/admin/entrar")).toBe(true);
+    expect(rolesForPath("/admin/entrar")).toBeNull();
+    expect(rolesForPath("/admin")).toEqual(["admin"]);
+    expect(loginPathForPath("/admin")).toBe("/admin/entrar");
+    expect(loginPathForPath("/paciente")).toBe("/entrar");
+    expect(loginPathForPath("/profissional")).toBe("/entrar");
+    expect(loginPathForRole("admin")).toBe("/admin/entrar");
+    expect(loginPathForRole("patient")).toBe("/entrar");
+    expect(loginPathForRole("professional")).toBe("/entrar");
+    expect(authenticatedRedirectPath("/admin/entrar", "admin")).toBe("/admin");
+    expect(authenticatedRedirectPath("/admin/entrar", "patient")).toBe("/paciente");
+    expect(authenticatedRedirectPath("/admin/entrar", "professional")).toBe("/profissional");
+    expect(authenticatedRedirectPath("/cadastrar", "admin")).toBe("/admin/entrar");
+    expect(safeNextPath("/admin/entrar", "admin")).toBe("/admin");
+    expect(safeNextPath("/admin", "patient")).toBe("/paciente");
+    expect(isNoStorePath("/admin/entrar")).toBe(true);
+    expect(showEcgLine("/admin/entrar")).toBe(false);
+  });
+
+  it("subdomínio admin.* só serve a administração", () => {
+    expect(isAdminHost("admin.conectmed.com.br")).toBe(true);
+    expect(isAdminHost("admin.conectmed.com.br:443")).toBe(true);
+    expect(isAdminHost("conect-med.vercel.app")).toBe(false);
+    expect(adminHostRedirectPath("/", "admin.conectmed.com.br")).toBe("/admin/entrar");
+    expect(adminHostRedirectPath("/entrar", "admin.conectmed.com.br")).toBe("/admin/entrar");
+    expect(adminHostRedirectPath("/paciente", "admin.conectmed.com.br")).toBe("/admin/entrar");
+    expect(adminHostRedirectPath("/admin", "admin.conectmed.com.br")).toBeNull();
+    expect(adminHostRedirectPath("/admin/entrar", "admin.conectmed.com.br")).toBeNull();
+    expect(adminHostRedirectPath("/api/admin/ops", "admin.conectmed.com.br")).toBeNull();
+    expect(adminHostRedirectPath("/", "conect-med.vercel.app")).toBeNull();
   });
 
   it("linha do ECG só na home e no login; logado fica só a grade", () => {

@@ -1,5 +1,17 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Login administrativo separado
+
+- Administrador não loga mais na rota clínica: entrada própria em
+  `/admin/entrar` (somente `role=admin`); `/entrar` aceita somente
+  paciente e profissional. Perfil da outra superfície é bloqueado e a
+  sessão recém-aberta é encerrada. Sem sessão, `/admin` cai em
+  `/admin/entrar`; sair do painel volta para `/admin/entrar`.
+- Suporte a subdomínio `admin.*`: nesse host só a administração é
+  servida (rotas clínicas redirecionam à entrada administrativa).
+  Pendência: ligar domínio próprio na Vercel/DNS — sem domínio, a
+  entrada oficial continua `/admin/entrar` no endereço atual.
+
 ## 2026-12-25 — Backoffice separado
 
 - APIs `/api/admin/*` com RBAC deny-by-default, schemas `audit`/`editorial`, auditoria append-only, operação ao vivo agregada, catálogo, metadados de prescrições e editorial. Sem Express/Socket/Redis/pgvector/planos inexistentes. 2FA TOTP pendente de MFA, sem bypass.

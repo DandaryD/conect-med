@@ -1,10 +1,12 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  adminHostRedirectPath,
   authenticatedRedirectPath,
   isAuthPath,
   isHomePath,
   isNoStorePath,
+  loginPathForPath,
   panelHrefForRole,
   rolesForPath,
 } from "@/lib/routes";
@@ -21,6 +23,15 @@ export async function middleware(request: NextRequest) {
   // Notificações desligadas por decisão do produto.
   if (pathname === "/api/notifications" || pathname.startsWith("/api/notifications/")) {
     return NextResponse.json({ error: "Notificações desativadas." }, { status: 404 });
+  }
+
+  // Subdomínio admin.* (quando houver domínio próprio): só administração.
+  const hostRedirect = adminHostRedirectPath(
+    pathname,
+    request.headers.get("host") ?? request.nextUrl.host,
+  );
+  if (hostRedirect && pathname !== hostRedirect) {
+    return NextResponse.redirect(new URL(hostRedirect, request.url));
   }
 
   const roles = rolesForPath(pathname);
@@ -64,13 +75,13 @@ export async function middleware(request: NextRequest) {
   const deny = (status: number, error: string) =>
     pathname.startsWith("/api/")
       ? noStore(NextResponse.json({ error }, { status }))
-      : redirect(new URL(`/entrar?erro=${status === 401 ? "sessao" : "perfil"}`, request.url));
+      : redirect(new URL(`${loginPathForPath(pathname)}?erro=${status === 401 ? "sessao" : "perfil"}`, request.url));
 
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) {
     if (authPage || homePage) return response;
     if (pathname.startsWith("/api/")) return deny(401, "Autenticação obrigatória.");
-    const login = new URL("/entrar", request.url);
+    const login = new URL(loginPathForPath(pathname), request.url);
     login.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     return redirect(login);
   }

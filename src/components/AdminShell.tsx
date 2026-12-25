@@ -15,7 +15,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     const { error } = await sb?.auth.signOut({ scope: "global" }) ?? { error: null };
     if (error) await sb?.auth.signOut({ scope: "local" });
     updateState((s) => ({ ...s, user: null, notifications: [] }));
-    router.replace("/entrar");
+    router.replace("/admin/entrar");
     router.refresh();
   }
 
