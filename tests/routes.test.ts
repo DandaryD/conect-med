@@ -89,6 +89,7 @@ describe("roteamento seguro por perfil", () => {
     expect(isAdminHost("admin.conectmed.com.br")).toBe(true);
     expect(isAdminHost("admin.conectmed.com.br:443")).toBe(true);
     expect(isAdminHost("conect-med.vercel.app")).toBe(false);
+    expect(isAdminHost("conect-med-admin.vercel.app")).toBe(true);
     expect(adminHostRedirectPath("/", "admin.conectmed.com.br")).toBe("/admin/entrar");
     expect(adminHostRedirectPath("/entrar", "admin.conectmed.com.br")).toBe("/admin/entrar");
     expect(adminHostRedirectPath("/paciente", "admin.conectmed.com.br")).toBe("/admin/entrar");

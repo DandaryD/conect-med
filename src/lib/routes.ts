@@ -67,7 +67,8 @@ export function loginPathForRole(role: Role) {
  */
 export function isAdminHost(hostname: string | null | undefined) {
   if (!hostname) return false;
-  return hostname.toLowerCase().split(":")[0].startsWith("admin.");
+  const host = hostname.toLowerCase().split(":")[0];
+  return host.startsWith("admin.") || host === "conect-med-admin.vercel.app";
 }
 
 export function adminHostRedirectPath(
