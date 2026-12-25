@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { professionalSpecialtyNames } from "@/lib/data";
 import type { Professional, Specialty } from "@/lib/types";
 import { formatBRL } from "@/lib/utils";
@@ -7,7 +8,7 @@ import { formatBRL } from "@/lib/utils";
 export function SpecialtyCard({ s }: { s: Specialty }) {
   return (
     <Link href={`/agendar?especialidade=${s.id}`} className="card hover:-translate-y-0.5 hover:shadow-lg transition block">
-      <span className="grid place-items-center size-12 rounded-2xl text-2xl" style={{ background: s.color }}>{s.icon}</span>
+      <span className="grid place-items-center size-12 rounded-2xl text-2xl" style={{ background: s.color }}><Icon name={s.icon} className="size-6" /></span>
       <h3 className="font-bold mt-3">{s.name}</h3>
       <p className="text-sm text-slate-600 mt-1 min-h-10">{s.description}</p>
       <p className="text-sm mt-3">a partir de <strong className="text-brand">{formatBRL(s.priceCents)}</strong></p>
@@ -27,7 +28,7 @@ export function ProfessionalCard({ p }: { p: Professional }) {
         <div className="min-w-0">
           <h3 className="font-bold leading-tight">{p.name}</h3>
           <p className="text-sm text-slate-600">{professionalSpecialtyNames(p)} · {p.council}</p>
-          <p className="text-sm mt-0.5">⭐ {p.rating.toFixed(1).replace(".", ",")} <span className="text-slate-500">({p.reviews} avaliações)</span></p>
+          <p className="text-sm mt-0.5">Nota {p.rating.toFixed(1).replace(".", ",")} <span className="text-slate-500">({p.reviews} avaliações)</span></p>
         </div>
       </div>
       <p className="text-sm text-slate-600 mt-3 flex-1">{p.bio}</p>

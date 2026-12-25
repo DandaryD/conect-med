@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 import {
   attachmentDownloadUrl, connectionQuality, documentLabel, formatElapsed,
   listAttachments, listPatientDocuments, uploadAttachment,
@@ -92,7 +93,7 @@ export default function PatientRoomPanel(p: Props) {
   if (!open) {
     return (
       <button className="btn-ghost !py-2.5 text-sm self-start" onClick={() => setOpen(true)}>
-        💬 Abrir painel
+        Abrir painel
       </button>
     );
   }
@@ -101,14 +102,14 @@ export default function PatientRoomPanel(p: Props) {
     <aside className="card !p-4 flex flex-col min-h-80 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[62vh] max-lg:shadow-2xl">
       <div className="flex items-center gap-2">
         <div className="flex gap-1.5 flex-1" role="tablist" aria-label="Painel da consulta">
-          {([["chat", "💬 Chat"], ["docs", `📄 Documentos${docs.length ? ` (${docs.length})` : ""}`], ["resumo", "🩺 Resumo"]] as [Tab, string][]).map(([key, label]) => (
+          {([["chat", "Chat"], ["docs", `Documentos${docs.length ? ` (${docs.length})` : ""}`], ["resumo", "Resumo"]] as [Tab, string][]).map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold ${tab === key ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>
               {label}
             </button>
           ))}
         </div>
-        <button className="text-slate-400 text-sm px-1" onClick={() => setOpen(false)} aria-label="Recolher painel">✕</button>
+        <button className="text-slate-400 text-sm px-1" onClick={() => setOpen(false)} aria-label="Recolher painel"><Icon name="x" className="size-4" /></button>
       </div>
 
       {tab === "chat" && (
@@ -122,7 +123,7 @@ export default function PatientRoomPanel(p: Props) {
             {attachments.map((a) => (
               <button key={a.id} onClick={() => openAttachment(a.id)}
                 className="rounded-2xl px-3.5 py-2.5 text-sm text-left bg-white border border-violet-200 max-w-[90%]">
-                📎 {a.fileName}
+                <span className="inline-flex items-center gap-1.5"><Icon name="paperclip" className="size-4" /> {a.fileName}</span>
                 <span className="block text-xs text-slate-500">
                   {a.mine ? "Enviado por você" : "Recebido"} · {(a.sizeBytes / 1024).toFixed(0)} KB · toque para abrir
                 </span>
@@ -136,11 +137,11 @@ export default function PatientRoomPanel(p: Props) {
               onChange={(e) => onFile(e.target.files?.[0])} />
             <button className="btn-ghost !px-3.5 !py-2.5" disabled={uploading}
               onClick={() => fileRef.current?.click()} aria-label="Enviar foto ou exame">
-              {uploading ? "…" : "📎"}
+              {uploading ? "…" : <Icon name="paperclip" className="size-4" />}
             </button>
             <input className="input !py-2.5" value={p.draft} onChange={(e) => p.onDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && p.onSendChat()} placeholder="Escreva uma mensagem…" />
-            <button className="btn !px-4" onClick={p.onSendChat} aria-label="Enviar">➤</button>
+            <button className="btn !px-4" onClick={p.onSendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
           </div>
           <p className="text-[11px] text-slate-400 mt-2">Foto ou PDF até 10 MB, visível só para você e o médico desta consulta.</p>
         </>
@@ -159,7 +160,7 @@ export default function PatientRoomPanel(p: Props) {
               </p>
               {d.status === "revoked"
                 ? <span className="chip !bg-red-100 !text-red-700 mt-2">REVOGADO</span>
-                : <span className="chip mt-2">Assinado ✓</span>}
+                : <span className="chip mt-2">Assinado</span>}
               {d.verificationCode && (
                 <p className="text-xs mt-2">Código de verificação: <strong>{d.verificationCode}</strong>{" "}
                   <a className="text-brand font-semibold" href={`/verificar/${d.verificationCode}`} target="_blank" rel="noopener">verificar</a>
@@ -186,7 +187,7 @@ export default function PatientRoomPanel(p: Props) {
             {p.reason && <div><dt className="text-slate-500 text-xs">Queixa informada por você</dt><dd>{p.reason}</dd></div>}
           </dl>
           <p className="text-xs text-slate-500 bg-brand-soft rounded-2xl px-3.5 py-3 mt-5">
-            🚨 Em situação grave, o atendimento online não substitui o pronto-socorro. Ligue <strong>192 (SAMU)</strong>.
+            Em situação grave, o atendimento online não substitui o pronto-socorro. Ligue <strong>192 (SAMU)</strong>.
           </p>
         </div>
       )}
@@ -194,11 +195,11 @@ export default function PatientRoomPanel(p: Props) {
       <footer className="border-t border-violet-100 mt-3 pt-3 grid gap-2 text-xs text-slate-600">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`chip ${quality.level === "fraca" ? "!bg-red-100 !text-red-700" : quality.level === "regular" ? "!bg-amber-100 !text-amber-700" : ""}`}>
-            📶 {quality.label}
+            <span className="inline-flex items-center gap-1.5"><Icon name="signal" className="size-4" /> {quality.label}</span>
           </span>
-          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onToggleMic}>{p.mic ? "🎙️ Mudo" : "🎙️ Ligar mic"}</button>
-          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onToggleCam}>{p.cam ? "📷 Desligar" : "📷 Ligar câmera"}</button>
-          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onReconnect}>🔄 Reconectar</button>
+          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onToggleMic}>{p.mic ? "Mudo" : "Ligar mic"}</button>
+          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onToggleCam}>{p.cam ? "Desligar câmera" : "Ligar câmera"}</button>
+          <button className="btn-ghost !py-1.5 !px-3 text-xs" onClick={p.onReconnect}><span className="inline-flex items-center gap-1.5"><Icon name="refresh" className="size-4" /> Reconectar</span></button>
         </div>
         {(p.devices.cameras.length > 1 || p.devices.mics.length > 1) && (
           <div className="flex flex-wrap gap-2">

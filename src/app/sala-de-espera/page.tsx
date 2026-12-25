@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { specialtyById } from "@/lib/data";
@@ -72,13 +73,13 @@ function SalaInner() {
 
       <div className="relative card !p-0 overflow-hidden mt-8 aspect-video bg-ink grid place-items-center">
         <video ref={videoRef} autoPlay muted playsInline className={`absolute inset-0 size-full object-cover ${cam ? "" : "hidden"}`} />
-        {!cam && <div className="text-white"><p className="text-6xl">🎥</p><p className="text-sm text-violet-200 mt-2">Câmera desligada — teste antes de entrar</p></div>}
+        {!cam && <div className="text-white"><p><Icon name="video" className="size-16" /></p><p className="text-sm text-violet-200 mt-2">Câmera desligada — teste antes de entrar</p></div>}
         <span className="absolute top-4 left-4 chip !bg-white/90">⏱ Aguardando há {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
       </div>
 
       <div className="flex justify-center gap-3 mt-6">
-        <button className="btn-ghost" onClick={toggleCam}>{cam ? "📷 Desligar câmera" : "📷 Testar câmera"}</button>
-        <button className="btn-ghost" onClick={() => setMic((v) => !v)}>{mic ? "🎙️ Microfone ligado" : "🔇 Microfone mudo"}</button>
+        <button className="btn-ghost" onClick={toggleCam}>{cam ? "Desligar câmera" : "Testar câmera"}</button>
+        <button className="btn-ghost" onClick={() => setMic((v) => !v)}>{mic ? "Microfone ligado" : "Microfone mudo"}</button>
       </div>
 
       <div>        <p className="mt-6"><span className="chip">{bookingStateLabel(apt.kind, apt.status, apt.paymentStatus)}</span></p></div>

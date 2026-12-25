@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { loadState, updateState } from "@/lib/store";
@@ -103,7 +104,7 @@ export default function Header() {
         className="mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[32px] border border-white/40 bg-white/70 px-4 shadow-[0_0.602px_0.602px_-1.25px_rgba(77,110,130,0.07),0_2.289px_2.289px_-2.5px_rgba(77,110,130,0.06),0_10px_10px_-3.75px_rgba(77,110,130,0.03)] backdrop-blur-[8px] sm:px-6"
       >
         <Link href={user ? panelHref : "/"} aria-label="Connect Med" className="flex shrink-0 items-center gap-2">
-          <span className="grid size-9 place-items-center rounded-2xl bg-brand text-lg text-white">✚</span>
+          <span className="grid size-9 place-items-center rounded-2xl bg-brand text-white"><Icon name="plus" className="size-5" /></span>
           <span className="font-display text-xl font-extrabold tracking-tight text-[rgb(16,39,64)]">
             Connect <span className="text-brand">Med</span>
           </span>

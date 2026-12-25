@@ -90,10 +90,10 @@ export type ShiftState = "off" | "on_call" | "busy" | "paused_absence";
 
 export function shiftStateLabel(state: ShiftState): string {
   switch (state) {
-    case "on_call": return "🟢 De plantão — aguardando consultas";
-    case "busy": return "🔴 Em atendimento";
-    case "paused_absence": return "⏸️ Plantão pausado por ausência";
-    default: return "⚪ Fora de plantão";
+    case "on_call": return "De plantão — aguardando consultas";
+    case "busy": return "Em atendimento";
+    case "paused_absence": return "Plantão pausado por ausência";
+    default: return "Fora de plantão";
   }
 }
 

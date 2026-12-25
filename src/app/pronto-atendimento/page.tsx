@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data";
@@ -85,7 +86,7 @@ export default function ProntoAtendimento() {
     const cancelled = search?.status === "cancelled" && !timedOut;
     return (
       <div className="py-12 max-w-lg mx-auto text-center"><div className="card !p-10">
-        <p className="text-6xl">{timedOut || cancelled ? "⏰" : "🔎"}</p>
+        <p className="text-[#6e25d4]"><Icon name={timedOut || cancelled ? "clock" : "search"} className="size-16" /></p>
         <h1 className="text-2xl font-extrabold mt-4">
           {timedOut ? "Nenhum médico aceitou a tempo"
             : cancelled ? "Busca cancelada"
@@ -137,7 +138,7 @@ export default function ProntoAtendimento() {
 
   return (
     <div className="py-12 max-w-2xl mx-auto">
-      <span className="chip">⚡ Consulta agora</span>
+      <span className="chip">Consulta agora</span>
       <h1 className="text-3xl md:text-4xl font-extrabold mt-3">Realizar consulta agora</h1>
       <p className="text-slate-600 mt-2">
         Escolha a especialidade{paymentExempt ? " — seu perfil isento está liberado sem pagamento" : " e faça o pagamento"}:
@@ -150,12 +151,12 @@ export default function ProntoAtendimento() {
           {SPECIALTIES.map((s) => (
             <button key={s.id} onClick={() => setSpecialtyId(s.id)}
               className={`rounded-full px-4 py-2 text-sm font-semibold cursor-pointer ${specialtyId === s.id ? "bg-brand text-white" : "bg-brand-soft text-brand-dark"}`}>
-              {s.icon} {s.name}</button>
+              <Icon name={s.icon} className="size-4" /> {s.name}</button>
           ))}
         </div>
         <p className="text-sm text-slate-600 mt-5">
           {onlineCount > 0
-            ? <>🟢 <strong>{onlineCount}</strong> profissional(is) de plantão em {spec?.name} agora.</>
+            ? <><span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-emerald-500 align-middle" /><strong>{onlineCount}</strong> profissional(is) de plantão em {spec?.name} agora.</>
             : <>Nenhum plantonista online em {spec?.name} neste momento — a busca dura até {Math.round(GLOBAL_WAIT_SECONDS / 60)} minutos e chama quem entrar de plantão.</>}
         </p>
         <div className="mt-6"><label className="label">O que você está sentindo?</label>
@@ -164,7 +165,7 @@ export default function ProntoAtendimento() {
           ? <p className="text-sm text-emerald-800 bg-emerald-50 rounded-2xl p-4 mt-5">Perfil isento de pagamento: esta consulta não precisa de pagamento.</p>
           : <p className="label mt-5">Forma de pagamento</p>}
         {!paymentExempt && <div className="grid grid-cols-2 gap-3">
-          {([["pix", "⚡ Pix"], ["card", "💳 Cartão"]] as const).map(([m, t]) => (
+          {([["pix", "Pix"], ["card", "Cartão"]] as const).map(([m, t]) => (
             <button key={m} onClick={() => setMethod(m)}
               className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
               <strong className="block">{t}</strong></button>
@@ -183,7 +184,7 @@ export default function ProntoAtendimento() {
         </p>
       </div>
       <div className="rounded-3xl bg-red-50 border border-red-100 p-5 mt-6 text-sm">
-        <strong className="text-red-700">🚨 Sinais de emergência:</strong> dor no peito, falta de ar, desmaio, sangramento intenso ou sinais de AVC — ligue <strong>192</strong> imediatamente.
+        <strong className="text-red-700">Sinais de emergência:</strong> dor no peito, falta de ar, desmaio, sangramento intenso ou sinais de AVC — ligue <strong>192</strong> imediatamente.
       </div>
     </div>
   );

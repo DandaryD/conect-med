@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { specialtyById } from "@/lib/data";
 import { fetchMyAppointments } from "@/lib/appointments";
@@ -21,12 +22,12 @@ import ProfileSidebar from "@/components/ProfileSidebar";
 // sem rascunho/nota interna — documento só signed/revoked.
 type Section = "inicio" | "consultas" | "documentos" | "anexos" | "perfil" | "financeiro";
 const MENU: { id: Section; label: string; icon: string }[] = [
-  { id: "inicio", label: "Início", icon: "🏠" },
-  { id: "consultas", label: "Minhas consultas", icon: "🗓️" },
-  { id: "documentos", label: "Receitas e documentos", icon: "💊" },
-  { id: "anexos", label: "Meus exames e anexos", icon: "📎" },
-  { id: "perfil", label: "Meu perfil e saúde", icon: "👤" },
-  { id: "financeiro", label: "Financeiro e ajuda", icon: "💳" },
+  { id: "inicio", label: "Início", icon: "home" },
+  { id: "consultas", label: "Minhas consultas", icon: "calendar" },
+  { id: "documentos", label: "Receitas e documentos", icon: "pill" },
+  { id: "anexos", label: "Meus exames e anexos", icon: "paperclip" },
+  { id: "perfil", label: "Meu perfil e saúde", icon: "user" },
+  { id: "financeiro", label: "Financeiro e ajuda", icon: "card" },
 ];
 
 type Apt = Appointment & { professionalName?: string; professionalCouncil?: string };
@@ -77,7 +78,7 @@ export default function Paciente() {
     setSaveMsg("");
     try {
       await updatePatientHealth({ phone, allergies });
-      setSaveMsg("Salvo ✓");
+      setSaveMsg("Salvo");
     } catch (e) {
       setSaveMsg(e instanceof Error ? e.message : "Não foi possível salvar.");
     }
@@ -87,7 +88,7 @@ export default function Paciente() {
     <article key={a.id} className="card !p-5">
       <div className="flex flex-wrap items-start gap-3">
         <span className="grid place-items-center size-11 rounded-2xl text-xl" style={{ background: specialtyById(a.specialtyId)?.color }}>
-          {specialtyById(a.specialtyId)?.icon}
+          <Icon name={specialtyById(a.specialtyId)?.icon} className="size-5" />
         </span>
         <div className="flex-1 min-w-48">
           <strong>{specialtyById(a.specialtyId)?.name} · {a.professionalName ?? "Aguardando médico"}</strong>
@@ -97,7 +98,7 @@ export default function Paciente() {
           </p>
           {docs.filter((d) => d.appointmentId === a.id).map((d) => (
             <p key={d.id} className="text-sm mt-1">
-              📄 {documentLabel(d.recipeType)}{d.status === "revoked" ? " (REVOGADO)" : ""}{" "}
+              {documentLabel(d.recipeType)}{d.status === "revoked" ? " (REVOGADO)" : ""}{" "}
               <a className="text-brand font-semibold" href={`/api/prescricoes/${d.id}/pdf`}>Baixar PDF</a>
             </p>
           ))}
@@ -117,7 +118,7 @@ export default function Paciente() {
     <article key={d.id} className="card !p-5">
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1 min-w-48">
-          <strong>📄 {documentLabel(d.recipeType)} — {d.professionalName}</strong>
+          <strong>{documentLabel(d.recipeType)} — {d.professionalName}</strong>
           <p className="text-sm text-slate-600">
             {d.council} · {d.signedAt ? new Date(d.signedAt).toLocaleString("pt-BR") : ""}
             {d.verificationCode ? ` · Código ${d.verificationCode}` : ""}
@@ -127,7 +128,7 @@ export default function Paciente() {
           )}
         </div>
         <span className={`chip ${d.status === "revoked" ? "!bg-red-100 !text-red-700" : ""}`}>
-          {d.status === "revoked" ? "REVOGADO" : "Assinado ✓"}
+          {d.status === "revoked" ? "REVOGADO" : "Assinado"}
         </span>
       </div>
       <a className="btn !py-2.5 text-sm mt-4 inline-block" href={`/api/prescricoes/${d.id}/pdf`}>Baixar PDF</a>
@@ -140,7 +141,7 @@ export default function Paciente() {
         onSelect={(id) => setSection(id as Section)}
         profileName={profile?.name ?? "Paciente"}
         profileSubtitle={profile?.email ?? "Conta do paciente"}
-        footer={<>🚨 Emergência: ligue <strong>192 (SAMU)</strong>. Teleconsulta não substitui pronto-socorro.</>} />
+        footer={<>Emergência: ligue <strong>192 (SAMU)</strong>. Teleconsulta não substitui pronto-socorro.</>} />
 
       <div className="min-w-0 flex-1">
         {loadError && <div className="card text-red-600 mb-4">{loadError}</div>}
@@ -148,8 +149,8 @@ export default function Paciente() {
         {section === "inicio" && (
           <>
             <div className="flex flex-wrap gap-3">
-              <Link href="/pronto-atendimento" className="btn">⚡ Realizar consulta agora</Link>
-              <Link href="/agendar" className="btn-ghost">📅 Marcar horário</Link>
+              <Link href="/pronto-atendimento" className="btn">Realizar consulta agora</Link>
+              <Link href="/agendar" className="btn-ghost">Marcar horário</Link>
             </div>
             <h2 className="text-xl font-extrabold mt-8">Próximas consultas ({upcoming.length})</h2>
             <div className="grid gap-4 mt-4">
@@ -188,7 +189,7 @@ export default function Paciente() {
               {attachments.map((a) => (
                 <article key={a.id} className="card !p-5 flex flex-wrap items-center gap-3">
                   <div className="flex-1 min-w-48">
-                    <strong>📎 {a.fileName}</strong>
+                    <strong>{a.fileName}</strong>
                     <p className="text-sm text-slate-600">
                       {new Date(a.createdAt).toLocaleString("pt-BR")} · {(a.sizeBytes / 1024).toFixed(0)} KB · {a.mine ? "enviado por você" : "recebido na consulta"}
                     </p>
@@ -244,7 +245,7 @@ export default function Paciente() {
                       {new Date(pay.createdAt).toLocaleString("pt-BR")} · {pay.method === "pix" ? "Pix" : "Cartão"}
                     </p>
                   </div>
-                  <span className="chip">{pay.status === "paid" ? "Pago ✓" : pay.status === "pending" ? "Aguardando pagamento" : pay.status}</span>
+                  <span className="chip">{pay.status === "paid" ? "Pago" : pay.status === "pending" ? "Aguardando pagamento" : pay.status}</span>
                 </article>
               ))}
               {payments.length === 0 && (

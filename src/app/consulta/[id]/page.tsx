@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { specialtyById } from "@/lib/data";
 import { useAppState } from "@/lib/store";
@@ -448,7 +449,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
   );
   if (ended) return (
     <div className="max-w-lg mx-auto py-16 text-center"><div className="card !p-10">
-      <p className="text-6xl">💜</p>
+      <p className="text-[#6e25d4]"><Icon name="heart" className="size-16" /></p>
       <h1 className="text-2xl font-extrabold mt-4">Consulta encerrada</h1>
       <p className="text-slate-600 mt-2">Câmera e microfone foram desligados neste aparelho. Obrigado por usar o Connect Med.</p>
       <div className="flex gap-3 justify-center mt-7">
@@ -463,7 +464,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     <div className="py-8">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl md:text-2xl font-extrabold">{specialtyById(apt.specialtyId)?.name} · {profName}</h1>
-        <span className="chip">● {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
+        <span className="chip"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
         <span className="chip !bg-white border border-violet-200">Vídeo: WebRTC</span>
         <span className="chip !bg-white border border-violet-200">{callStatusLabel(status)}</span>
       </div>
@@ -484,9 +485,9 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           {/* Sua câmera (picture-in-picture) */}
           <div className="absolute bottom-4 right-4 w-36 md:w-44 aspect-video rounded-2xl overflow-hidden bg-violet-950 border-2 border-white/30 grid place-items-center">
             <video ref={localVideoRef} autoPlay muted playsInline className={`size-full object-cover ${cam ? "" : "hidden"}`} />
-            {!cam && <span className="text-white text-2xl">🧑</span>}
+            {!cam && <span className="text-white"><Icon name="user" className="size-8" /></span>}
           </div>
-          <span className="absolute top-4 left-4 chip !bg-emerald-500 !text-white">● Ao vivo</span>
+          <span className="absolute top-4 left-4 chip !bg-emerald-500 !text-white"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />Ao vivo</span>
         </div>
 
         {myRole === "patient" ? (
@@ -513,7 +514,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           />
         ) : (
         <aside className="card !p-4 flex flex-col min-h-80">
-          <strong className="text-sm">💬 Chat da consulta</strong>
+          <strong className="text-sm">Chat da consulta</strong>
           <div className="flex-1 overflow-auto grid gap-2.5 content-start mt-3 pr-1">
             {messages.map((m, i) => (
               <div key={i} className={`rounded-2xl px-3.5 py-2.5 text-sm max-w-[90%] ${m.mine ? "bg-brand text-white justify-self-end" : "bg-brand-soft"}`}>
@@ -524,16 +525,16 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           <div className="flex gap-2 mt-3">
             <input className="input !py-2.5" value={draft} onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendChat()} placeholder="Escreva uma mensagem…" />
-            <button className="btn !px-4" onClick={sendChat} aria-label="Enviar">➤</button>
+            <button className="btn !px-4" onClick={sendChat} aria-label="Enviar"><Icon name="send" className="size-4" /></button>
           </div>
         </aside>
         )}
       </div>
 
       <div className="flex flex-wrap justify-center gap-3 mt-6">
-        <button className="btn-ghost" onClick={toggleMic}>{mic ? "🎙️ Mudo" : "🎙️ Ligar microfone"}</button>
-        <button className="btn-ghost" onClick={toggleCam}>{cam ? "📷 Desligar câmera" : "📷 Ligar câmera"}</button>
-        <button className="btn !bg-red-600 hover:!bg-red-700" onClick={end}>📞 Encerrar consulta</button>
+        <button className="btn-ghost" onClick={toggleMic}>{mic ? "Mudo" : "Ligar microfone"}</button>
+        <button className="btn-ghost" onClick={toggleCam}>{cam ? "Desligar câmera" : "Ligar câmera"}</button>
+        <button className="btn !bg-red-600 hover:!bg-red-700" onClick={end}>Encerrar consulta</button>
       </div>
       <p className="text-xs text-slate-400 text-center mt-4">Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.</p>
       {myRole === "professional" && (

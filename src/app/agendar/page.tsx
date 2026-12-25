@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { SPECIALTIES, professionalHasSpecialty, specialtyById } from "@/lib/data";
@@ -101,7 +102,7 @@ function AgendarInner() {
   if (doneId) return (
     <div className="max-w-lg mx-auto py-16 text-center">
       <div className="card !p-10">
-        <p className="text-6xl">🎉</p>
+        <p className="text-emerald-600"><Icon name="check" className="size-16" /></p>
         <h1 className="text-2xl font-extrabold mt-4">{pendingPayment ? "Horário reservado!" : "Consulta confirmada!"}</h1>
         <p className="text-slate-600 mt-2">{spec?.name} com {professional?.name}<br />{formatDateBR(date)} às {time}{waived ? " · isento de pagamento" : ` · ${formatBRL(price)} via ${method === "pix" ? "Pix" : "cartão"}`}</p>
         {waived && <p className="text-emerald-800 bg-emerald-50 rounded-2xl px-4 py-3 mt-4 text-sm">Perfil isento de pagamento: <strong>nenhum pagamento é necessário</strong> para esta consulta.</p>}
@@ -132,7 +133,7 @@ function AgendarInner() {
           {SPECIALTIES.map((s) => (
             <button key={s.id} onClick={() => { setSpecialtyId(s.id); setProfessionalId(""); goToStep(2); }}
               className={`card pressable !p-5 text-left cursor-pointer hover:border-brand ${specialtyId === s.id ? "!border-brand ring-4 ring-violet-100" : ""}`}>
-              <span className="text-2xl">{s.icon}</span>
+              <Icon name={s.icon} className="size-6" />
               <strong className="block mt-1">{s.name}</strong>
               <span className="text-sm text-slate-600">a partir de {formatBRL(s.priceCents)}</span>
             </button>
@@ -150,8 +151,8 @@ function AgendarInner() {
                 {p.name.replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("")}
               </span>
               <span className="flex-1 min-w-0">
-                <strong className="block">{p.name} {p.online && <span className="chip ml-1">● online</span>}</strong>
-                <span className="text-sm text-slate-600">{p.council} · ⭐ {p.rating.toFixed(1).replace(".", ",")} ({p.reviews})</span>
+                <strong className="block">{p.name} {p.online && <span className="chip ml-1"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />online</span>}</strong>
+                <span className="text-sm text-slate-600">{p.council} · Nota {p.rating.toFixed(1).replace(".", ",")} ({p.reviews})</span>
               </span>
               <strong className="text-brand">{formatBRL(p.priceCents)}</strong>
             </button>
@@ -205,7 +206,7 @@ function AgendarInner() {
             ? <p className="text-sm text-emerald-800 bg-emerald-50 rounded-2xl p-4 mt-5">Perfil isento de pagamento: esta consulta não precisa de pagamento.</p>
             : <p className="label mt-5">Forma de pagamento</p>}
           {!paymentExempt && <div className="grid grid-cols-2 gap-3">
-            {([["pix", "⚡ Pix", "Aprovação imediata"], ["card", "💳 Cartão", "Crédito ou débito"]] as const).map(([m, t, d]) => (
+            {([["pix", "Pix", "Aprovação imediata"], ["card", "Cartão", "Crédito ou débito"]] as const).map(([m, t, d]) => (
               <button key={m} onClick={() => setMethod(m)} className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
                 <strong className="block">{t}</strong><span className="text-sm text-slate-600">{d}</span>
               </button>

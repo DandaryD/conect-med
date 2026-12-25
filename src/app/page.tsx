@@ -3,6 +3,7 @@
 // ordem, proporção e movimento da referência institucional indicada por Sudo,
 // trocando marca, textos e imagens por Connect Med próprios.
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
 import { SPECIALTIES, professionalSpecialtyNames, specialtyById } from "@/lib/data";
 import { useApprovedProfessionals } from "@/lib/store";
@@ -23,30 +24,30 @@ function useReveal() {
 
 const ROTATING = ["suas consultas", "seus exames", "sua vida"];
 const AUDIENCES = [
-  { eyebrow: "Para empregadores", title: "O benefício de saúde que o RH consegue medir", text: "Melhor experiência para colaboradores e eficiência de verdade para a gestão.", grad: "from-[#6e25d4] to-[#8e64fc]", icon: "🏢" },
-  { eyebrow: "Para operadoras", title: "Lidere a transformação digital na saúde", text: "Menos sinistralidade, mais satisfação e vantagem competitiva para o seu portfólio.", grad: "from-[#102740] to-[#1f3c59]", icon: "🛡️" },
-  { eyebrow: "Para parceiros", title: "Agregue valor às suas ofertas com a nossa inteligência", text: "Ideal para corretoras, revendedoras, cartões de saúde ou benefícios.", grad: "from-[#501c96] to-[#dc224f]", icon: "🤝" },
+  { eyebrow: "Para empregadores", title: "O benefício de saúde que o RH consegue medir", text: "Melhor experiência para colaboradores e eficiência de verdade para a gestão.", grad: "from-[#6e25d4] to-[#8e64fc]", icon: "building" },
+  { eyebrow: "Para operadoras", title: "Lidere a transformação digital na saúde", text: "Menos sinistralidade, mais satisfação e vantagem competitiva para o seu portfólio.", grad: "from-[#102740] to-[#1f3c59]", icon: "shield" },
+  { eyebrow: "Para parceiros", title: "Agregue valor às suas ofertas com a nossa inteligência", text: "Ideal para corretoras, revendedoras, cartões de saúde ou benefícios.", grad: "from-[#501c96] to-[#dc224f]", icon: "handshake" },
 ];
 const RESOURCES = [
-  ["🩺", "Cuidado completo", "Especialidades médicas disponíveis para agendar ainda hoje."],
-  ["🧠", "Cuidado multidisciplinar", "Psicólogos, nutricionistas, enfermeiros e mais, no mesmo lugar."],
-  ["👩‍⚕️", "Equipe capacitada", "Profissionais treinados para o atendimento online."],
-  ["📱", "Tecnologia própria", "Plataforma segura, amigável e sempre atualizada."],
-  ["🤖", "Inteligência artificial", "Assistente que ajuda a organizar sintomas, exames e rotina."],
-  ["🔬", "Rigor científico", "Protocolos próprios com resultados acompanhados de perto."],
-  ["💊", "Programa de benefícios", "Medicamentos e exames por menos, ou até de graça."],
+  ["stethoscope", "Cuidado completo", "Especialidades médicas disponíveis para agendar ainda hoje."],
+  ["brain", "Cuidado multidisciplinar", "Psicólogos, nutricionistas, enfermeiros e mais, no mesmo lugar."],
+  ["user", "Equipe capacitada", "Profissionais treinados para o atendimento online."],
+  ["phone", "Tecnologia própria", "Plataforma segura, amigável e sempre atualizada."],
+  ["bot", "Inteligência artificial", "Assistente que ajuda a organizar sintomas, exames e rotina."],
+  ["microscope", "Rigor científico", "Protocolos próprios com resultados acompanhados de perto."],
+  ["pill", "Programa de benefícios", "Medicamentos e exames por menos, ou até de graça."],
 ];
 const SOLUTIONS = [
-  ["Hospital digital Connect Med", "Jornadas de saúde contínuas, com a melhor experiência para pacientes e eficiência para empresas.", "🏥"],
-  ["Pronto atendimento", "Atendimento ágil de demanda espontânea, disponível 24h por dia, 7 dias por semana.", "⚡"],
-  ["Gestão populacional", "Inteligência de dados que garante visão completa do cuidado e otimização de custos.", "📊"],
-  ["Atenção primária", "Linhas de cuidado especiais para pacientes crônicos, com foco em qualidade de vida.", "❤️"],
-  ["Saúde mental", "Psicologia e psiquiatria online integradas à jornada de cuidado.", "🧠"],
+  ["Hospital digital Connect Med", "Jornadas de saúde contínuas, com a melhor experiência para pacientes e eficiência para empresas.", "hospital"],
+  ["Pronto atendimento", "Atendimento ágil de demanda espontânea, disponível 24h por dia, 7 dias por semana.", "bolt"],
+  ["Gestão populacional", "Inteligência de dados que garante visão completa do cuidado e otimização de custos.", "chart"],
+  ["Atenção primária", "Linhas de cuidado especiais para pacientes crônicos, com foco em qualidade de vida.", "heart"],
+  ["Saúde mental", "Psicologia e psiquiatria online integradas à jornada de cuidado.", "brain"],
 ];
 const STORIES = [
-  ["Privacidade", "Sua consulta é só sua.", "Vídeo ponto a ponto entre paciente e profissional, sem gravação e com acesso restrito aos participantes da consulta.", "🔒", "Compromisso Connect Med"],
-  ["Profissionais verificados", "Só atende quem foi aprovado.", "Todo profissional passa por análise da administração antes de aparecer para agendamento e pronto atendimento.", "✓", "Compromisso Connect Med"],
-  ["Sem sair de casa", "Consulta, chat e receita no mesmo lugar.", "Agende, entre na sala de vídeo, converse pelo chat e receba orientações e receita ao final do atendimento.", "💜", "Compromisso Connect Med"],
+  ["Privacidade", "Sua consulta é só sua.", "Vídeo ponto a ponto entre paciente e profissional, sem gravação e com acesso restrito aos participantes da consulta.", "lock", "Compromisso Connect Med"],
+  ["Profissionais verificados", "Só atende quem foi aprovado.", "Todo profissional passa por análise da administração antes de aparecer para agendamento e pronto atendimento.", "check", "Compromisso Connect Med"],
+  ["Sem sair de casa", "Consulta, chat e receita no mesmo lugar.", "Agende, entre na sala de vídeo, converse pelo chat e receba orientações e receita ao final do atendimento.", "heart", "Compromisso Connect Med"],
 ];
 const NEWS = [
   ["Lançamento", "Pronto atendimento digital com espera média de poucos minutos", "Como organizamos a fila para o paciente falar com um profissional sem sair de casa.", "from-[#6e25d4] to-[#a98afb]"],
@@ -56,14 +57,14 @@ const NEWS = [
 
 /* Notebook com sequência de telas próprias do Connect Med trocando ao rolar. */
 const NOTEBOOK_FRAMES = [
-  ["Início", "Olá! Como podemos cuidar de você hoje?", "⚡ Pronto atendimento", "from-[#310f66] to-[#6e25d4]"],
-  ["Especialidades", "Escolha a especialidade ideal para o seu momento.", "🩺 12 especialidades", "from-[#102740] to-[#5a7896]"],
-  ["Agendamento", "Horários disponíveis hoje e nos próximos dias.", "📅 Hoje · 15h30", "from-[#501c96] to-[#8e64fc]"],
-  ["Sala de espera", "Teste câmera e microfone antes de entrar.", "🎥 Tudo pronto", "from-[#0f766e] to-[#2dd4bf]"],
-  ["Videochamada", "Converse com o profissional sem sair de casa.", "● Consulta ao vivo", "from-[#1e3a8a] to-[#60a5fa]"],
-  ["Chat seguro", "Envie exames e mensagens durante o atendimento.", "💬 Mensagem enviada", "from-[#6e25d4] to-[#dc224f]"],
-  ["Receita digital", "Receba orientações e receita ao final da consulta.", "💊 Receita disponível", "from-[#b45309] to-[#f59e0b]"],
-  ["Seu histórico", "Consultas, documentos e retornos sempre à mão.", "✓ Cuidado em dia", "from-[#065f46] to-[#34d399]"],
+  ["Início", "Olá! Como podemos cuidar de você hoje?", "Pronto atendimento", "from-[#310f66] to-[#6e25d4]"],
+  ["Especialidades", "Escolha a especialidade ideal para o seu momento.", "12 especialidades", "from-[#102740] to-[#5a7896]"],
+  ["Agendamento", "Horários disponíveis hoje e nos próximos dias.", "Hoje · 15h30", "from-[#501c96] to-[#8e64fc]"],
+  ["Sala de espera", "Teste câmera e microfone antes de entrar.", "Tudo pronto", "from-[#0f766e] to-[#2dd4bf]"],
+  ["Videochamada", "Converse com o profissional sem sair de casa.", "Consulta ao vivo", "from-[#1e3a8a] to-[#60a5fa]"],
+  ["Chat seguro", "Envie exames e mensagens durante o atendimento.", "Mensagem enviada", "from-[#6e25d4] to-[#dc224f]"],
+  ["Receita digital", "Receba orientações e receita ao final da consulta.", "Receita disponível", "from-[#b45309] to-[#f59e0b]"],
+  ["Seu histórico", "Consultas, documentos e retornos sempre à mão.", "Cuidado em dia", "from-[#065f46] to-[#34d399]"],
 ] as const;
 
 function NotebookSequence() {
@@ -171,7 +172,7 @@ export default function Home() {
         <div className="relative mx-auto max-w-7xl px-5 md:px-10 pt-14 md:pt-24 pb-16 grid lg:grid-cols-[1.05fr_.95fr] gap-14 items-center">
           <div>
             <span className="reveal inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm font-semibold">
-              <span aria-hidden>💜</span> Teleconsulta com profissionais verificados
+              <Icon name="heart" className="size-4 text-[#6e25d4]" /> Teleconsulta com profissionais verificados
             </span>
             <h1 className="reveal reveal-d1 font-display font-extrabold tracking-tight leading-[0.98] text-[3.4rem] md:text-[5.6rem] mt-8">
               Saúde<br />que conecta<br />
@@ -200,7 +201,7 @@ export default function Home() {
                 <div className="p-5 grid gap-3">
                   {featured.length === 0 && SPECIALTIES.slice(0, 3).map((sp) => (
                     <div key={sp.id} className="flex items-center gap-3 rounded-3xl glass p-3">
-                      <span className="grid place-items-center size-12 rounded-2xl bg-[#f5f3ff] text-2xl">{sp.icon}</span>
+                      <span className="grid place-items-center size-12 rounded-2xl bg-[#f5f3ff] text-2xl"><Icon name={sp.icon} className="size-6" /></span>
                       <span className="flex-1 min-w-0">
                         <strong className="block truncate text-sm">{sp.name}</strong>
                         <span className="text-xs text-[#5a7896]">{sp.description}</span>
@@ -210,16 +211,16 @@ export default function Home() {
                   ))}
                   {featured.slice(0, 3).map((p) => (
                     <div key={p.id} className="flex items-center gap-3 rounded-3xl glass p-3">
-                      <span className="grid place-items-center size-12 rounded-2xl bg-[#f5f3ff] text-2xl">{specialtyById(p.specialtyId)?.icon}</span>
+                      <span className="grid place-items-center size-12 rounded-2xl bg-[#f5f3ff] text-2xl"><Icon name={specialtyById(p.specialtyId)?.icon} className="size-6" /></span>
                       <span className="flex-1 min-w-0">
                         <strong className="block truncate text-sm">{p.name}</strong>
-                        <span className="text-xs text-[#5a7896]">{professionalSpecialtyNames(p)} · ★ {p.rating.toFixed(1).replace(".", ",")}</span>
+                        <span className="text-xs text-[#5a7896]">{professionalSpecialtyNames(p)} · Nota {p.rating.toFixed(1).replace(".", ",")}</span>
                       </span>
                       <span className="rounded-full bg-[#6e25d4] text-white text-xs font-bold px-3 py-1.5">Entrar</span>
                     </div>
                   ))}
                   <div className="rounded-3xl glass-soft p-4 text-sm flex items-center gap-3">
-                    <span className="text-2xl">💊</span>
+                    <span className="text-[#6e25d4]"><Icon name="pill" className="size-6" /></span>
                     <span><strong className="block">Receita digital</strong><span className="text-[#5a7896]">enviada ao final da consulta</span></span>
                   </div>
                 </div>
@@ -230,7 +231,7 @@ export default function Home() {
               <p className="font-display font-extrabold text-3xl text-[#6e25d4]">online</p>
             </div>
             <div data-health-parallax="16" className="floaty absolute -right-3 md:-right-12 bottom-16 rounded-3xl glass px-5 py-4 flex items-center gap-3" style={{ "--r": "3deg", animationDelay: "1.6s" } as React.CSSProperties}>
-              <span className="grid place-items-center size-11 rounded-full bg-emerald-100 text-xl">✓</span>
+              <span className="grid place-items-center size-11 rounded-full bg-emerald-100 text-emerald-700"><Icon name="check" className="size-5" /></span>
               <span className="text-sm"><strong className="block">Consulta confirmada</strong><span className="text-[#5a7896]">hoje, às 15h30</span></span>
             </div>
           </div>
@@ -277,7 +278,7 @@ export default function Home() {
         <div className="marquee-track gap-4 pr-4">
           {[...SPECIALTIES, ...SPECIALTIES].map((s, i) => (
             <Link key={`${s.id}-${i}`} href={`/agendar?especialidade=${s.id}`} className="flex items-center gap-3 shrink-0 rounded-full border border-[#ebf1f7] bg-[#fafcff] px-6 py-3.5 font-semibold transition hover:border-[#6e25d4] hover:text-[#6e25d4]">
-              <span className="text-xl">{s.icon}</span>{s.name}
+              <Icon name={s.icon} className="size-5" />{s.name}
             </Link>
           ))}
         </div>
@@ -298,7 +299,7 @@ export default function Home() {
               <div className="blob absolute bottom-0 -left-16 size-64 bg-[#dc224f]" />
             </div>
             <div className="relative">
-              <p className="text-6xl">🩺</p>
+              <p><Icon name="stethoscope" className="size-16" /></p>
               <p className="font-display font-extrabold text-3xl mt-6 leading-tight">Consulta, receita e retorno<br />sem sair de casa.</p>
               <p className="text-white/75 mt-3">Profissionais verificados, sigilo garantido e histórico sempre à mão.</p>
             </div>
@@ -323,7 +324,7 @@ export default function Home() {
         <div ref={resourcesRef} className="no-scrollbar mt-14 flex gap-6 overflow-x-auto snap-x snap-mandatory px-5 md:px-[max(2.5rem,calc((100vw-80rem)/2+2.5rem))] pb-4">
           {RESOURCES.map(([icon, title, text], i) => (
             <article key={title} className="card-lift snap-start shrink-0 w-[19rem] md:w-[22rem] rounded-[2.5rem] glass-soft p-9 min-h-80 flex flex-col">
-              <span className="grid place-items-center size-16 rounded-3xl bg-[#f5f3ff] text-3xl">{icon}</span>
+              <span className="grid place-items-center size-16 rounded-3xl bg-[#f5f3ff] text-[#6e25d4]"><Icon name={icon} className="size-8" /></span>
               <p className="text-xs font-bold uppercase tracking-[.25em] text-[#5a7896] mt-8">{String(i + 1).padStart(2, "0")}</p>
               <h3 className="font-display font-extrabold text-2xl mt-2">{title}</h3>
               <p className="text-[#5a7896] mt-3 leading-relaxed">{text}</p>
@@ -345,8 +346,8 @@ export default function Home() {
             </h2>
             <p className="reveal reveal-d1 text-lg text-white/70 mt-6 max-w-lg">Agende, entre na consulta, receba a receita e acompanhe seu histórico de onde estiver.</p>
             <div className="reveal reveal-d2 flex flex-wrap gap-4 mt-10">
-              {[" App Store", "▶ Google Play"].map((s) => (
-                <span key={s} className="inline-flex items-center gap-2 rounded-2xl glass text-[#041526] font-bold px-6 py-3.5">{s}<span className="text-amber-500">★ 4,8</span></span>
+              {["App Store", "Google Play"].map((s) => (
+                <span key={s} className="inline-flex items-center gap-2 rounded-2xl glass text-[#041526] font-bold px-6 py-3.5">{s}<span className="inline-flex items-center gap-1 text-amber-500"><Icon name="star" className="size-4" /> 4,8</span></span>
               ))}
             </div>
           </div>
@@ -362,8 +363,8 @@ export default function Home() {
                   <span className="pulse-ring inline-flex mt-4 rounded-full bg-white text-[#501c96] font-bold text-sm px-5 py-2.5">Entrar na sala</span>
                 </div>
                 <div className="grid grid-cols-3 gap-3 mt-5 text-center text-xs font-semibold">
-                  {[["⚡", "Pronto"], ["📅", "Agendar"], ["💊", "Receitas"]].map(([i, t]) => (
-                    <span key={t} className="rounded-3xl glass-soft py-4"><span className="block text-2xl mb-1">{i}</span>{t}</span>
+                  {[["bolt", "Pronto"], ["calendar", "Agendar"], ["pill", "Receitas"]].map(([i, t]) => (
+                    <span key={t} className="rounded-3xl glass-soft py-4"><span className="mb-1 grid place-items-center text-[#6e25d4]"><Icon name={i} className="size-6" /></span>{t}</span>
                   ))}
                 </div>
                 <p className="mt-auto text-center text-xs text-[#5a7896] pt-8">Suporte 24h, 7 dias por semana</p>
@@ -379,7 +380,7 @@ export default function Home() {
           <div className="zoom-inner absolute inset-0" aria-hidden>
             <div className="blob absolute -top-24 right-0 size-[26rem] bg-[#6e25d4] opacity-70" />
             <div className="blob absolute bottom-0 left-1/4 size-72 bg-[#dc224f] opacity-50" />
-            <div className="absolute right-10 top-14 hidden md:grid place-items-center size-56 rounded-full bg-white/10 border border-white/20 text-8xl">👩‍⚕️</div>
+            <div className="absolute right-10 top-14 hidden md:grid place-items-center size-56 rounded-full bg-white/10 border border-white/20 "><Icon name="stethoscope" className="size-28" /></div>
           </div>
           <div className="relative p-10 md:p-16 max-w-3xl">
             <p className="text-sm font-bold uppercase tracking-[.25em] text-[#a98afb]">Connect Med para empresas</p>
@@ -394,7 +395,7 @@ export default function Home() {
           {AUDIENCES.map((a, i) => (
             <article key={a.eyebrow} className={`reveal reveal-d${i} card-lift img-zoom relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br ${a.grad} text-white p-10 min-h-96 flex flex-col`}>
               <div className="zoom-inner absolute -right-16 -top-16 size-56 rounded-full bg-white/15" aria-hidden />
-              <span className="relative text-5xl">{a.icon}</span>
+              <Icon name={a.icon} className="relative size-12" />
               <p className="relative text-sm font-bold uppercase tracking-[.25em] text-white/75 mt-10">{a.eyebrow}</p>
               <h3 className="relative font-display font-extrabold text-[1.7rem] leading-snug mt-3">{a.title}</h3>
               <p className="relative text-white/85 mt-4 flex-1 leading-relaxed">{a.text}</p>
@@ -433,7 +434,7 @@ export default function Home() {
                   <div>
                     <div className="pb-10 pl-12 md:pl-24 pr-2 grid md:grid-cols-[1fr_auto] gap-8 items-center">
                       <p className="text-lg text-[#5a7896] leading-relaxed max-w-2xl">{text}</p>
-                      <span className="hidden md:grid place-items-center size-32 rounded-[2rem] bg-[#f5f3ff] text-6xl">{icon}</span>
+                      <span className="hidden md:grid place-items-center size-32 rounded-[2rem] bg-[#f5f3ff] text-[#6e25d4]"><Icon name={icon} className="size-16" /></span>
                     </div>
                     {open && <div key={`bar-${solution}-${tick}`} className="progress-anim h-1 bg-[#6e25d4] rounded-full" />}
                   </div>
@@ -507,7 +508,7 @@ export default function Home() {
               <div className={`img-zoom relative h-56 bg-gradient-to-br ${grad} overflow-hidden`}>
                 <div className="zoom-inner absolute inset-0" aria-hidden>
                   <div className="blob absolute -right-10 -top-10 size-48 bg-white/25" />
-                  <span className="absolute left-8 bottom-6 text-6xl">{["📰", "📱", "🏆"][i]}</span>
+                  <span className="absolute left-8 bottom-6 text-white"><Icon name={["news", "phone", "trophy"][i]} className="size-16" /></span>
                 </div>
                 <span className="absolute left-6 top-6 rounded-full bg-white px-4 py-1.5 text-xs font-bold">{tag}</span>
               </div>
@@ -527,7 +528,7 @@ export default function Home() {
           <p className="relative text-white/75 text-lg mt-5">Sem fila, sem deslocamento, com profissionais verificados.</p>
           <div className="relative flex flex-wrap justify-center gap-4 mt-10">
             <Link href="/agendar" className="rounded-full bg-white text-[#310f66] font-bold text-lg px-9 py-4 transition hover:-translate-y-0.5">Agendar consulta</Link>
-            <Link href="/pronto-atendimento" className="rounded-full border-2 border-white/40 font-bold text-lg px-9 py-4 transition hover:bg-white/10 hover:-translate-y-0.5">⚡ Pronto atendimento</Link>
+            <Link href="/pronto-atendimento" className="rounded-full border-2 border-white/40 font-bold text-lg px-9 py-4 transition hover:bg-white/10 hover:-translate-y-0.5">Pronto atendimento</Link>
           </div>
         </div>
       </section>

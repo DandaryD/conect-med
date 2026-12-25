@@ -1,5 +1,17 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Sem emojis no sistema
+
+- Todos os emojis removidos da interface (home, login, cadastro,
+  paciente, profissional, admin, sala de consulta, prescrição e
+  textos de status). No lugar: ícones vetoriais próprios em SVG
+  (`src/components/Icon.tsx`), pontos de status em CSS e texto limpo
+  (ex.: "Nota 4,8" em vez de estrela).
+- Especialidades e menus guardam nome semântico de ícone
+  (`stethoscope`, `calendar` etc.), inclusive no seed do banco.
+- Teste de regressão `tests/no-emoji.test.ts` varre `src/` e falha
+  se algum emoji voltar.
+
 ## 2026-12-25 — ECG: linha só na home e no login
 
 - Animação da linha de batimento cardíaco mantida apenas na página
@@ -95,7 +107,7 @@
 ## 2026-12-25 — Painel do paciente sem saudação
 
 - Removido, a pedido de Sudo, o bloco de saudação do painel do paciente
-  ("Olá, {nome} 👋" / "Suas consultas, receitas e histórico em um só
+  ("Olá, {nome} " / "Suas consultas, receitas e histórico em um só
   lugar."). Botões Marcar horário e Consulta agora mantidos.
 
 ## 2026-12-25 — Vídeo real sincronizado, fim do demo e isenção permanente

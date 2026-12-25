@@ -228,16 +228,16 @@ create policy audit_admin_read on public.audit_logs
 
 -- Seed das especialidades (mesmo catálogo do modo demo)
 insert into public.specialties (id, name, icon, description, price_cents) values
-  ('clinica-geral','Clínica Geral','🩺','Avaliação completa e encaminhamentos.',8900),
-  ('pediatria','Pediatria','🧒','Saúde de bebês, crianças e adolescentes.',9900),
-  ('psicologia','Psicologia','🧠','Terapia online sigilosa.',11900),
-  ('psiquiatria','Psiquiatria','💬','Saúde mental e sono.',17900),
-  ('dermatologia','Dermatologia','✨','Pele, cabelo e unhas.',13900),
-  ('ginecologia','Ginecologia','🌸','Saúde da mulher.',14900),
-  ('cardiologia','Cardiologia','❤️','Prevenção cardiovascular.',16900),
-  ('nutricao','Nutrição','🥗','Plano alimentar personalizado.',9900),
-  ('ortopedia','Ortopedia','🦴','Dores articulares e coluna.',14900),
-  ('endocrinologia','Endocrinologia','⚖️','Diabetes, tireoide e metabolismo.',15900),
-  ('oftalmologia','Oftalmologia','👁️','Visão e triagem ocular.',13900),
-  ('fisioterapia','Fisioterapia','🏃','Reabilitação guiada em casa.',8900)
+  ('clinica-geral','Clínica Geral','stethoscope','Avaliação completa e encaminhamentos.',8900),
+  ('pediatria','Pediatria','child','Saúde de bebês, crianças e adolescentes.',9900),
+  ('psicologia','Psicologia','brain','Terapia online sigilosa.',11900),
+  ('psiquiatria','Psiquiatria','chat','Saúde mental e sono.',17900),
+  ('dermatologia','Dermatologia','sparkles','Pele, cabelo e unhas.',13900),
+  ('ginecologia','Ginecologia','flower','Saúde da mulher.',14900),
+  ('cardiologia','Cardiologia','heart','Prevenção cardiovascular.',16900),
+  ('nutricao','Nutrição','leaf','Plano alimentar personalizado.',9900),
+  ('ortopedia','Ortopedia','bone','Dores articulares e coluna.',14900),
+  ('endocrinologia','Endocrinologia','scale','Diabetes, tireoide e metabolismo.',15900),
+  ('oftalmologia','Oftalmologia','eye','Visão e triagem ocular.',13900),
+  ('fisioterapia','Fisioterapia','activity','Reabilitação guiada em casa.',8900)
 on conflict (id) do nothing;

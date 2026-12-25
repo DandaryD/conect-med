@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 import { getSupabase } from "@/lib/supabase";
 import {
   RECIPE_TYPE_LABELS,
@@ -206,7 +207,7 @@ export default function PrescriptionPanel({
 
   return (
     <div className="mt-6 border-t border-violet-100 pt-5">
-      <h3 className="font-extrabold">💊 Prescrição</h3>
+      <h3 className="flex items-center gap-2 font-extrabold"><Icon name="pill" className="size-5" /> Prescrição</h3>
       {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
       {notice && <p className="text-sm text-emerald-700 mt-2">{notice}</p>}
 
@@ -340,7 +341,7 @@ export default function PrescriptionPanel({
       {prescription && prescription.status !== "draft" && (
         <div className="grid gap-3 mt-3 text-sm">
           <p>
-            Status: <strong>{prescription.status === "signed" ? "Assinada e emitida ✓" : prescription.status === "revoked" ? "REVOGADA" : prescription.status}</strong>
+            Status: <strong>{prescription.status === "signed" ? "Assinada e emitida" : prescription.status === "revoked" ? "REVOGADA" : prescription.status}</strong>
             {prescription.verificationCode && <> · Código: <strong>{prescription.verificationCode}</strong></>}
           </p>
           {prescription.items.map((item, index) => (

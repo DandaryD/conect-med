@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import { usePathname } from "next/navigation";
 // Rodapé institucional amplo, no mesmo desenho da referência: ajuda,
 // colunas de conteúdo/institucional, app e aviso de emergência.
@@ -21,11 +22,11 @@ export default function Footer() {
           <p className="font-display font-extrabold text-3xl">Connect <span className="text-[#a98afb]">Med</span></p>
           <p className="text-white/65 mt-4 max-w-sm leading-relaxed">Precisa de ajuda? Suporte 24h por dia, 7 dias por semana, no app ou com o nosso time.</p>
           <div className="flex flex-wrap gap-3 mt-7">
-            <span className="rounded-2xl bg-white text-[#041526] font-bold px-5 py-3"> App Store <span className="text-amber-500">★ 4,8</span></span>
-            <span className="rounded-2xl bg-white text-[#041526] font-bold px-5 py-3">▶ Google Play</span>
+            <span className="rounded-2xl bg-white text-[#041526] font-bold px-5 py-3"> App Store <span className="inline-flex items-center gap-1 text-amber-500"><Icon name="star" className="size-4" /> 4,8</span></span>
+            <span className="rounded-2xl bg-white text-[#041526] font-bold px-5 py-3">Google Play</span>
           </div>
           <div className="rounded-3xl bg-red-500/10 border border-red-400/30 p-5 mt-8 max-w-sm">
-            <strong className="text-red-300">🚨 Emergência?</strong>
+            <strong className="inline-flex items-center gap-1.5 text-red-300"><Icon name="alert" className="size-4" /> Emergência?</strong>
             <p className="text-white/75 text-sm mt-1.5 leading-relaxed">Dor no peito, falta de ar intensa ou risco de vida: ligue <strong>192 (SAMU)</strong>. Teleconsulta não substitui atendimento de emergência.</p>
           </div>
         </div>

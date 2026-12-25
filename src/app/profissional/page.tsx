@@ -128,7 +128,7 @@ export default function Profissional() {
     return (
       <div className="py-8 lg:flex gap-6 items-start">
         <ProfileSidebar title="Profissional"
-          items={[{ id: "status", label: "Status de aprovação", icon: "⏳" }]}
+          items={[{ id: "status", label: "Status de aprovação", icon: "hourglass" }]}
           active="status" onSelect={() => {}}
           profileName={me.name} profileSubtitle={me.council || "Cadastro profissional"} />
         <div className="card max-w-3xl flex-1">
@@ -175,10 +175,10 @@ export default function Profissional() {
     <div className="py-8 lg:flex gap-6 items-start">
       <ProfileSidebar title="Profissional"
         items={[
-          { id: "inicio", label: "Início e plantão", icon: "🏠" },
-          { id: "agenda", label: "Minha agenda", icon: "🗓️", badge: urgentWaiting.length },
-          { id: "prontuario", label: "Prontuário e receita", icon: "💊", badge: pendingPrescriptions },
-          { id: "financeiro", label: "Financeiro", icon: "💳" },
+          { id: "inicio", label: "Início e plantão", icon: "home" },
+          { id: "agenda", label: "Minha agenda", icon: "calendar", badge: urgentWaiting.length },
+          { id: "prontuario", label: "Prontuário e receita", icon: "pill", badge: pendingPrescriptions },
+          { id: "financeiro", label: "Financeiro", icon: "card" },
         ]}
         active={section} onSelect={setSection}
         profileName={me.name}
@@ -187,9 +187,9 @@ export default function Profissional() {
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1">
           <h1 className="text-3xl font-extrabold">{me.name}</h1>
-          <p className="text-slate-600 mt-1">{professionalSpecialtyNames(me)} · {me.council} · ⭐ {me.rating.toFixed(1).replace(".", ",")} ({me.reviews})</p>
+          <p className="text-slate-600 mt-1">{professionalSpecialtyNames(me)} · {me.council} · Nota {me.rating.toFixed(1).replace(".", ",")} ({me.reviews})</p>
         </div>
-        <span className="chip !bg-emerald-100 !text-emerald-800">✓ {statusInfo.label}</span>
+        <span className="chip !bg-emerald-100 !text-emerald-800">{statusInfo.label}</span>
       </div>
 
       {section === "inicio" && <>
@@ -209,7 +209,7 @@ export default function Profissional() {
 
       {urgentWaiting.length > 0 && (
         <section className="card mt-8 !border-emerald-200 bg-emerald-50/60">
-          <h2 className="text-xl font-extrabold">⚡ Consulta agora aguardando você ({urgentWaiting.length})</h2>
+          <h2 className="text-xl font-extrabold">Consulta agora aguardando você ({urgentWaiting.length})</h2>
           <p className="text-sm text-slate-600 mt-1">Pagamento confirmado ou consulta de teste liberada. Aceite para iniciar o atendimento.</p>
           {respondError && <p className="text-sm text-red-600 mt-3">{respondError}</p>}
           <div className="grid gap-3 mt-4">
@@ -251,7 +251,7 @@ export default function Profissional() {
                   <span className="chip">{bookingStateLabel(a.kind, a.status, a.paymentStatus)}</span>
                 </div>
                 {a.status !== "completed" && a.status !== "cancelled" && isPaymentCleared(a.paymentStatus) && (
-                  <Link href={`/consulta/${a.id}`} className="btn !py-2 text-sm mt-3" onClick={(e) => e.stopPropagation()}>🎥 Iniciar atendimento</Link>
+                  <Link href={`/consulta/${a.id}`} className="btn !py-2 text-sm mt-3" onClick={(e) => e.stopPropagation()}>Iniciar atendimento</Link>
                 )}
               </article>
             ))}

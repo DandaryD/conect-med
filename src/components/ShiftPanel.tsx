@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import Icon from "@/components/Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { specialtyById } from "@/lib/data";
 import {
@@ -166,7 +167,7 @@ export default function ShiftPanel() {
       {offer && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-label="Nova consulta agora">
           <div className="card w-full max-w-md !p-7 text-center">
-            <p className="text-5xl">⚡</p>
+            <p className="text-[#6e25d4]"><Icon name="bolt" className="size-12" /></p>
             <h3 className="text-2xl font-extrabold mt-3">Consulta agora</h3>
             <p className="text-slate-600 mt-1">
               {specialtyById(offer.specialtyId)?.name ?? offer.specialtyId}
@@ -183,7 +184,7 @@ export default function ShiftPanel() {
             <p className="text-xs text-slate-400 mt-1">Dados do paciente aparecem só depois do aceite.</p>
             <button className="btn w-full mt-5 text-base" disabled={busy || secondsLeft === 0}
               onClick={() => respond(true)}>
-              ✅ Aceitar consulta
+              Aceitar consulta
             </button>
             <div className="grid grid-cols-3 gap-2 mt-3">
               {REJECT_REASONS.map((reason) => (

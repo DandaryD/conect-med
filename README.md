@@ -1,4 +1,4 @@
-# Connect Med 💜
+# Connect Med 
 
 Plataforma **original** de teleconsulta: agendamento, pronto atendimento, sala de
 espera, consulta por vídeo, prontuário, receita digital e painéis de paciente,

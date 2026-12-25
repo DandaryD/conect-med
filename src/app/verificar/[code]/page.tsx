@@ -52,7 +52,7 @@ export default async function VerificarReceita({
           </>
         ) : (
           <>
-            <p className="mt-5 text-2xl font-extrabold text-emerald-700">Receita válida ✓</p>
+            <p className="mt-5 text-2xl font-extrabold text-emerald-700">Receita válida</p>
             <dl className="mt-4 grid gap-3 text-sm">
               <div><dt className="font-bold">Emitida em</dt>
                 <dd className="text-slate-600">{verification.signedAt ? new Date(verification.signedAt).toLocaleString("pt-BR") : "—"}</dd></div>

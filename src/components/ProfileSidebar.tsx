@@ -3,6 +3,7 @@
 // estilo pedido: clara, bem arredondada, item ativo em pílula preta,
 // perfil embaixo. Desktop: abre/fecha recolhendo para trilho de ícones.
 // Mobile: gaveta lateral sobre o conteúdo, com fundo escurecido.
+import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
 
 export type SidebarItem = { id: string; label: string; icon: string; badge?: number };
@@ -51,7 +52,7 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
               aria-current={isActive ? "page" : undefined}
               onClick={() => { onSelect(item.id); setDrawer(false); }}
               className={`flex cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-semibold transition ${rail ? "justify-center !px-0" : ""} ${isActive ? "bg-ink text-white shadow-lg shadow-black/20" : "text-slate-600 hover:bg-brand-soft hover:text-brand-dark"}`}>
-              <span aria-hidden className="text-base leading-none">{item.icon}</span>
+              <Icon name={item.icon} className="size-5" />
               {!rail && <span className="flex-1">{item.label}</span>}
               {!rail && !!item.badge && (
                 <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? "bg-white text-ink" : "bg-brand text-white"}`}>{item.badge}</span>
@@ -80,7 +81,7 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
       {/* Mobile: barra com botão que abre a gaveta lateral. */}
       <div className="mb-4 flex items-center gap-3 lg:hidden">
         <button type="button" onClick={() => setDrawer(true)} aria-label="Abrir menu lateral" aria-expanded={drawer}
-          className="grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-lg text-white shadow-lg shadow-black/20">☰</button>
+          className="grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-lg text-white shadow-lg shadow-black/20"><Icon name="menu" className="size-5" /></button>
         <strong className="font-display">{items.find((i) => i.id === active)?.label ?? title}</strong>
       </div>
       {drawer && (

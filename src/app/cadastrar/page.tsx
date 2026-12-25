@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
 
 // Entrada do cadastro: cada perfil tem sua própria tela e seus dados.
 export default function Cadastrar() {
@@ -10,13 +11,13 @@ export default function Cadastrar() {
       </div>
       <div className="mt-8 grid gap-5 sm:grid-cols-2">
         <Link href="/cadastrar/paciente" className="card block transition hover:-translate-y-0.5 hover:border-brand">
-          <span className="text-4xl" aria-hidden>🧑</span>
+          <span className="text-[#6e25d4]"><Icon name="user" className="size-10" /></span>
           <h2 className="mt-4 text-2xl font-extrabold">Sou paciente</h2>
           <p className="mt-2 text-slate-600">Cadastre-se e entre direto, sem aprovação, para agendar e fazer consultas.</p>
           <span className="btn mt-6">Cadastrar como paciente</span>
         </Link>
         <Link href="/cadastrar/profissional" className="card block transition hover:-translate-y-0.5 hover:border-brand">
-          <span className="text-4xl" aria-hidden>🩺</span>
+          <span className="text-[#6e25d4]"><Icon name="stethoscope" className="size-10" /></span>
           <h2 className="mt-4 text-2xl font-extrabold">Sou profissional</h2>
           <p className="mt-2 text-slate-600">Envie seus dados e registro profissional para aprovação e acompanhe o status na sua tela.</p>
           <span className="btn mt-6">Cadastrar como profissional</span>

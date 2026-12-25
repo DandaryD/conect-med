@@ -3,6 +3,7 @@
 // Fonte de dados: SOMENTE linhas reais das tabelas do Supabase (RLS).
 // Nunca exibe prontuário, prescrição ou conteúdo clínico.
 import { useEffect, useMemo, useState } from "react";
+import Icon from "@/components/Icon";
 import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
 import { emptyState, useAppState } from "@/lib/store";
 import { mapRemoteAdmin, type RemoteAdminRows } from "@/lib/admin-data";
@@ -14,10 +15,10 @@ import type { Professional, ProfessionalStatus, TicketStatus } from "@/lib/types
 import ProfileSidebar from "@/components/ProfileSidebar";
 
 const SECTIONS = [
-  ["overview", "Visão geral", "🏠"], ["professionals", "Profissionais", "🩺"], ["approvals", "Pré-cadastros", "📥"],
-  ["patients", "Pacientes", "👥"], ["appointments", "Consultas e agenda", "🗓️"], ["availability", "Disponibilidade", "🕐"],
-  ["support", "Central de suporte", "🎧"], ["audit", "Auditoria", "🧾"], ["staff", "Administradores e permissões", "🔐"],
-  ["settings", "Configurações", "⚙️"],
+  ["overview", "Visão geral", "home"], ["professionals", "Profissionais", "stethoscope"], ["approvals", "Pré-cadastros", "inbox"],
+  ["patients", "Pacientes", "users"], ["appointments", "Consultas e agenda", "calendar"], ["availability", "Disponibilidade", "clock"],
+  ["support", "Central de suporte", "headset"], ["audit", "Auditoria", "file"], ["staff", "Administradores e permissões", "key"],
+  ["settings", "Configurações", "settings"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 const PROF_STATUS: Record<string, string> = { pending: "Pendente", in_review: "Em análise", correction_requested: "Correção solicitada", approved: "Ativo", rejected: "Reprovado", suspended: "Suspenso", inactive: "Inativo" };
@@ -159,7 +160,7 @@ export default function AdminPanel() {
               <li>Pré-cadastros aguardando: <strong>{pending.length}</strong></li>
               <li>Chamados abertos: <strong>{metrics.openTickets}</strong></li>
               <li>Próximas consultas hoje: <strong>{state.appointments.filter(a=>a.date===today&&a.status==="scheduled").length}</strong></li>
-              {state.tickets.filter(t=>t.priority==="critical"||t.priority==="high").slice(0,3).map(t=><li key={t.id}>⚠️ {t.protocol} — {t.subject}</li>)}
+              {state.tickets.filter(t=>t.priority==="critical"||t.priority==="high").slice(0,3).map(t=><li key={t.id}><span className="inline-flex items-center gap-1.5"><Icon name="alert" className="size-4 text-amber-600" /> {t.protocol}</span> — {t.subject}</li>)}
             </ul></div>
           </div>
         </>}
@@ -172,10 +173,10 @@ export default function AdminPanel() {
               <td className="p-4 font-semibold">{p.name}<br /><span className="font-normal text-slate-500">{p.email ?? "—"}</span></td>
               <td className="p-4">{professionalSpecialtyNames(p)}<br />{formatBRL(p.priceCents)}</td>
               <td className="p-4">{p.council}</td><td className="p-4">{p.createdAt ? formatDateBR(p.createdAt.slice(0,10)) : "—"}</td>
-              <td className="p-4">{p.online ? "🟢 Disponível" : "⚪ Offline"}</td>
+              <td className="p-4">{p.online ? "Disponível" : "Offline"}</td>
               <td className="p-4"><span className="chip">{PROF_STATUS[p.status ?? (p.approved?"approved":"pending")]}</span>{p.reviewNote && <p className="text-xs text-slate-500 mt-1">{p.reviewNote}</p>}</td>
               <td className="p-4">{state.appointments.filter(a=>a.professionalId===p.id).length}</td>
-              <td className="p-4">★ {p.rating} ({p.reviews})</td>
+              <td className="p-4">Nota {p.rating} ({p.reviews})</td>
               <td className="p-4"><div className="flex flex-wrap gap-2">
                 {can(role,"professionals.approve") && !p.approved && <><button className="text-brand font-semibold" onClick={()=>setProfessional(p,"approved")}>Aprovar</button>
                 <button className="font-semibold" onClick={()=>setProfessional(p,"correction_requested")}>Pedir correção</button>
