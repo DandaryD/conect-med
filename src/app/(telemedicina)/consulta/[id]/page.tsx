@@ -501,17 +501,21 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
   );
 
   return (
-    <div className="py-3 sm:py-4 lg:w-[min(calc(100vw-3rem),1680px)] lg:relative lg:left-1/2 lg:-translate-x-1/2">
-      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <h1 className="text-xl md:text-2xl font-extrabold">{specialtyById(apt.specialtyId)?.name} · {profName}</h1>
+    <div className="py-2 sm:py-3 lg:w-[min(calc(100vw-3rem),1680px)] lg:relative lg:left-1/2 lg:-translate-x-1/2">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <h1 className="text-lg md:text-xl font-extrabold">
+          {myRole === "professional"
+            ? specialtyById(apt.specialtyId)?.name
+            : `${specialtyById(apt.specialtyId)?.name} · ${profName}`}
+        </h1>
         <span className="chip"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
         <span className="chip !bg-white border border-violet-200">Vídeo: WebRTC</span>
         <span className="chip !bg-white border border-violet-200">{callStatusLabel(status)}</span>
       </div>
-      {mediaError && <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">{mediaError}</p>}
+      {mediaError && <p className="mt-2.5 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5">{mediaError}</p>}
 
       {myRole === "professional" ? (
-        <div className="grid lg:grid-cols-12 gap-4 xl:gap-6 mt-4 items-start">
+        <div className="grid lg:grid-cols-12 gap-4 xl:gap-6 mt-2.5 items-start">
           {/* Esquerda: vídeo fixo no topo + controles + chat logo abaixo */}
           <div className="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-4 flex flex-col gap-3 sm:gap-4 min-w-0">
             <div className="max-lg:sticky max-lg:top-2 max-lg:z-30 rounded-3xl max-lg:shadow-xl">
