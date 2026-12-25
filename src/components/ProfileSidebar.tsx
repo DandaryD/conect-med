@@ -1,6 +1,6 @@
 "use client";
 // Sidebar lateral dos três perfis (paciente, profissional, admin), no
-// estilo pedido: clara, bem arredondada, item ativo em pílula preta,
+// estilo pedido: clara, bem arredondada, item ativo em tint magenta suave,
 // perfil embaixo. Desktop: abre/fecha recolhendo para trilho de ícones.
 // Mobile: gaveta lateral sobre o conteúdo, com fundo escurecido.
 import Icon from "@/components/Icon";
@@ -51,11 +51,11 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
             <button key={item.id} type="button" title={item.label}
               aria-current={isActive ? "page" : undefined}
               onClick={() => { onSelect(item.id); setDrawer(false); }}
-              className={`flex cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-semibold transition ${rail ? "justify-center !px-0" : ""} ${isActive ? "bg-ink text-white shadow-lg shadow-black/20" : "text-slate-600 hover:bg-brand-soft hover:text-brand-dark"}`}>
+              className={`flex cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-semibold transition ${rail ? "justify-center !px-0" : ""} ${isActive ? "bg-[#fff2f5] text-[#ce0058]" : "text-[#75787b] hover:bg-[#fff2f5] hover:text-[#910048]"}`}>
               <Icon name={item.icon} className="size-5" />
               {!rail && <span className="flex-1">{item.label}</span>}
               {!rail && !!item.badge && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? "bg-white text-ink" : "bg-brand text-white"}`}>{item.badge}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? "bg-white text-[#ce0058]" : "bg-brand text-white"}`}>{item.badge}</span>
               )}
             </button>
           );
@@ -63,7 +63,7 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
       </nav>
       <div className="mt-auto pt-6">
         {!rail && footer && <div className="px-2 pb-4 text-xs text-slate-500">{footer}</div>}
-        <div className={`flex items-center gap-3 rounded-[1.6rem] bg-brand-soft/60 p-3 ${rail ? "justify-center !p-2" : ""}`}>
+        <div className={`flex items-center gap-3 rounded-[1.6rem] bg-[#fff2f5] border border-[#fbd4da] p-3 ${rail ? "justify-center !p-2" : ""}`}>
           <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-sm font-extrabold text-white">{initials}</span>
           {!rail && (
             <span className="min-w-0">
@@ -87,14 +87,14 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={title}>
           <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)}
-            className="absolute inset-0 cursor-pointer bg-black/40 backdrop-blur-[2px]" />
-          <aside className="liquid-glass glass-readable liquid-scroll absolute inset-y-3 left-3 w-[min(300px,86vw)] rounded-[2rem] p-4">
+            className="absolute inset-0 cursor-pointer bg-black/40" />
+          <aside className="overflow-y-auto bg-white border border-[#e5e7eb] shadow-[0_1px_3px_rgba(4,30,66,0.04)] absolute inset-y-3 left-3 w-[min(300px,86vw)] rounded-[2rem] p-4">
             {nav(false, () => setDrawer(false))}
           </aside>
         </div>
       )}
       {/* Desktop: lateral fixa que recolhe para trilho de ícones. */}
-      <aside className={`liquid-glass glass-readable liquid-scroll sticky top-24 hidden max-h-[calc(100dvh-7rem)] rounded-[2rem] p-4 transition-[width] duration-300 lg:block ${collapsed ? "w-[76px]" : "w-[260px]"}`}>
+      <aside className={`overflow-y-auto bg-white border border-[#e5e7eb] shadow-[0_1px_3px_rgba(4,30,66,0.04)] sticky top-24 hidden max-h-[calc(100dvh-7rem)] rounded-[2rem] p-4 transition-[width] duration-300 lg:block ${collapsed ? "w-[76px]" : "w-[260px]"}`}>
         {nav(collapsed, () => setCollapsed(!collapsed))}
       </aside>
     </>

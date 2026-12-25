@@ -242,7 +242,7 @@ export default function Profissional() {
           <h2 className="text-xl font-extrabold">Minha agenda</h2>
           <div className="grid gap-3 mt-4">
             {mine.map((a) => (
-              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-violet-100" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); setSection("prontuario"); }}>
+              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-[#fbd4da]" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); setSection("prontuario"); }}>
                 <div className="flex items-start gap-3">
                   <div className="flex-1">
                     <strong>{a.patientName}</strong>

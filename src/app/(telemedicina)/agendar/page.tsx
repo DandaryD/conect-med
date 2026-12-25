@@ -130,7 +130,7 @@ function AgendarInner() {
         <div className={`grid sm:grid-cols-2 gap-3 mt-8 ${stepEnter}`}>
           {SPECIALTIES.map((s) => (
             <button key={s.id} onClick={() => { setSpecialtyId(s.id); setProfessionalId(""); goToStep(2); }}
-              className={`card pressable !p-5 text-left cursor-pointer hover:border-brand ${specialtyId === s.id ? "!border-brand ring-4 ring-violet-100" : ""}`}>
+              className={`card pressable !p-5 text-left cursor-pointer hover:border-brand ${specialtyId === s.id ? "!border-brand ring-4 ring-[#fbd4da]" : ""}`}>
               <Icon name={s.icon} className="size-6" />
               <strong className="block mt-1">{s.name}</strong>
               <span className="text-sm text-slate-600">a partir de {formatBRL(s.priceCents)}</span>
@@ -203,12 +203,12 @@ function AgendarInner() {
           <p className="label mt-5">Forma de pagamento</p>
           <div className="grid grid-cols-2 gap-3">
             {([["pix", "Pix", "Aprovação imediata"], ["card", "Cartão", "Crédito ou débito"]] as const).map(([m, t, d]) => (
-              <button key={m} onClick={() => setMethod(m)} className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
+              <button key={m} onClick={() => setMethod(m)} className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-[#fbd4da]" : "border-[#fbd4da]"}`}>
                 <strong className="block">{t}</strong><span className="text-sm text-slate-600">{d}</span>
               </button>
             ))}
           </div>
-          {method === "pix" && <p className="text-sm text-slate-600 bg-violet-50 rounded-2xl p-4 mt-4">QR Code Pix é gerado no checkout do Mercado Pago quando o pagamento online estiver liberado.</p>}
+          {method === "pix" && <p className="text-sm text-slate-600 bg-[#fff2f5] rounded-2xl p-4 mt-4">QR Code Pix é gerado no checkout do Mercado Pago quando o pagamento online estiver liberado.</p>}
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-2xl px-4 py-2.5 mt-4">{error}</p>}
           <div className="flex gap-3 mt-6">
             <button className="btn-ghost" onClick={() => goToStep(3)}>← Voltar</button>

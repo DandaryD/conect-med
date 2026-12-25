@@ -339,7 +339,7 @@ export default function PrescriptionPanel({
   const canPrescribe = ["in_progress", "completed"].includes(appointmentStatus);
 
   return (
-    <div className={embedded ? "" : "mt-6 border-t border-violet-100 pt-5"}>
+    <div className={embedded ? "" : "mt-6 border-t border-[#fbd4da] pt-5"}>
       <h3 className="flex items-center gap-2 font-extrabold"><Icon name="pill" className="size-5 text-brand" /> Prescrição e rascunho</h3>
       {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
       {notice && <p className="text-sm text-emerald-700 mt-2">{notice}</p>}
@@ -379,7 +379,7 @@ export default function PrescriptionPanel({
           {prescription.items.length > 0 && (
             <ul className="grid gap-2">
               {prescription.items.map((item, index) => (
-                <li key={item.id} className="rounded-2xl bg-violet-50 px-4 py-3 text-sm flex gap-3">
+                <li key={item.id} className="rounded-2xl bg-[#fff2f5] px-4 py-3 text-sm flex gap-3">
                   <div className="flex-1">
                     <strong>{index + 1}. {item.name}</strong>
                     {item.presentation ? ` — ${item.presentation}` : ""}
@@ -406,13 +406,13 @@ export default function PrescriptionPanel({
             </ul>
           )}
 
-          <section className="rounded-2xl border border-violet-100 bg-white/70 p-4 grid gap-3">
+          <section className="rounded-2xl border border-[#fbd4da] bg-white p-4 grid gap-3">
             <h4 className="text-sm font-extrabold text-slate-900">Medicamentos</h4>
             {!medFreeText ? (
               <div className="relative">
                 <label className="label">Buscar medicamento (catálogo Anvisa)</label>
                 <input
-                  className="input glass-search"
+                  className="input"
                   value={medQuery}
                   onChange={(e) => onSearch(e.target.value)}
                   placeholder="Nome comercial ou princípio ativo…"
@@ -423,7 +423,7 @@ export default function PrescriptionPanel({
                       <li key={med.id}>
                         <button
                           type="button"
-                          className="w-full text-left rounded-xl px-3 py-2 hover:bg-violet-50 text-sm"
+                          className="w-full text-left rounded-xl px-3 py-2 hover:bg-[#fff2f5] text-sm"
                           onClick={() => pickMedication(med)}
                         >
                           <strong>{med.commercial_name}</strong> — {med.presentation}
@@ -502,7 +502,7 @@ export default function PrescriptionPanel({
             </button>
           </section>
 
-          <section className="rounded-2xl border border-violet-100 bg-white/70 p-4 grid gap-3">
+          <section className="rounded-2xl border border-[#fbd4da] bg-white p-4 grid gap-3">
             <h4 className="text-sm font-extrabold text-slate-900">Exames</h4>
             <label className="text-sm">Exame solicitado
               <input
@@ -562,13 +562,13 @@ export default function PrescriptionPanel({
             {prescription.verificationCode && <> · Código: <strong>{prescription.verificationCode}</strong></>}
           </p>
           {prescription.items.map((item, index) => (
-            <p key={item.id} className="rounded-2xl bg-violet-50 px-4 py-3">
+            <p key={item.id} className="rounded-2xl bg-[#fff2f5] px-4 py-3">
               <strong>{index + 1}. {item.name}</strong>{item.presentation ? ` — ${item.presentation}` : ""}
               <br />{item.dosageText}
             </p>
           ))}
           {prescription.content && prescription.items.length === 0 && (
-            <p className="rounded-2xl bg-violet-50 px-4 py-3 whitespace-pre-line">{prescription.content}</p>
+            <p className="rounded-2xl bg-[#fff2f5] px-4 py-3 whitespace-pre-line">{prescription.content}</p>
           )}
           <div className="flex flex-wrap gap-2.5">
             <a className="btn-ghost !py-2.5 text-sm" href={`/api/prescricoes/${prescription.id}/pdf`}>

@@ -64,7 +64,7 @@ export default function PatientHealthProfile() {
     <div className="card"><strong>{p.name}</strong><p className="text-sm text-slate-600">{p.email}
       {p.cpf ? ` · CPF ${maskCpf(p.cpf)}` : ""}{p.birthDate ? ` · Nascimento ${p.birthDate.split("-").reverse().join("/")}` : ""}</p>
       <p className="text-sm mt-3">Perfil preenchido: <strong>{pct}%</strong></p>
-      <div className="h-2.5 rounded-full bg-violet-100 mt-1"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
+      <div className="h-2.5 rounded-full bg-[#fbd4da] mt-1"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
       <div className="grid gap-4 sm:grid-cols-2 mt-5">
         <label className="grid gap-1.5 text-sm font-semibold">Celular / WhatsApp
           <input className="input" value={p.phone ?? ""} onChange={e => set("phone", maskPhone(e.target.value))} /></label>
@@ -152,7 +152,7 @@ export default function PatientHealthProfile() {
       <p className="text-xs text-slate-500 mt-2">PDF, JPG, PNG ou WebP, até 10 MB. Arquivos privados, abertos por link temporário.</p>
       {camera && <div className="mt-4"><video ref={videoRef} autoPlay playsInline className="w-full max-w-md rounded-3xl" />
         <button type="button" className="btn mt-3" onClick={capture}>Capturar foto</button></div>}
-      <div className="grid gap-3 mt-5">{exams.map(ex => <article key={ex.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-violet-100 p-4">
+      <div className="grid gap-3 mt-5">{exams.map(ex => <article key={ex.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#fbd4da] p-4">
         <div className="flex-1 min-w-48"><strong>{ex.title || ex.fileName}</strong>
           <p className="text-sm text-slate-600">{ex.examDate ?? new Date(ex.createdAt).toLocaleDateString("pt-BR")} · {(ex.sizeBytes/1024).toFixed(0)} KB</p></div>
         <button className="btn !py-2 text-sm" onClick={async () => window.open(await examSignedUrl(ex.storagePath), "_blank", "noopener")}>Visualizar</button>

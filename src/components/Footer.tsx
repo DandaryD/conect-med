@@ -19,7 +19,7 @@ export default function Footer() {
     <footer className="bg-[#041526] text-white mt-0">
       <div className="mx-auto max-w-7xl px-5 md:px-10 py-16 grid gap-12 lg:grid-cols-[1.2fr_2fr]">
         <div>
-          <p className="font-display font-extrabold text-3xl">Connect <span className="text-[#a98afb]">Med</span></p>
+          <p className="font-display font-extrabold text-3xl">Connect <span className="text-[#f76e85]">Med</span></p>
           <p className="text-white/65 mt-4 max-w-sm leading-relaxed">Precisa de ajuda? Suporte 24h por dia, 7 dias por semana, no app ou com o nosso time.</p>
           <div className="flex flex-wrap gap-3 mt-7">
             <span className="rounded-2xl bg-white text-[#041526] font-bold px-5 py-3"> App Store <span className="inline-flex items-center gap-1 text-amber-500"><Icon name="star" className="size-4" /> 4,8</span></span>

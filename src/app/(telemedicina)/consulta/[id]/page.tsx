@@ -473,7 +473,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
 
   const initials = remoteName.replace(/^(Dra?\.?|)\s*/i, "").split(" ").map((w) => w[0]).slice(0, 2).join("");
   const videoBox = (
-    <div className="relative rounded-3xl overflow-hidden bg-ink aspect-video grid place-items-center">
+    <div className="relative rounded-3xl overflow-hidden bg-[#041e42] aspect-video grid place-items-center">
       {/* Outro participante (vídeo remoto real) */}
       <video ref={remoteVideoRef} autoPlay playsInline
         className={`absolute inset-0 size-full object-cover ${remoteCam ? "" : "hidden"}`} />
@@ -510,8 +510,8 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
             : `${specialtyById(apt.specialtyId)?.name} · ${profName}`}
         </h1>
         <span className="chip"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
-        <span className="chip !bg-white border border-pink-200">Conexão segura</span>
-        <span className="chip !bg-white border border-pink-200">{callStatusLabel(status)}</span>
+        <span className="chip !bg-white border border-[#fbd4da]">Conexão segura</span>
+        <span className="chip !bg-white border border-[#fbd4da]">{callStatusLabel(status)}</span>
       </div>
       {mediaError && <p className="mt-2.5 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5">{mediaError}</p>}
 
@@ -527,13 +527,13 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
               Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.
             </p>
             {chatOpen ? (
-              <aside className="card !p-3.5 sm:!p-4 !bg-white/95 flex flex-col h-60 sm:h-64">
+              <aside className="card !p-3.5 sm:!p-4 !bg-white border border-[#e5e7eb] flex flex-col h-60 sm:h-64">
                 <div className="flex items-center justify-between mb-2 shrink-0">
                   <strong className="text-sm flex items-center gap-1.5"><Icon name="chat" className="size-4 text-brand" /> Chat da consulta</strong>
                   <button
                     type="button"
                     onClick={() => toggleChat(false)}
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-pink-100 text-slate-700 px-2.5 py-1 text-xs font-semibold transition"
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-[#fff2f5] text-slate-700 px-2.5 py-1 text-xs font-semibold transition"
                     aria-label="Fechar chat"
                   >
                     <Icon name="x" className="size-3.5" />
@@ -558,7 +558,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
                 <button
                   type="button"
                   onClick={() => toggleChat(true)}
-                  className="btn-ghost !bg-white/95 !py-2.5 !px-5 text-sm inline-flex items-center gap-2 shadow-sm"
+                  className="btn-ghost !bg-white border border-[#e5e7eb] !py-2.5 !px-5 text-sm inline-flex items-center gap-2 shadow-sm"
                 >
                   <Icon name="chat" className="size-4 text-brand" />
                   Abrir chat
@@ -568,7 +568,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           </div>
 
           {/* Direita: prontuário SOAP com IA + prescrição e exames ao lado do vídeo */}
-          <section className="lg:col-span-5 xl:col-span-4 card !p-4 sm:!p-5 !bg-white/95 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto min-w-0">
+          <section className="lg:col-span-5 xl:col-span-4 card !p-4 sm:!p-5 !bg-white border border-[#e5e7eb] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto min-w-0">
             <SoapNotesPanel
               appointmentId={apt.id}
               patientId={"patientId" in apt ? (apt.patientId as string | undefined) : undefined}

@@ -182,8 +182,8 @@ export default function AdminPanel() {
         {(section === "professionals" || section === "approvals") && <>
           {section === "professionals" && can(role, "professionals.edit") && (<div className="card mt-5 text-sm text-slate-600">Cadastro real de médico (CRM/RQE) entra pelo cadastro em <strong>/cadastrar/profissional</strong> e é aprovado aqui em <strong>Aprovação de médicos</strong>. Nenhum registro fictício é criado em produção.</div>)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[820px]">
-            <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Médico","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
-            <tbody>{(section==="approvals"?pending:professionals).map((p) => <tr key={p.id} className="border-b border-violet-50">
+            <thead><tr className="text-left text-slate-500 border-b border-[#fbd4da]">{["Médico","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
+            <tbody>{(section==="approvals"?pending:professionals).map((p) => <tr key={p.id} className="border-b border-[#fff2f5]">
               <td className="p-4 font-semibold">{p.name}<br /><span className="font-normal text-slate-500">{p.email ?? "—"}</span></td>
               <td className="p-4">{professionalSpecialtyNames(p)}<br />{formatBRL(p.priceCents)}</td>
               <td className="p-4">{p.council}</td><td className="p-4">{p.createdAt ? formatDateBR(p.createdAt.slice(0,10)) : "—"}</td>
@@ -208,8 +208,8 @@ export default function AdminPanel() {
         {section === "patients" && <>
           {can(role,"patients.edit") && (<div className="card mt-5 text-sm text-slate-600">Pacientes reais entram pelo cadastro em <strong>/cadastrar/paciente</strong> (Supabase Auth), sem aprovação e aparecem aqui automaticamente.</div>)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[760px]">
-            <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Nome","CPF","Contato","Cadastro","Consultas","Plano","Status","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
-            <tbody>{patients.map((p)=><tr key={p.id} className="border-b border-violet-50">
+            <thead><tr className="text-left text-slate-500 border-b border-[#fbd4da]">{["Nome","CPF","Contato","Cadastro","Consultas","Plano","Status","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
+            <tbody>{patients.map((p)=><tr key={p.id} className="border-b border-[#fff2f5]">
               <td className="p-4 font-semibold">{p.name}</td><td className="p-4">{maskCpf(p.cpf)}</td>
               <td className="p-4">{p.email}<br />{p.phone ?? ""}</td><td className="p-4">{formatDateBR(p.createdAt.slice(0,10))}</td>
               <td className="p-4">{state.appointments.filter(a=>a.patientEmail===p.email).length}</td><td className="p-4">{p.plan ?? "—"}</td>
@@ -264,8 +264,8 @@ export default function AdminPanel() {
             audit(action,"support_ticket",id); done("Chamado atualizado."); }} />}
 
         {section === "audit" && <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[720px]">
-          <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Quando","Administrador","Ação","Entidade","Justificativa","Resultado"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
-          <tbody>{state.audit.map(a=><tr key={a.id} className="border-b border-violet-50"><td className="p-4">{new Date(a.createdAt).toLocaleString("pt-BR")}</td>
+          <thead><tr className="text-left text-slate-500 border-b border-[#fbd4da]">{["Quando","Administrador","Ação","Entidade","Justificativa","Resultado"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
+          <tbody>{state.audit.map(a=><tr key={a.id} className="border-b border-[#fff2f5]"><td className="p-4">{new Date(a.createdAt).toLocaleString("pt-BR")}</td>
             <td className="p-4">{a.actor}</td><td className="p-4">{a.action}</td><td className="p-4">{a.entity} · {a.entityId}</td>
             <td className="p-4">{a.justification || "—"}</td><td className="p-4">{a.result}</td></tr>)}
             {state.audit.length===0 && <tr><td className="p-4 text-slate-500" colSpan={6}>Nenhuma ação administrativa registrada ainda nesta fonte.</td></tr>}
@@ -301,7 +301,7 @@ function SupportSection({ tickets, canReply, onChange }: { tickets: import("@/li
         <span className="chip">{TICKET_STATUS[t.status]}</span><span className="chip">{t.priority}</span></div>
       <p className="text-sm text-slate-600 mt-1">{t.requesterName} ({t.requesterType==="patient"?"paciente":"profissional"}) · {t.category} · {new Date(t.createdAt).toLocaleString("pt-BR")}</p>
       <p className="text-sm mt-2">{t.description}</p>
-      <div className="grid gap-2 mt-3">{t.messages.map((m,i)=><p key={i} className={`text-sm rounded-2xl px-3 py-2 ${m.internal?"bg-amber-50":"bg-violet-50"}`}>
+      <div className="grid gap-2 mt-3">{t.messages.map((m,i)=><p key={i} className={`text-sm rounded-2xl px-3 py-2 ${m.internal?"bg-amber-50":"bg-[#fff2f5]"}`}>
         <strong>{m.author}{m.internal?" (nota interna)":""}:</strong> {m.body}</p>)}</div>
       {canReply && <div className="flex flex-wrap gap-2 mt-4">
         <input className="input flex-1 min-w-56" placeholder="Responder ou nota interna…" value={reply[t.id]??""} onChange={e=>setReply({...reply,[t.id]:e.target.value})} />

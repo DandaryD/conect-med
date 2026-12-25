@@ -94,7 +94,7 @@ export default function ProntoAtendimento() {
     const cancelled = search?.status === "cancelled" && !timedOut;
     return (
       <div className="py-12 max-w-lg mx-auto text-center"><div className="card !p-10">
-        <p className="text-[#6e25d4]"><Icon name={timedOut || cancelled ? "clock" : "search"} className="size-16" /></p>
+        <p className="text-[#ce0058]"><Icon name={timedOut || cancelled ? "clock" : "search"} className="size-16" /></p>
         <h1 className="text-2xl font-extrabold mt-4">
           {timedOut ? "Nenhum médico aceitou a tempo"
             : cancelled ? "Busca cancelada"
@@ -191,7 +191,7 @@ export default function ProntoAtendimento() {
         <div className="grid grid-cols-2 gap-3">
           {([["pix", "Pix"], ["card", "Cartão"]] as const).map(([m, t]) => (
             <button key={m} onClick={() => setMethod(m)}
-              className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-violet-100" : "border-violet-100"}`}>
+              className={`pressable rounded-3xl border p-4 text-left cursor-pointer ${method === m ? "border-brand ring-4 ring-[#fbd4da]" : "border-[#fbd4da]"}`}>
               <strong className="block">{t}</strong></button>
           ))}
         </div>

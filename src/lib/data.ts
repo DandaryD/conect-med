@@ -3,7 +3,7 @@ import type { Professional, Specialty } from "./types";
 // Catálogo real de especialidades (mesmos ids da tabela specialties do Supabase).
 // Profissionais vêm sempre do banco — nenhum profissional fictício no código.
 export const SPECIALTIES: Specialty[] = [
-  { id: "clinica-geral", name: "Clínica Geral", icon: "stethoscope", description: "Avaliação completa, sintomas gerais e encaminhamentos.", priceCents: 8900, color: "#ede9fe" },
+  { id: "clinica-geral", name: "Clínica Geral", icon: "stethoscope", description: "Avaliação completa, sintomas gerais e encaminhamentos.", priceCents: 8900, color: "#fff2f5" },
   { id: "pediatria", name: "Pediatria", icon: "child", description: "Saúde de bebês, crianças e adolescentes.", priceCents: 9900, color: "#fce7f3" },
   { id: "psicologia", name: "Psicologia", icon: "brain", description: "Terapia online com escuta acolhedora e sigilosa.", priceCents: 11900, color: "#e0e7ff" },
   { id: "psiquiatria", name: "Psiquiatria", icon: "chat", description: "Saúde mental, ansiedade, depressão e sono.", priceCents: 17900, color: "#ddd6fe" },

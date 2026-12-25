@@ -249,8 +249,8 @@ export function ShiftProvider({ children }: { children: ReactNode }) {
       {children}
       {offer && (
         <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-label="Nova consulta agora">
-          <div className="card liquid-glass glass-readable w-full max-w-md !p-7 text-center">
-            <p className="text-[#6e25d4]"><Icon name="bolt" className="size-12" /></p>
+          <div className="card bg-white border border-[#e5e7eb] w-full max-w-md !p-7 text-center">
+            <p className="text-[#ce0058]"><Icon name="bolt" className="size-12" /></p>
             <h3 className="text-2xl font-extrabold mt-3">Consulta agora</h3>
             <p className="text-slate-600 mt-1">
               {specialtyById(offer.specialtyId)?.name ?? offer.specialtyId}
@@ -320,7 +320,7 @@ function ShiftSwitch() {
 export function ShiftCard() {
   const { shift, state, error } = useContext(ShiftContext);
   return (
-    <section className="card mt-8 !border-violet-200">
+    <section className="card mt-8 bg-white !border-[#e5e7eb]">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1 min-w-56">
           <h2 className="text-xl font-extrabold">Plantão — consulta agora</h2>
@@ -349,7 +349,7 @@ export default function ShiftPanel() {
   if (pathname.startsWith("/consulta") || pathname === "/entrar"
       || pathname.startsWith("/cadastrar") || pathname === "/") return null;
   return (
-    <div className="glass-pill glass-readable fixed bottom-4 right-4 z-[90] flex items-center gap-3 py-2 pl-4 pr-3"
+    <div className="rounded-full bg-white border border-[#e5e7eb] shadow-[0_1px_3px_rgba(4,30,66,0.04)] fixed bottom-4 right-4 z-[90] flex items-center gap-3 py-2 pl-4 pr-3"
       role="status" aria-label="Estado do plantão">
       <span aria-hidden className={`size-2.5 rounded-full ${shift?.isOnCall && !shift.isBusy ? "bg-emerald-500 animate-pulse" : shift?.isBusy ? "bg-amber-500" : "bg-slate-300"}`} />
       <span className="text-xs font-bold text-slate-700">

@@ -107,11 +107,11 @@ export default function Header() {
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
       <nav
         aria-label="Navegação principal"
-        className="liquid-glass glass-readable mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[32px] px-4 sm:px-6"
+        className="bg-white border border-[#e5e7eb] shadow-[0_1px_3px_rgba(4,30,66,0.04)] mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[32px] px-4 sm:px-6"
       >
         <Link href={user ? panelHref : "/"} aria-label="Connect Med" className="flex shrink-0 items-center gap-2">
           <span className="grid size-9 place-items-center rounded-2xl bg-brand text-white"><Icon name="plus" className="size-5" /></span>
-          <span className="font-display text-xl font-extrabold tracking-tight text-[rgb(16,39,64)]">
+          <span className="font-display text-xl font-extrabold tracking-tight text-[#041e42]">
             Connect <span className="text-brand">Med</span>
           </span>
         </Link>
@@ -121,12 +121,12 @@ export default function Header() {
             <>
               <Link
                 href={panelHref}
-                className="rounded-[19px] bg-[rgb(239,68,101)] px-5 py-2.5 font-sora text-sm font-semibold text-[rgb(250,252,255)] shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] pressable hover:bg-[rgb(224,52,86)]"
+                className="rounded-[19px] bg-[#ce0058] px-5 py-2.5 font-sora text-sm font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] pressable hover:bg-[#910048]"
               >
                 Olá, {user.name.split(" ")[0]}
               </Link>
               <button
-                className="cursor-pointer px-1 text-sm font-medium text-[rgb(60,90,120)] transition-colors duration-150 hover:text-brand"
+                className="cursor-pointer px-1 text-sm font-medium text-[#75787b] transition-colors duration-150 hover:text-brand"
                 onClick={signOut}
               >
                 Sair
@@ -136,7 +136,7 @@ export default function Header() {
             <Link
               href="/entrar"
               aria-label="Entrar"
-              className="rounded-[19px] bg-[rgb(239,68,101)] px-6 py-2.5 font-sora text-sm font-semibold text-[rgb(250,252,255)] shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] pressable hover:bg-[rgb(224,52,86)]"
+              className="rounded-[19px] bg-[#ce0058] px-6 py-2.5 font-sora text-sm font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.27)] [text-shadow:1px_1px_2px_rgba(38,2,9,0.25)] pressable hover:bg-[#910048]"
             >
               Entrar
             </Link>

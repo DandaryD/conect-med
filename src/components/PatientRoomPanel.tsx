@@ -94,7 +94,7 @@ export default function PatientRoomPanel(p: Props) {
     return (
       <button
         type="button"
-        className="btn-ghost !bg-white/95 !py-2.5 !px-4 text-sm self-start inline-flex items-center gap-2 shadow-sm"
+        className="btn-ghost !bg-white border border-[#e5e7eb] !py-2.5 !px-4 text-sm self-start inline-flex items-center gap-2 shadow-sm"
         onClick={() => setOpen(true)}
       >
         <Icon name="chat" className="size-4 text-brand" />
@@ -104,19 +104,19 @@ export default function PatientRoomPanel(p: Props) {
   }
 
   return (
-    <aside className="card liquid-scroll !p-3.5 sm:!p-4 !bg-white/95 flex flex-col min-h-72 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[60vh] max-lg:shadow-2xl max-lg:border max-lg:border-violet-200/80">
+    <aside className="card overflow-y-auto !p-3.5 sm:!p-4 !bg-white border border-[#e5e7eb] flex flex-col min-h-72 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-40 max-lg:max-h-[60vh] max-lg:shadow-2xl max-lg:border max-lg:border-[#e5e7eb]">
       <div className="flex items-center gap-2 shrink-0">
-        <div className="glass-segmented !bg-violet-50/90 flex-1 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="Painel da consulta">
+        <div className="rounded-full border border-[#e5e7eb] !bg-[#fff2f5] flex-1 min-w-0 overflow-x-auto no-scrollbar" role="tablist" aria-label="Painel da consulta">
           {([["chat", "Chat"], ["docs", `Documentos${docs.length ? ` (${docs.length})` : ""}`], ["resumo", "Resumo"]] as [Tab, string][]).map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${tab === key ? "bg-brand text-white" : "text-brand-dark hover:bg-white/70"}`}>
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${tab === key ? "bg-brand text-white" : "text-brand-dark hover:bg-white"}`}>
               {label}
             </button>
           ))}
         </div>
         <button
           type="button"
-          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-violet-100 text-slate-700 px-2.5 py-1.5 text-xs font-semibold transition"
+          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-[#fff2f5] text-slate-700 px-2.5 py-1.5 text-xs font-semibold transition"
           onClick={() => setOpen(false)}
           aria-label="Fechar chat"
         >
@@ -135,7 +135,7 @@ export default function PatientRoomPanel(p: Props) {
             ))}
             {attachments.map((a) => (
               <button key={a.id} onClick={() => openAttachment(a.id)}
-                className="rounded-2xl px-3.5 py-2.5 text-sm text-left bg-white border border-violet-200 max-w-[90%]">
+                className="rounded-2xl px-3.5 py-2.5 text-sm text-left bg-white border border-[#fbd4da] max-w-[90%]">
                 <span className="inline-flex items-center gap-1.5"><Icon name="paperclip" className="size-4" /> {a.fileName}</span>
                 <span className="block text-xs text-slate-500">
                   {a.mine ? "Enviado por você" : "Recebido"} · {(a.sizeBytes / 1024).toFixed(0)} KB · toque para abrir
@@ -166,7 +166,7 @@ export default function PatientRoomPanel(p: Props) {
             <p className="text-sm text-slate-500">Nenhum documento emitido ainda. Quando o médico assinar a receita, pedido de exame ou atestado, ele aparece aqui.</p>
           )}
           {docs.map((d) => (
-            <article key={d.id} className="rounded-2xl bg-white border border-violet-200 p-3.5">
+            <article key={d.id} className="rounded-2xl bg-white border border-[#fbd4da] p-3.5">
               <strong className="text-sm">{documentLabel(d.recipeType)} — {d.professionalName}</strong>
               <p className="text-xs text-slate-500 mt-0.5">
                 {d.council}{d.signedAt ? ` · ${new Date(d.signedAt).toLocaleString("pt-BR")}` : ""}
@@ -205,7 +205,7 @@ export default function PatientRoomPanel(p: Props) {
         </div>
       )}
 
-      <div className="border-t border-violet-100 mt-2.5 pt-2.5 grid gap-1.5 text-[11px] text-slate-600 shrink-0">
+      <div className="border-t border-[#fbd4da] mt-2.5 pt-2.5 grid gap-1.5 text-[11px] text-slate-600 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={`chip !py-1 !px-2.5 !text-[11px] ${quality.level === "fraca" ? "!bg-red-100 !text-red-700" : quality.level === "regular" ? "!bg-amber-100 !text-amber-700" : ""}`}>
             <span className="inline-flex items-center gap-1"><Icon name="signal" className="size-3.5" /> {quality.label}</span>

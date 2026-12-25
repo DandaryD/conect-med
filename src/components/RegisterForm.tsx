@@ -205,7 +205,7 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
                     return (
                       <button key={specialty.id} type="button" aria-pressed={selected}
                         onClick={() => toggleSpecialty(specialty.id)}
-                        className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition ${selected ? "border-brand bg-brand text-white" : "border-violet-200 bg-white text-slate-700 hover:border-brand"}`}>
+                        className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition ${selected ? "border-brand bg-brand text-white" : "border-[#fbd4da] bg-white text-slate-700 hover:border-brand"}`}>
                         <Icon name={specialty.icon} className="size-4" /> {specialty.name}{selected ? " (selecionada)" : ""}
                       </button>
                     );

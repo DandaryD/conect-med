@@ -73,7 +73,7 @@ function SalaInner() {
 
       <div className="relative card !p-0 overflow-hidden mt-8 aspect-video bg-ink grid place-items-center">
         <video ref={videoRef} autoPlay muted playsInline className={`absolute inset-0 size-full object-cover ${cam ? "" : "hidden"}`} />
-        {!cam && <div className="text-white"><p><Icon name="video" className="size-16" /></p><p className="text-sm text-violet-200 mt-2">Câmera desligada — teste antes de entrar</p></div>}
+        {!cam && <div className="text-white"><p><Icon name="video" className="size-16" /></p><p className="text-sm text-[#fbd4da] mt-2">Câmera desligada — teste antes de entrar</p></div>}
         <span className="absolute top-4 left-4 chip !bg-white/90">Aguardando há {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
       </div>
 

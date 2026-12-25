@@ -98,7 +98,7 @@ export default function HealthMotion() {
           <svg viewBox="0 0 220 60" className="health-ecg" aria-hidden>
             <path d="M0 30 H55 L68 30 L78 12 L90 48 L100 30 H130 L140 18 L150 42 L158 30 H220" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <p className="font-display font-extrabold text-[#102740]">Connect <span className="text-[#6e25d4]">Med</span></p>
+          <p className="font-display font-extrabold text-[#102740]">Connect <span className="text-[#ce0058]">Med</span></p>
           <p className="text-sm text-[#5a7896]">preparando seu cuidado…</p>
         </div>
       )}
