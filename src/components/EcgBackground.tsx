@@ -17,8 +17,8 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { showEcgLine } from "@/lib/routes";
 
-const LINE_COLOR = "#3b82f6";
-const GLOW_COLOR = "rgba(59, 130, 246, 0.38)";
+const LINE_COLOR = "#ce0058";
+const GLOW_COLOR = "rgba(206, 0, 88, 0.34)";
 
 // Amostra de um batimento na fase t (0..1), igual ao código original.
 function ecgSample(t: number): number {

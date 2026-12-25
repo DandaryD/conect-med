@@ -9,6 +9,7 @@ import { isPaymentCleared } from "@/lib/booking";
 import { getSupabase } from "@/lib/supabase";
 import { finishConsultation } from "@/lib/dispatch-client";
 import PrescriptionPanel from "@/components/PrescriptionPanel";
+import SoapNotesPanel from "@/components/SoapNotesPanel";
 import PatientRoomPanel from "@/components/PatientRoomPanel";
 import {
   callChannelName, callStatusLabel, iceServers, isPolitePeer, parseSignal,
@@ -460,7 +461,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
   );
   if (ended) return (
     <div className="max-w-lg mx-auto py-16 text-center"><div className="card !p-10">
-      <p className="text-[#6e25d4]"><Icon name="heart" className="size-16" /></p>
+      <p className="text-brand"><Icon name="heart" className="size-16" /></p>
       <h1 className="text-2xl font-extrabold mt-4">Consulta encerrada</h1>
       <p className="text-slate-600 mt-2">Câmera e microfone foram desligados neste aparelho. Obrigado por usar o Connect Med.</p>
       <div className="flex gap-3 justify-center mt-7">
@@ -480,11 +481,11 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
         <div className="text-center text-white px-4 pb-8 sm:pb-0">
           <span className="grid place-items-center size-20 sm:size-24 mx-auto rounded-full bg-brand text-2xl sm:text-3xl font-display font-extrabold">{initials}</span>
           <p className="font-semibold mt-3">{remoteName}</p>
-          <p className="text-xs sm:text-sm text-violet-300">{status === "connected" ? "Câmera do outro participante desligada" : callStatusLabel(status)}</p>
+          <p className="text-xs sm:text-sm text-pink-200">{status === "connected" ? "Câmera do outro participante desligada" : callStatusLabel(status)}</p>
         </div>
       )}
       {/* Sua câmera (picture-in-picture) */}
-      <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 w-24 sm:w-36 md:w-44 aspect-video rounded-2xl overflow-hidden bg-violet-950 border-2 border-white/30 grid place-items-center shadow-lg">
+      <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 w-24 sm:w-36 md:w-44 aspect-video rounded-2xl overflow-hidden bg-[#041e42] border-2 border-white/30 grid place-items-center shadow-lg">
         <video ref={localVideoRef} autoPlay muted playsInline className={`size-full object-cover ${cam ? "" : "hidden"}`} />
         {!cam && <span className="text-white"><Icon name="user" className="size-6 sm:size-8" /></span>}
       </div>
@@ -509,8 +510,8 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
             : `${specialtyById(apt.specialtyId)?.name} · ${profName}`}
         </h1>
         <span className="chip"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
-        <span className="chip !bg-white border border-violet-200">Vídeo: WebRTC</span>
-        <span className="chip !bg-white border border-violet-200">{callStatusLabel(status)}</span>
+        <span className="chip !bg-white border border-pink-200">Conexão segura</span>
+        <span className="chip !bg-white border border-pink-200">{callStatusLabel(status)}</span>
       </div>
       {mediaError && <p className="mt-2.5 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5">{mediaError}</p>}
 
@@ -532,7 +533,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
                   <button
                     type="button"
                     onClick={() => toggleChat(false)}
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-violet-100 text-slate-700 px-2.5 py-1 text-xs font-semibold transition"
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-pink-100 text-slate-700 px-2.5 py-1 text-xs font-semibold transition"
                     aria-label="Fechar chat"
                   >
                     <Icon name="x" className="size-3.5" />
@@ -566,8 +567,15 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
             )}
           </div>
 
-          {/* Direita: rascunho e prescrição ao lado do vídeo */}
+          {/* Direita: prontuário SOAP com IA + prescrição e exames ao lado do vídeo */}
           <section className="lg:col-span-5 xl:col-span-4 card !p-4 sm:!p-5 !bg-white/95 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto min-w-0">
+            <SoapNotesPanel
+              appointmentId={apt.id}
+              patientId={"patientId" in apt ? (apt.patientId as string | undefined) : undefined}
+              specialtyName={specialtyById(apt.specialtyId)?.name}
+              reason={apt.reason}
+              authorName={myName}
+            />
             <PrescriptionPanel
               appointmentId={apt.id}
               appointmentStatus={apt.status}
