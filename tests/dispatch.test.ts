@@ -116,7 +116,7 @@ describe("plantão em tempo real (regressão: janela não abria)", () => {
     expect(HEARTBEAT_INTERVAL_SECONDS * 3).toBeLessThan(HEARTBEAT_WINDOW_SECONDS);
   });
   it("provider do plantão vive no layout (todas as telas), não numa seção", () => {
-    const layout = readSrc("src/app/layout.tsx");
+    const layout = readSrc("src/app/(telemedicina)/layout.tsx");
     expect(layout).toContain("ShiftProvider");
     expect(layout).toContain("<ShiftPanel />");
     const panel = readSrc("src/components/ShiftPanel.tsx");

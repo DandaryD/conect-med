@@ -115,9 +115,8 @@ export default function AdminPanel() {
   const maxSeries = Math.max(1, ...series.map((s) => s.value));
 
   return (
-    // Dashboard largo em tela cheia (até 1680px), escapando do max-w-6xl do
-    // layout geral; no celular/tablet ocupa a largura disponível sem overflow.
-    <div className="py-8 w-[min(1680px,calc(100vw-2rem))] ml-[50%] -translate-x-1/2 lg:flex gap-6 items-start">
+    // Dashboard largo dentro da raiz administrativa separada (até 1680px).
+    <div className="py-8 lg:flex gap-6 items-start">
       <ProfileSidebar title="Administração"
         items={SECTIONS.map(([id, label, icon]) => ({ id, label, icon }))}
         active={section} onSelect={(id) => setSection(id as Section)}

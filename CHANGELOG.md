@@ -1,5 +1,16 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Painel administrativo separado
+
+- Administração separada da telemedicina por route groups com raízes
+  próprias: `(admin)` serve `/admin` com layout, topo e sidebar próprios,
+  fundo neutro e sem cabeçalho/rodapé do paciente, grade/linha ECG ou
+  plantão médico; `(telemedicina)` mantém home, login, paciente,
+  profissional e consulta com ECG, cabeçalho, rodapé e plantão.
+- Acesso do admin continua somente para administradores (middleware no
+  servidor + AuthGuard no cliente), com os mesmos dados reais e funções
+  da Etapa 1. URLs públicas não mudaram.
+
 ## 2026-12-25 — Visual liquid glass
 
 - Auditoria de cobertura total: alertas, seleções, chat, tabelas,

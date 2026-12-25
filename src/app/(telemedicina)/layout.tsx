@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import EcgBackground from "@/components/EcgBackground";
 import ShiftPanel, { ShiftProvider } from "@/components/ShiftPanel";
 import { supabaseConfigured } from "@/lib/supabase";
-import "./globals.css";
+import "../globals.css";
 
 export const metadata: Metadata = {
   title: "Connect Med — Teleconsulta online",

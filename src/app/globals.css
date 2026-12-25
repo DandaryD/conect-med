@@ -17,6 +17,9 @@
 :root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
 body { @apply text-ink font-sans antialiased; background:radial-gradient(60rem 40rem at 85% -10%,rgba(142,100,252,.16),transparent 60%),radial-gradient(50rem 36rem at -10% 30%,rgba(239,68,101,.10),transparent 60%),radial-gradient(46rem 34rem at 110% 75%,rgba(90,120,150,.14),transparent 60%),#faf9ff; background-attachment:fixed; }
 h1, h2, h3 { font-family: var(--font-display); }
+/* Painel administrativo separado: fundo neutro, sem grade ECG da telemedicina. */
+body.admin-body{background:linear-gradient(160deg,#f4f2fb 0%,#eef2f7 55%,#f8f7fc 100%);background-attachment:fixed}
+.admin-shell aside.sticky{top:6.5rem;max-height:calc(100dvh - 8rem)}
 
 /* ===== Liquid glass (especificação de Sudo, 2026-12-25) =====
    Variáveis e material exatamente como pedidos. Como --lg-opacity é 0,
