@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   councilLabel,
   professionalStatusInfo,
+  signUpErrorMessage,
   validatePatientRegistration,
   validateProfessionalRegistration,
 } from "@/lib/registration";
@@ -36,5 +37,18 @@ describe("cadastros separados", () => {
     expect(professionalStatusInfo("in_review", false).approved).toBe(false);
     expect(professionalStatusInfo("correction_requested", false).label).toBe("Correção solicitada");
     expect(professionalStatusInfo("approved", true)).toMatchObject({ label: "Perfil aprovado", approved: true });
+  });
+});
+
+describe("erros de cadastro", () => {
+  it("limite de e-mail de confirmação vira mensagem clara", () => {
+    expect(signUpErrorMessage({ code: "over_email_send_rate_limit", status: 429 })).toMatch(/Limite de e-mails/);
+  });
+  it("e-mail já cadastrado orienta a entrar", () => {
+    expect(signUpErrorMessage({ code: "user_already_exists" })).toMatch(/já tem conta/);
+  });
+  it("erro desconhecido mantém a mensagem genérica", () => {
+    expect(signUpErrorMessage({ code: "outro" })).toMatch(/Não foi possível/);
+    expect(signUpErrorMessage(null)).toMatch(/Não foi possível/);
   });
 });

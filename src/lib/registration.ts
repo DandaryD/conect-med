@@ -83,3 +83,28 @@ export function professionalStatusInfo(
       return { label: "Aguardando aprovação", description: "Seu cadastro foi recebido e aguarda a aprovação da administração.", approved: false };
   }
 }
+
+// Traduz o erro do Supabase Auth. A causa real do bloqueio de 2026-12-25 foi
+// over_email_send_rate_limit: confirmação de e-mail ligada com o e-mail
+// embutido do Supabase (limite baixíssimo no plano gratuito). A correção é
+// desligar "Confirm email" no painel ou ligar SMTP próprio; aqui a tela pelo
+// menos diz o que aconteceu em vez da mensagem genérica.
+export function signUpErrorMessage(error: { code?: string; message?: string; status?: number } | null): string {
+  const code = error?.code ?? "";
+  if (code === "over_email_send_rate_limit" || error?.status === 429) {
+    return "Limite de e-mails de confirmação atingido. Aguarde alguns minutos e tente cadastrar novamente.";
+  }
+  if (code === "user_already_exists" || code === "email_exists") {
+    return "Este e-mail já tem conta no Connect Med. Toque em Entrar ou use outro e-mail.";
+  }
+  if (code === "weak_password") {
+    return "Senha fraca. Use pelo menos 8 caracteres, com letras e números.";
+  }
+  if (code === "validation_failed" || code === "email_address_invalid") {
+    return "Confira os dados: e-mail ou senha em formato inválido.";
+  }
+  if (code === "signup_disabled") {
+    return "Cadastro temporariamente indisponível. Tente novamente mais tarde.";
+  }
+  return "Não foi possível criar a conta. Confira os dados ou tente entrar.";
+}

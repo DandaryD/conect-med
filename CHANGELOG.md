@@ -1,5 +1,20 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Erro de cadastro: limite de e-mail de confirmação
+
+- Causa raiz do “Não foi possível criar a conta” em paciente/profissional:
+  confirmação de e-mail ligada no Supabase Auth com o e-mail embutido do
+  plano gratuito; ao estourar o limite de envio, o cadastro retorna
+  `over_email_send_rate_limit` (429) e a conta não é criada.
+- A tela de cadastro agora mostra a causa (limite de e-mails, e-mail já
+  cadastrado, senha fraca) em vez da mensagem genérica.
+- Correção definitiva: desligar **Confirm email** em Authentication →
+  Providers → Email no painel do Supabase (paciente entra direto e
+  profissional acompanha o status), ou ligar SMTP próprio e manter a
+  confirmação. `supabase/config.jsonc` já reflete isso
+  (`enable_confirmations: false`, `site_url` de produção) para um futuro
+  `supabase config push`.
+
 ## 2026-12-24 — Cadastros separados de paciente e profissional
 
 - Barra superior sem os botões Para Empresas, Profissionais e Pacientes.

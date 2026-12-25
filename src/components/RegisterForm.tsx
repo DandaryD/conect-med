@@ -6,6 +6,7 @@ import { SPECIALTIES } from "@/lib/data";
 import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
 import {
   councilLabel,
+  signUpErrorMessage,
   validatePatientRegistration,
   validateProfessionalRegistration,
 } from "@/lib/registration";
@@ -106,7 +107,7 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
     });
     if (signUpError || !data.user) {
       setBusy(false);
-      return setError("Não foi possível criar a conta. Confira os dados ou tente entrar.");
+      return setError(signUpErrorMessage(signUpError));
     }
     if (!data.session) {
       setBusy(false);
