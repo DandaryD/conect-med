@@ -56,6 +56,9 @@ describe("erros de cadastro", () => {
   it("e-mail já cadastrado orienta a entrar", () => {
     expect(signUpErrorMessage({ code: "user_already_exists" })).toMatch(/já tem conta/);
   });
+  it("erro de banco no cadastro orienta conferir e-mail/CPF duplicado", () => {
+    expect(signUpErrorMessage({ code: "unexpected_failure", message: "Database error saving new user" })).toMatch(/e-mail ou o CPF já estão cadastrados/);
+  });
   it("erro desconhecido mantém a mensagem genérica", () => {
     expect(signUpErrorMessage({ code: "outro" })).toMatch(/Não foi possível/);
     expect(signUpErrorMessage(null)).toMatch(/Não foi possível/);

@@ -1,3 +1,10 @@
+## 2026-12-25 — Correção do cadastro de paciente
+- `validate_patient_signup()` declarava variável `cpf` e consultava
+  `where cpf=cpf`: referência ambígua no PL/pgSQL fazia o Supabase Auth
+  recusar todo cadastro novo de paciente ("Database error saving new user").
+  Variável renomeada para `v_cpf` com coluna qualificada; migration corretiva
+  `20261225081000_fix_cadastro_paciente_cpf_ambiguo.sql`.
+
 ## 2026-12-25 — Cadastro paciente LGPD, perfil de saúde e exames
 - Cadastro novo de paciente exige nome/sobrenome, CPF válido único, nascimento,
   sexo biológico/gestação condicional, celular, contato de emergência, senha

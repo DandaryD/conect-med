@@ -119,5 +119,8 @@ export function signUpErrorMessage(error: { code?: string; message?: string; sta
   if (code === "signup_disabled") {
     return "Cadastro temporariamente indisponível. Tente novamente mais tarde.";
   }
+  if (code === "unexpected_failure" || /database error/i.test(error?.message ?? "")) {
+    return "O servidor recusou a criação da conta. Confira se o e-mail ou o CPF já estão cadastrados; se não estiverem, tente novamente em alguns minutos.";
+  }
   return "Não foi possível criar a conta. Confira os dados ou tente entrar.";
 }
