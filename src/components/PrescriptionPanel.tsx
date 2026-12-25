@@ -34,14 +34,20 @@ export default function PrescriptionPanel({
   const [notes, setNotes] = useState("");
   const [cid, setCid] = useState("");
 
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<MedicationCatalogItem[]>([]);
+  // Estado independente da seção Medicamentos
+  const [medQuery, setMedQuery] = useState("");
+  const [medResults, setMedResults] = useState<MedicationCatalogItem[]>([]);
   const [selectedMed, setSelectedMed] = useState<MedicationCatalogItem | null>(null);
-  const [freeText, setFreeText] = useState(false);
-  const [itemKind, setItemKind] = useState<"medication" | "exam">("medication");
-  const [itemName, setItemName] = useState("");
-  const [dosage, setDosage] = useState("");
-  const [quantity, setQuantity] = useState("");
+  const [medFreeText, setMedFreeText] = useState(false);
+  const [medName, setMedName] = useState("");
+  const [medDosage, setMedDosage] = useState("");
+  const [medQuantity, setMedQuantity] = useState("");
+
+  // Estado independente da aba Exames
+  const [examName, setExamName] = useState("");
+  const [examIndication, setExamIndication] = useState("");
+  const [examInstructions, setExamInstructions] = useState("");
+
   const [revokeReason, setRevokeReason] = useState("");
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -92,24 +98,24 @@ export default function PrescriptionPanel({
   }
 
   function onSearch(value: string) {
-    setQuery(value);
+    setMedQuery(value);
     setSelectedMed(null);
     if (searchTimer.current) clearTimeout(searchTimer.current);
-    if (value.trim().length < 2) { setResults([]); return; }
+    if (value.trim().length < 2) { setMedResults([]); return; }
     searchTimer.current = setTimeout(async () => {
       const response = await fetch(`/api/medicamentos/busca?q=${encodeURIComponent(value)}`);
       const body = await response.json().catch(() => ({ items: [] }));
-      setResults(Array.isArray(body.items) ? body.items : []);
+      setMedResults(Array.isArray(body.items) ? body.items : []);
     }, 250);
   }
 
   function pickMedication(med: MedicationCatalogItem) {
     setSelectedMed(med);
-    setFreeText(false);
-    setItemName(med.commercial_name);
-    setQuery(`${med.commercial_name} — ${med.presentation}`);
-    setResults([]);
-    if (med.default_dosage_reference) setDosage(med.default_dosage_reference);
+    setMedFreeText(false);
+    setMedName(med.commercial_name);
+    setMedQuery(`${med.commercial_name} — ${med.presentation}`);
+    setMedResults([]);
+    if (med.default_dosage_reference) setMedDosage(med.default_dosage_reference);
   }
 
   async function saveHeader(): Promise<boolean> {
@@ -128,41 +134,101 @@ export default function PrescriptionPanel({
     return true;
   }
 
-  async function addItem() {
-    if (!prescription) return;
-    const item = {
-      itemKind,
-      catalogMedicationId: freeText ? null : selectedMed?.id ?? null,
-      freeText: itemKind === "exam" ? true : freeText,
-      name: itemName,
-      dosageText: dosage,
-      quantity,
+  function buildPendingMedication() {
+    const useManual = medFreeText || !selectedMed;
+    const resolvedName = (
+      medFreeText ? medName : selectedMed?.commercial_name ?? medQuery
+    ).trim();
+    return {
+      itemKind: "medication" as const,
+      catalogMedicationId: useManual ? null : selectedMed?.id ?? null,
+      freeText: useManual,
+      name: resolvedName,
+      dosageText: medDosage.trim(),
+      quantity: medQuantity.trim(),
+      instructions: undefined,
     };
+  }
+
+  function buildPendingExam() {
+    return {
+      itemKind: "exam" as const,
+      catalogMedicationId: null,
+      freeText: true,
+      name: examName.trim(),
+      dosageText: examIndication.trim(),
+      quantity: "",
+      instructions: examInstructions.trim() || undefined,
+    };
+  }
+
+  function clearMedicationFields() {
+    setMedQuery("");
+    setMedResults([]);
+    setMedName("");
+    setMedDosage("");
+    setMedQuantity("");
+    setSelectedMed(null);
+    setMedFreeText(false);
+  }
+
+  function clearExamFields() {
+    setExamName("");
+    setExamIndication("");
+    setExamInstructions("");
+  }
+
+  async function saveItemToDraft(
+    sb: NonNullable<ReturnType<typeof getSupabase>>,
+    item: ReturnType<typeof buildPendingMedication> | ReturnType<typeof buildPendingExam>,
+  ): Promise<string | null> {
+    if (!prescription) return "Rascunho não encontrado.";
     const validation = validatePrescriptionItem(item);
-    if (validation) { setError(validation); return; }
-    const sb = getSupabase();
-    if (!sb) return;
-    setBusy(true); setError("");
+    if (validation) return validation;
     const { error: rpcError } = await sb.rpc("add_prescription_item", {
       p_prescription_id: prescription.id,
-      p_item_kind: itemKind,
+      p_item_kind: item.itemKind,
       p_catalog_medication_id: item.catalogMedicationId,
       p_free_text: item.freeText,
-      p_name: itemName,
-      p_active_ingredient: selectedMed?.active_ingredient ?? null,
-      p_presentation: selectedMed?.presentation ?? null,
-      p_dosage_text: dosage,
+      p_name: item.name,
+      p_active_ingredient: item.freeText ? null : selectedMed?.active_ingredient ?? null,
+      p_presentation: item.freeText ? null : selectedMed?.presentation ?? null,
+      p_dosage_text: item.dosageText,
       p_route: null,
       p_frequency: null,
       p_duration: null,
-      p_quantity: quantity || null,
+      p_quantity: item.quantity || null,
       p_continuous_use: false,
-      p_instructions: null,
+      p_instructions: item.instructions ?? null,
     });
-    if (rpcError) { setError(rpcError.message); setBusy(false); return; }
-    setQuery(""); setItemName(""); setDosage(""); setQuantity("");
-    setSelectedMed(null); setFreeText(false);
-    setNotice("Item adicionado ao rascunho.");
+    return rpcError ? rpcError.message : null;
+  }
+
+  async function addMedicationItem() {
+    if (!prescription) return;
+    const sb = getSupabase();
+    if (!sb) return;
+    setBusy(true); setError(""); setNotice("");
+    const err = await saveItemToDraft(sb, buildPendingMedication());
+    if (err) { setError(err); setBusy(false); return; }
+    clearMedicationFields();
+    setNotice("Medicamento adicionado ao rascunho.");
+    await load();
+    setBusy(false);
+  }
+
+  async function addExamItem() {
+    if (!prescription) return;
+    const sb = getSupabase();
+    if (!sb) return;
+    setBusy(true); setError(""); setNotice("");
+    const err = await saveItemToDraft(sb, buildPendingExam());
+    if (err) { setError(err); setBusy(false); return; }
+    if (prescription.items.length === 0 && recipeType === "simple") {
+      setRecipeType("exam_request");
+    }
+    clearExamFields();
+    setNotice("Exame adicionado ao rascunho.");
     await load();
     setBusy(false);
   }
@@ -181,39 +247,22 @@ export default function PrescriptionPanel({
     const sb = getSupabase();
     if (!sb) { setBusy(false); return; }
 
-    // Se o médico preencheu um medicamento/exame mas clicou direto em
-    // "Assinar e emitir", inclui o item automaticamente antes de assinar.
+    // Inclui automaticamente qualquer medicamento e/ou exame preenchido
+    // caso o médico clique direto em "Assinar e emitir".
     let currentItemsCount = prescription.items.length;
-    if (itemName.trim()) {
-      const pending = {
-        itemKind,
-        catalogMedicationId: freeText ? null : selectedMed?.id ?? null,
-        freeText: itemKind === "exam" ? true : freeText,
-        name: itemName,
-        dosageText: dosage,
-        quantity,
-      };
-      const validation = validatePrescriptionItem(pending);
-      if (validation) { setError(validation); setBusy(false); return; }
-      const { error: itemError } = await sb.rpc("add_prescription_item", {
-        p_prescription_id: prescription.id,
-        p_item_kind: itemKind,
-        p_catalog_medication_id: pending.catalogMedicationId,
-        p_free_text: pending.freeText,
-        p_name: itemName,
-        p_active_ingredient: selectedMed?.active_ingredient ?? null,
-        p_presentation: selectedMed?.presentation ?? null,
-        p_dosage_text: dosage,
-        p_route: null,
-        p_frequency: null,
-        p_duration: null,
-        p_quantity: quantity || null,
-        p_continuous_use: false,
-        p_instructions: null,
-      });
-      if (itemError) { setError(itemError.message); setBusy(false); return; }
-      setQuery(""); setItemName(""); setDosage(""); setQuantity("");
-      setSelectedMed(null); setFreeText(false);
+    const pendingMed = buildPendingMedication();
+    if (pendingMed.name) {
+      const err = await saveItemToDraft(sb, pendingMed);
+      if (err) { setError(err); setBusy(false); return; }
+      clearMedicationFields();
+      currentItemsCount += 1;
+    }
+
+    const pendingExam = buildPendingExam();
+    if (pendingExam.name) {
+      const err = await saveItemToDraft(sb, pendingExam);
+      if (err) { setError(err); setBusy(false); return; }
+      clearExamFields();
       currentItemsCount += 1;
     }
 
@@ -301,9 +350,20 @@ export default function PrescriptionPanel({
                   <div className="flex-1">
                     <strong>{index + 1}. {item.name}</strong>
                     {item.presentation ? ` — ${item.presentation}` : ""}
-                    {item.freeText && <span className="chip ml-2">item manual</span>}
+                    <span className="chip ml-2">
+                      {item.itemKind === "exam" ? "Exame" : "Medicamento"}
+                    </span>
+                    {item.freeText && item.itemKind === "medication" && (
+                      <span className="chip ml-1.5">item manual</span>
+                    )}
                     <br />{item.dosageText}
                     {item.quantity ? ` · Qtd.: ${item.quantity}` : ""}
+                    {item.instructions && (
+                      <>
+                        <br />
+                        <span className="text-slate-600">Preparo/obs.: {item.instructions}</span>
+                      </>
+                    )}
                   </div>
                   <button className="text-red-600 font-semibold" onClick={() => removeItem(item.id)}>
                     Remover
@@ -313,70 +373,136 @@ export default function PrescriptionPanel({
             </ul>
           )}
 
-          <div className="glass-segmented">
-            <button className={itemKind === "medication" ? "btn !py-2 text-sm" : "btn-ghost !py-2 text-sm"}
-              onClick={() => {
-                setItemKind("medication");
-                if (recipeType === "exam_request" && prescription.items.length === 0) setRecipeType("simple");
-              }}>Medicamentos</button>
-            <button className={itemKind === "exam" ? "btn !py-2 text-sm" : "btn-ghost !py-2 text-sm"}
-              onClick={() => {
-                setItemKind("exam");
-                setFreeText(true);
-                if (recipeType === "simple" && prescription.items.length === 0) setRecipeType("exam_request");
-              }}>Exames</button>
-          </div>
-
-          {itemKind === "medication" && !freeText && (
-            <div className="relative">
-              <label className="label">Buscar medicamento (catálogo Anvisa)</label>
-              <input className="input glass-search" value={query} onChange={(e) => onSearch(e.target.value)}
-                placeholder="Nome comercial ou princípio ativo…" />
-              {results.length > 0 && (
-                <ul className="absolute z-10 mt-1 w-full card !p-2 grid gap-1 max-h-64 overflow-auto">
-                  {results.map((med) => (
-                    <li key={med.id}>
-                      <button className="w-full text-left rounded-xl px-3 py-2 hover:bg-violet-50 text-sm"
-                        onClick={() => pickMedication(med)}>
-                        <strong>{med.commercial_name}</strong> — {med.presentation}
-                        <br /><span className="text-slate-500">{med.active_ingredient}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button className="text-sm text-brand font-semibold mt-2"
-                onClick={() => { setFreeText(true); setSelectedMed(null); setItemName(""); }}>
-                Digitar item livre (manipulado / fora do catálogo)
-              </button>
-            </div>
-          )}
-
-          {(freeText || itemKind === "exam") && (
-            <label className="text-sm">{itemKind === "exam" ? "Exame solicitado" : "Medicamento (item manual)"}
-              <input className="input mt-1" value={itemName} onChange={(e) => setItemName(e.target.value)}
-                placeholder={itemKind === "exam" ? "Ex.: Hemograma completo" : "Nome e apresentação"} />
-            </label>
-          )}
-
-          <label className="text-sm">
-            {itemKind === "exam" ? "Orientação / justificativa" : "Posologia (revisada por você)"}
-            <textarea className="input mt-1" rows={2} value={dosage}
-              onChange={(e) => setDosage(e.target.value)}
-              placeholder="Ex.: 1 comprimido de 6/6h por 3 dias" />
-            {selectedMed?.default_dosage_reference && (
-              <span className="text-xs text-amber-700">
-                Referência de bula — revise e ajuste antes de emitir.
-              </span>
+          <section className="rounded-2xl border border-violet-100 bg-white/70 p-4 grid gap-3">
+            <h4 className="text-sm font-extrabold text-slate-900">Medicamentos</h4>
+            {!medFreeText ? (
+              <div className="relative">
+                <label className="label">Buscar medicamento (catálogo Anvisa)</label>
+                <input
+                  className="input glass-search"
+                  value={medQuery}
+                  onChange={(e) => onSearch(e.target.value)}
+                  placeholder="Nome comercial ou princípio ativo…"
+                />
+                {medResults.length > 0 && (
+                  <ul className="absolute z-10 mt-1 w-full card !p-2 grid gap-1 max-h-64 overflow-auto">
+                    {medResults.map((med) => (
+                      <li key={med.id}>
+                        <button
+                          type="button"
+                          className="w-full text-left rounded-xl px-3 py-2 hover:bg-violet-50 text-sm"
+                          onClick={() => pickMedication(med)}
+                        >
+                          <strong>{med.commercial_name}</strong> — {med.presentation}
+                          <br /><span className="text-slate-500">{med.active_ingredient}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {medQuery.trim().length >= 2 && !selectedMed && medResults.length === 0 && (
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    Não encontrado no catálogo — será adicionado como item manual ao clicar em Adicionar.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="text-sm text-brand font-semibold mt-2"
+                  onClick={() => {
+                    setMedFreeText(true);
+                    setSelectedMed(null);
+                    setMedName(medQuery.trim());
+                  }}
+                >
+                  Digitar item livre (manipulado / fora do catálogo)
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-1">
+                <label className="text-sm">Medicamento (item manual)
+                  <input
+                    className="input mt-1"
+                    value={medName}
+                    onChange={(e) => setMedName(e.target.value)}
+                    placeholder="Nome e apresentação"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="text-sm text-brand font-semibold text-left"
+                  onClick={() => {
+                    setMedFreeText(false);
+                    setMedQuery(medName.trim());
+                  }}
+                >
+                  Voltar para busca no catálogo Anvisa
+                </button>
+              </div>
             )}
-          </label>
-          <label className="text-sm">Quantidade
-            <input className="input mt-1" value={quantity} onChange={(e) => setQuantity(e.target.value)}
-              placeholder="Ex.: 1 caixa" />
-          </label>
-          <button className="btn-ghost !py-2.5 text-sm" disabled={busy} onClick={addItem}>
-            Adicionar item ao rascunho
-          </button>
+
+            <label className="text-sm">Posologia (revisada por você)
+              <textarea
+                className="input mt-1"
+                rows={2}
+                value={medDosage}
+                onChange={(e) => setMedDosage(e.target.value)}
+                placeholder="Ex.: 1 comprimido de 6/6h por 3 dias"
+              />
+              {selectedMed?.default_dosage_reference && (
+                <span className="text-xs text-amber-700">
+                  Referência de bula — revise e ajuste antes de emitir.
+                </span>
+              )}
+            </label>
+
+            <label className="text-sm">Quantidade
+              <input
+                className="input mt-1"
+                value={medQuantity}
+                onChange={(e) => setMedQuantity(e.target.value)}
+                placeholder="Ex.: 1 caixa"
+              />
+            </label>
+
+            <button type="button" className="btn-ghost !py-2.5 text-sm" disabled={busy} onClick={addMedicationItem}>
+              Adicionar medicamento ao rascunho
+            </button>
+          </section>
+
+          <section className="rounded-2xl border border-violet-100 bg-white/70 p-4 grid gap-3">
+            <h4 className="text-sm font-extrabold text-slate-900">Exames</h4>
+            <label className="text-sm">Exame solicitado
+              <input
+                className="input mt-1"
+                value={examName}
+                onChange={(e) => setExamName(e.target.value)}
+                placeholder="Ex.: Hemograma completo"
+              />
+            </label>
+
+            <label className="text-sm">Indicação clínica / justificativa
+              <textarea
+                className="input mt-1"
+                rows={2}
+                value={examIndication}
+                onChange={(e) => setExamIndication(e.target.value)}
+                placeholder="Ex.: Investigação de anemia / avaliação de rotina"
+              />
+            </label>
+
+            <label className="text-sm">Preparo / observações (opcional)
+              <input
+                className="input mt-1"
+                value={examInstructions}
+                onChange={(e) => setExamInstructions(e.target.value)}
+                placeholder="Ex.: Jejum de 8 horas"
+              />
+            </label>
+
+            <button type="button" className="btn-ghost !py-2.5 text-sm" disabled={busy} onClick={addExamItem}>
+              Adicionar exame ao rascunho
+            </button>
+          </section>
 
           <label className="text-sm">Orientações gerais
             <textarea className="input mt-1" rows={2} value={notes}

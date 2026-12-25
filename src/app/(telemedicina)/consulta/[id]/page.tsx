@@ -491,7 +491,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
   );
 
   return (
-    <div className="py-6 sm:py-8">
+    <div className="py-3 sm:py-4 lg:w-[min(calc(100vw-3rem),1680px)] lg:relative lg:left-1/2 lg:-translate-x-1/2">
       <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <h1 className="text-xl md:text-2xl font-extrabold">{specialtyById(apt.specialtyId)?.name} · {profName}</h1>
         <span className="chip"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
@@ -501,10 +501,10 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
       {mediaError && <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">{mediaError}</p>}
 
       {myRole === "professional" ? (
-        <div className="grid lg:grid-cols-12 gap-5 mt-5 items-start">
+        <div className="grid lg:grid-cols-12 gap-4 xl:gap-6 mt-4 items-start">
           {/* Esquerda: vídeo fixo no topo + controles + chat logo abaixo */}
-          <div className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col gap-3 sm:gap-4 min-w-0">
-            <div className="max-lg:sticky max-lg:top-[5.25rem] max-lg:z-30 rounded-3xl max-lg:shadow-xl">
+          <div className="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-4 flex flex-col gap-3 sm:gap-4 min-w-0">
+            <div className="max-lg:sticky max-lg:top-2 max-lg:z-30 rounded-3xl max-lg:shadow-xl">
               {videoBox}
             </div>
             {callControls}
@@ -553,7 +553,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
           </div>
 
           {/* Direita: rascunho e prescrição ao lado do vídeo */}
-          <section className="lg:col-span-5 card !p-4 sm:!p-5 !bg-white/95 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto min-w-0">
+          <section className="lg:col-span-5 xl:col-span-4 card !p-4 sm:!p-5 !bg-white/95 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto min-w-0">
             <PrescriptionPanel
               appointmentId={apt.id}
               appointmentStatus={apt.status}
@@ -572,7 +572,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
       ) : (
         <>
           <div className="grid lg:grid-cols-3 gap-4 mt-5">
-            <div className="lg:col-span-2 max-lg:sticky max-lg:top-[5.25rem] max-lg:z-30 rounded-3xl max-lg:shadow-xl">{videoBox}</div>
+            <div className="lg:col-span-2 max-lg:sticky max-lg:top-2 max-lg:z-30 rounded-3xl max-lg:shadow-xl">{videoBox}</div>
             <PatientRoomPanel
               appointmentId={apt.id}
               professionalName={profName}

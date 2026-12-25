@@ -99,6 +99,10 @@ export default function Header() {
     });
   }
 
+  // Dentro da sala de videochamada (/consulta/[id]), esconde a barra superior
+  // para dar mais espaço ao vídeo, chat e prescrição (médico e paciente).
+  if (pathname.startsWith("/consulta/")) return null;
+
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
       <nav
