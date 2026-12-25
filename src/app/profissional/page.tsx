@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
-import ShiftPanel from "@/components/ShiftPanel";
+import { ShiftCard } from "@/components/ShiftPanel";
 import PrescriptionPanel from "@/components/PrescriptionPanel";
 import { sanitizeComplaintSummary } from "@/lib/dispatch";
 import { finishConsultation } from "@/lib/dispatch-client";
@@ -199,7 +199,7 @@ export default function Profissional() {
         ))}
       </div>
 
-      <ShiftPanel />
+      <ShiftCard />
       {pendingPrescriptions > 0 && (
         <p className="card mt-6 !border-amber-200 bg-amber-50/60 text-sm">
           <strong>Prescrição pendente:</strong> {pendingPrescriptions} rascunho(s) aguardando

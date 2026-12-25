@@ -52,11 +52,15 @@ export function useApprovedProfessionals() {
   const [remote, setRemote] = useState<Professional[]>([]);
   useEffect(() => {
     let active = true;
-    fetch("/api/professionals")
+    const load = () => fetch("/api/professionals")
       .then((r) => r.json())
       .then((d) => { if (active) setRemote(Array.isArray(d.professionals) ? d.professionals : []); })
-      .catch(() => { if (active) setRemote([]); });
-    return () => { active = false; };
+      .catch(() => { /* mantém a última lista; próxima rodada tenta de novo */ });
+    load();
+    // "Online agora" precisa ser tempo real: médico que entra/sai de
+    // plantão aparece/some sem recarregar a página.
+    const t = setInterval(load, 5000);
+    return () => { active = false; clearInterval(t); };
   }, []);
   return remote;
 }

@@ -1,8 +1,12 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createContext, useCallback, useContext, useEffect, useRef, useState,
+  type ReactNode,
+} from "react";
 import { specialtyById } from "@/lib/data";
+import { getSupabase } from "@/lib/supabase";
 import {
   HEARTBEAT_INTERVAL_SECONDS, REJECT_REASONS, offerSecondsLeft,
   shiftStateLabel, shouldAutoPause,
@@ -13,12 +17,33 @@ import {
   type ShiftStatus,
 } from "@/lib/dispatch-client";
 
-// Plantão do profissional aprovado: switch, heartbeat a cada 30s e modal
-// de alerta da oferta sequencial (som em loop + contagem do servidor).
+// Plantão GLOBAL do profissional aprovado (montado no layout): heartbeat,
+// polling de 1s da oferta e modal de alerta vivem em TODAS as telas do
+// médico — trocar de seção/página nunca desmonta o plantão (antes o
+// painel só existia na seção "Início": ao sair dela o heartbeat parava,
+// em 90s o médico saía da fila e a janela da consulta agora não abria).
+// Realtime (postgres_changes em consultation_offers) aciona a busca na
+// hora; o polling de 1s é a rede de segurança se o Realtime cair.
 // A fila é do banco; aqui só exibimos a oferta da vez (payload mínimo,
 // sem nome/CPF/telefone do paciente antes do aceite).
-export default function ShiftPanel() {
+
+interface ShiftContextValue {
+  isProfessional: boolean;
+  shift: ShiftStatus | null;
+  state: ShiftState;
+  error: string;
+  busy: boolean;
+  toggleShift: () => Promise<void>;
+}
+
+const ShiftContext = createContext<ShiftContextValue>({
+  isProfessional: false, shift: null, state: "off", error: "", busy: false,
+  toggleShift: async () => {},
+});
+
+export function ShiftProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const [professionalId, setProfessionalId] = useState<string | null>(null);
   const [shift, setShift] = useState<ShiftStatus | null>(null);
   const [offer, setOffer] = useState<(OfferPayload & { receivedAtMs: number }) | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -30,6 +55,26 @@ export default function ShiftPanel() {
   const state: ShiftState = !shift?.isOnCall
     ? (shift && shouldAutoPause(shift.consecutiveMisses) ? "paused_absence" : "off")
     : shift.isBusy ? "busy" : "on_call";
+
+  // Só profissional aprovado tem plantão: paciente/admin/visitante não
+  // disparam heartbeat nem polling (a RPC recusaria).
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!sb) return;
+    let active = true;
+    const check = async () => {
+      const { data: auth } = await sb.auth.getUser();
+      if (!active) return;
+      if (!auth.user) { setProfessionalId(null); setShift(null); setOffer(null); offerIdRef.current = null; return; }
+      const { data: row } = await sb.from("professionals")
+        .select("id").eq("user_id", auth.user.id)
+        .eq("approved", true).eq("status", "approved").maybeSingle();
+      if (active) setProfessionalId(row?.id ?? null);
+    };
+    void check();
+    const { data } = sb.auth.onAuthStateChange(() => { void check(); });
+    return () => { active = false; data.subscription.unsubscribe(); };
+  }, []);
 
   const beep = useCallback(() => {
     const ctx = audioRef.current;
@@ -45,43 +90,64 @@ export default function ShiftPanel() {
     } catch { /* áudio bloqueado: o modal continua visível */ }
   }, []);
 
-  // Estado inicial + heartbeat (prova presença para a fila).
-  useEffect(() => {
-    
-    let active = true;
-    const beat = () => doctorHeartbeat()
-      .then((status) => { if (active) setShift(status); })
-      .catch(() => {});
-    beat();
-    const t = setInterval(beat, HEARTBEAT_INTERVAL_SECONDS * 1000);
-    return () => { active = false; clearInterval(t); };
-  }, []);
+  const beat = useCallback(() => doctorHeartbeat()
+    .then((status) => { setShift(status); setError(""); })
+    .catch((e) => setError(e instanceof Error ? e.message : "Falha de conexão do plantão.")), []);
 
-  // Polling curto da oferta da vez; também aciona o sweeper no banco.
-  useEffect(() => {
-    if (!shift?.isOnCall || shift.isBusy) return;
-    let active = true;
-    const poll = () => fetchMyOffer()
-      .then((next) => {
-        if (!active) return;
-        if (next && next.offerId !== offerIdRef.current) {
-          offerIdRef.current = next.offerId;
-          setOffer({ ...next, receivedAtMs: Date.now() });
-          if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
-            new Notification("Connect Med — consulta agora", {
-              body: `${specialtyById(next.specialtyId)?.name ?? "Consulta"} aguardando aceite.`,
-            });
-          }
-        } else if (!next) {
-          offerIdRef.current = null;
-          setOffer(null);
+  const poll = useCallback(() => fetchMyOffer()
+    .then((next) => {
+      setError("");
+      if (next && next.offerId !== offerIdRef.current) {
+        offerIdRef.current = next.offerId;
+        setOffer({ ...next, receivedAtMs: Date.now() });
+        if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+          new Notification("Connect Med — consulta agora", {
+            body: `${specialtyById(next.specialtyId)?.name ?? "Consulta"} aguardando aceite.`,
+          });
         }
-      })
-      .catch(() => {});
-    poll();
-    const t = setInterval(poll, 2000);
-    return () => { active = false; clearInterval(t); };
-  }, [shift?.isOnCall, shift?.isBusy]);
+      } else if (!next) {
+        offerIdRef.current = null;
+        setOffer(null);
+      }
+    })
+    .catch((e) => setError(e instanceof Error ? e.message : "Falha ao verificar ofertas.")), []);
+
+  // Heartbeat (10s) + polling da oferta (1s), sempre que houver médico
+  // aprovado logado — independente de plantão ligado/ocupado/seção, para
+  // a janela abrir em tempo real e o sweeper do banco nunca parar.
+  useEffect(() => {
+    if (!professionalId) return;
+    void beat(); void poll();
+    const hb = setInterval(() => { void beat(); }, HEARTBEAT_INTERVAL_SECONDS * 1000);
+    const pl = setInterval(() => { void poll(); }, 1000);
+    const wake = () => { void beat(); void poll(); };
+    const onVisible = () => { if (!document.hidden) wake(); };
+    window.addEventListener("focus", wake);
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(hb); clearInterval(pl);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [professionalId, beat, poll]);
+
+  // Realtime: oferta nova para este médico dispara a busca imediatamente
+  // (sem esperar o próximo polling). Sem publicação/Realtime, o polling
+  // de 1s continua garantindo a janela.
+  useEffect(() => {
+    if (!professionalId) return;
+    const sb = getSupabase();
+    if (!sb) return;
+    const channel = sb.channel(`plantao-${professionalId}`)
+      .on("postgres_changes",
+        { event: "*", schema: "public", table: "consultation_offers",
+          filter: `professional_id=eq.${professionalId}` },
+        () => { void poll(); })
+      .subscribe();
+    return () => { void sb.removeChannel(channel); };
+  }, [professionalId, poll]);
 
   // Som em loop + contagem regressiva sincronizada pelo servidor.
   useEffect(() => {
@@ -96,25 +162,41 @@ export default function ShiftPanel() {
     return () => { clearInterval(sound); clearInterval(timer); };
   }, [offer, beep]);
 
-  async function toggleShift() {
+  // Plantão já ligado de sessão anterior: destrava o áudio no 1º toque.
+  useEffect(() => {
+    if (!shift?.isOnCall) return;
+    const unlock = () => {
+      audioRef.current ??= new AudioContext();
+      void audioRef.current.resume().catch(() => undefined);
+    };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [shift?.isOnCall]);
+
+  const toggleShift = useCallback(async () => {
     setError(""); setBusy(true);
     try {
       const activating = !shift?.isOnCall;
       if (activating) {
         // Permissão de áudio/notificação no próprio clique do usuário.
         audioRef.current ??= new AudioContext();
-        await audioRef.current.resume().catch(() => {});
+        await audioRef.current.resume().catch(() => undefined);
         if (typeof Notification !== "undefined" && Notification.permission === "default") {
-          await Notification.requestPermission().catch(() => {});
+          await Notification.requestPermission().catch(() => undefined);
         }
       }
       const status = await setDoctorShift(activating);
       setShift(status);
       if (!activating) { offerIdRef.current = null; setOffer(null); }
+      else void poll();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível mudar o plantão.");
     } finally { setBusy(false); }
-  }
+  }, [shift?.isOnCall, poll]);
 
   async function respond(accept: boolean, reason?: RejectReason) {
     if (!offer) return;
@@ -123,6 +205,7 @@ export default function ShiftPanel() {
       if (accept) {
         const appointmentId = await acceptOffer(offer.offerId);
         offerIdRef.current = null; setOffer(null);
+        void beat();
         router.push(`/consulta/${appointmentId}`);
         return;
       }
@@ -131,41 +214,22 @@ export default function ShiftPanel() {
       if (reason === "pausa") {
         setShift((current) => current ? { ...current, isOnCall: false } : current);
       }
+      void poll();
     } catch (e) {
       // Oferta expirada/alheia/já atendida: fecha e o polling traz a próxima.
       offerIdRef.current = null; setOffer(null);
       setError(e instanceof Error ? e.message : "Oferta encerrada.");
+      void poll();
     } finally { setBusy(false); }
   }
 
-
   return (
-    <section className="card mt-8 !border-violet-200">
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex-1 min-w-56">
-          <h2 className="text-xl font-extrabold">Plantão — consulta agora</h2>
-          <p className="text-sm text-slate-600 mt-1">
-            {shiftStateLabel(state)}
-            {shift?.isOnCall && !shift.isBusy && " · você entra na fila das suas especialidades; cada alerta dura 25 segundos."}
-            {state === "paused_absence" && " · 3 alertas sem resposta pausaram o plantão. Ative de novo quando voltar."}
-          </p>
-          {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
-        </div>
-        <button
-          role="switch"
-          aria-checked={Boolean(shift?.isOnCall)}
-          disabled={busy || !shift}
-          onClick={toggleShift}
-          className={`relative h-9 w-16 shrink-0 rounded-full transition cursor-pointer ${shift?.isOnCall ? "bg-emerald-500" : "bg-slate-300"}`}
-          aria-label="Ativar plantão"
-        >
-          <span className={`absolute top-1 size-7 rounded-full bg-white shadow transition-all ${shift?.isOnCall ? "left-8" : "left-1"}`} />
-        </button>
-        <span className="text-sm font-bold">{shift?.isOnCall ? "Plantão ativo" : "Ativar plantão"}</span>
-      </div>
-
+    <ShiftContext.Provider value={{
+      isProfessional: Boolean(professionalId), shift, state, error, busy, toggleShift,
+    }}>
+      {children}
       {offer && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-label="Nova consulta agora">
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4" role="alertdialog" aria-modal="true" aria-label="Nova consulta agora">
           <div className="card w-full max-w-md !p-7 text-center">
             <p className="text-[#6e25d4]"><Icon name="bolt" className="size-12" /></p>
             <h3 className="text-2xl font-extrabold mt-3">Consulta agora</h3>
@@ -198,6 +262,69 @@ export default function ShiftPanel() {
           </div>
         </div>
       )}
+    </ShiftContext.Provider>
+  );
+}
+
+function ShiftSwitch() {
+  const { shift, busy, toggleShift } = useContext(ShiftContext);
+  return (
+    <>
+      <button
+        role="switch"
+        aria-checked={Boolean(shift?.isOnCall)}
+        disabled={busy}
+        onClick={() => { void toggleShift(); }}
+        className={`relative h-9 w-16 shrink-0 rounded-full transition cursor-pointer ${shift?.isOnCall ? "bg-emerald-500" : "bg-slate-300"}`}
+        aria-label="Ativar plantão"
+      >
+        <span className={`absolute top-1 size-7 rounded-full bg-white shadow transition-all ${shift?.isOnCall ? "left-8" : "left-1"}`} />
+      </button>
+      <span className="text-sm font-bold">{shift?.isOnCall ? "Plantão ativo" : "Ativar plantão"}</span>
+    </>
+  );
+}
+
+/** Card do plantão na tela do profissional (estado vem do provider global). */
+export function ShiftCard() {
+  const { shift, state, error } = useContext(ShiftContext);
+  return (
+    <section className="card mt-8 !border-violet-200">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex-1 min-w-56">
+          <h2 className="text-xl font-extrabold">Plantão — consulta agora</h2>
+          <p className="text-sm text-slate-600 mt-1">
+            {shiftStateLabel(state)}
+            {shift?.isOnCall && !shift.isBusy && " · você entra na fila das suas especialidades; cada alerta dura 25 segundos e abre em qualquer tela do sistema."}
+            {state === "paused_absence" && " · 3 alertas sem resposta pausaram o plantão. Ative de novo quando voltar."}
+          </p>
+          {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+        </div>
+        <ShiftSwitch />
+      </div>
     </section>
+  );
+}
+
+/**
+ * Pílula flutuante do plantão (todas as telas do médico, exceto a sala):
+ * prova visível de que o plantão segue ativo fora da seção "Início" e
+ * permite ligar/desligar de qualquer lugar.
+ */
+export default function ShiftPanel() {
+  const pathname = usePathname();
+  const { isProfessional, shift, state, error } = useContext(ShiftContext);
+  if (!isProfessional) return null;
+  if (pathname.startsWith("/consulta") || pathname === "/entrar"
+      || pathname.startsWith("/cadastrar") || pathname === "/") return null;
+  return (
+    <div className="fixed bottom-4 right-4 z-[90] flex items-center gap-3 rounded-full border border-violet-200 bg-white/95 py-2 pl-4 pr-3 shadow-lg backdrop-blur"
+      role="status" aria-label="Estado do plantão">
+      <span aria-hidden className={`size-2.5 rounded-full ${shift?.isOnCall && !shift.isBusy ? "bg-emerald-500 animate-pulse" : shift?.isBusy ? "bg-amber-500" : "bg-slate-300"}`} />
+      <span className="text-xs font-bold text-slate-700">
+        {error ? "Plantão: reconectando…" : shiftStateLabel(state)}
+      </span>
+      <ShiftSwitch />
+    </div>
   );
 }

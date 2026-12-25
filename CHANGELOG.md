@@ -1,5 +1,29 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Plantão em tempo real (correção: janela não abria)
+
+- Causa raiz: o painel de plantão só existia na seção "Início" do
+  profissional; ao trocar de seção/página ele desmontava, o heartbeat
+  parava e em 90s o médico saía da fila — a consulta agora do paciente
+  nunca abria a janela para ele. Erros de heartbeat/polling também eram
+  engolidos em silêncio e a vitrine "online" podia estar velha.
+- Plantão virou global (`ShiftProvider` no layout): heartbeat a cada
+  10s, polling da oferta a cada 1s e modal de alerta em qualquer tela
+  do médico, com pílula flutuante de estado/liga-desliga fora da sala.
+  Realtime (`postgres_changes` em `consultation_offers`) dispara a
+  busca na hora; foco/volta à aba/reconexão também. Erros aparecem.
+- Paciente: "profissionais de plantão agora" atualiza a cada 5s e usa
+  o online verdadeiro do banco (plantão + livre + heartbeat fresco,
+  RPC `online_professional_ids`); acompanhamento da busca a cada 1s
+  com erro visível.
+- Migration `20261225050000_plantao_tempo_real.sql`: reconcilia
+  `is_busy` travado sem consulta em andamento (sweeper, heartbeat e
+  ligar plantão), sincroniza `professionals.online` nos dois sentidos,
+  oferta só com consulta aguardando/paga ou liberada/viva, RPC de
+  online verdadeiro e `consultation_offers` na publicação Realtime.
+  Rodar no SQL Editor; sem ela, o front já corrige a janela e a API
+  cai para a coluna `online` como antes.
+
 ## 2026-12-25 — Sem emojis no sistema
 
 - Todos os emojis removidos da interface (home, login, cadastro,

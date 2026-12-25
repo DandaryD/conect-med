@@ -33,13 +33,22 @@ export async function GET(req: Request) {
     result = await fallback as unknown as typeof result;
   }
   if (result.error) return NextResponse.json({ professionals: [], error: "Profissionais indisponíveis no momento." });
+  // "Online" verdadeiro: plantão ligado, livre e heartbeat fresco no
+  // banco (RPC), não a coluna professionals.online que pode ficar velha.
+  // Sem a RPC (migration pendente), cai para a coluna.
+  let onlineIds: Set<string> | null = null;
+  const onlineRpc = await sb.rpc("online_professional_ids");
+  if (!onlineRpc.error && Array.isArray(onlineRpc.data)) {
+    onlineIds = new Set((onlineRpc.data as { professional_id: string }[])
+      .map((r) => r.professional_id));
+  }
   const professionals = ((result.data ?? []) as unknown as Row[]).map((p) => ({
     id: p.id, name: (Array.isArray(p.users) ? p.users[0]?.name : p.users?.name) ?? "Profissional",
     specialtyId: p.specialty_id,
     specialtyIds: Array.isArray(p.specialty_ids) && p.specialty_ids.length ? p.specialty_ids : [p.specialty_id].filter(Boolean),
     council: p.council, bio: p.bio ?? "", rating: Number(p.rating ?? 0),
     reviews: Number(p.reviews ?? 0), priceCents: Number(p.price_cents ?? 0),
-    approved: true, online: Boolean(p.online),
+    approved: true, online: onlineIds ? onlineIds.has(p.id) : Boolean(p.online),
     nextSlots: freeSlots(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })),
   }));
   return NextResponse.json({ professionals });

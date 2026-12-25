@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EcgBackground from "@/components/EcgBackground";
+import ShiftPanel, { ShiftProvider } from "@/components/ShiftPanel";
 import { supabaseConfigured } from "@/lib/supabase";
 import "./globals.css";
 
@@ -16,6 +17,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {/* Fundo ECG: grade em todas as telas; linha do batimento só na home e no login */}
         <EcgBackground />
+        {/* Plantão global: heartbeat/oferta/modal do médico em todas as telas */}
+        <ShiftProvider>
         <Header />
         <main className="mx-auto max-w-6xl px-4">{supabaseConfigured ? children : (
           <div className="py-16 text-center">
@@ -24,6 +27,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         )}</main>
         <Footer />
+        <ShiftPanel />
+        </ShiftProvider>
       </body>
     </html>
   );

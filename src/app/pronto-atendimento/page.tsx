@@ -46,9 +46,9 @@ export default function ProntoAtendimento() {
         setSearch(status);
         if (status.status === "in_progress") router.push(`/consulta/${searchId}`);
       })
-      .catch(() => {});
+      .catch((e) => { if (active) setError(e instanceof Error ? e.message : "Falha ao acompanhar a busca."); });
     poll();
-    const t = setInterval(poll, 2000);
+    const t = setInterval(poll, 1000);
     return () => { active = false; clearInterval(t); };
   }, [searchId, router]);
 

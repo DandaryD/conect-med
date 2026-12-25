@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  GLOBAL_WAIT_SECONDS, MAX_CONSECUTIVE_MISSES, OFFER_TTL_SECONDS,
+  GLOBAL_WAIT_SECONDS, HEARTBEAT_INTERVAL_SECONDS, HEARTBEAT_WINDOW_SECONDS,
+  MAX_CONSECUTIVE_MISSES, OFFER_TTL_SECONDS,
   isEligibleForOffer, longestIdleFirst, offerSecondsLeft,
   sanitizeComplaintSummary, searchFeedback, shouldAutoPause,
   type ShiftCandidate,
@@ -96,5 +97,33 @@ describe("migration request_urgent_consultation (regressão ambiguous)", () => {
       expect(sql).toContain("ap.payment_status in ('pending','paid','waived')");
       expect(sql).not.toMatch(/^\s+and payment_status in/m);
     }
+  });
+});
+
+describe("plantão em tempo real (regressão: janela não abria)", () => {
+  const readSrc = (path: string) =>
+    readFileSync(join(process.cwd(), path), "utf8");
+  it("heartbeat bem dentro da janela de elegibilidade", () => {
+    expect(HEARTBEAT_INTERVAL_SECONDS).toBeLessThanOrEqual(10);
+    expect(HEARTBEAT_INTERVAL_SECONDS * 3).toBeLessThan(HEARTBEAT_WINDOW_SECONDS);
+  });
+  it("provider do plantão vive no layout (todas as telas), não numa seção", () => {
+    const layout = readSrc("src/app/layout.tsx");
+    expect(layout).toContain("ShiftProvider");
+    expect(layout).toContain("<ShiftPanel />");
+    const panel = readSrc("src/components/ShiftPanel.tsx");
+    // Polling da oferta incondicional de 1s + Realtime como gatilho.
+    expect(panel).toContain("setInterval(() => { void poll(); }, 1000)");
+    expect(panel).toContain("postgres_changes");
+    expect(panel).toContain("consultation_offers");
+    // Erro de heartbeat/polling aparece, não é engolido em silêncio.
+    expect(panel).not.toContain(".catch(() => {})");
+  });
+  it("migration reconcilia ocupado travado, online verdadeiro e Realtime", () => {
+    const sql = readSrc("supabase/migrations/20261225050000_plantao_tempo_real.sql");
+    expect(sql).toContain("online_professional_ids");
+    expect(sql).toContain("alter publication supabase_realtime add table public.consultation_offers");
+    expect(sql).toContain("ap.status = 'in_progress'");
+    expect(sql).toContain("ap.payment_status in ('paid','waived')");
   });
 });

@@ -6,7 +6,7 @@
 export const OFFER_TTL_SECONDS = 25;
 export const GLOBAL_WAIT_SECONDS = 300;
 export const HEARTBEAT_WINDOW_SECONDS = 90;
-export const HEARTBEAT_INTERVAL_SECONDS = 30;
+export const HEARTBEAT_INTERVAL_SECONDS = 10;
 export const MAX_CONSECUTIVE_MISSES = 3;
 
 export type RejectReason = "indisponivel_momento" | "fora_perfil" | "pausa";
