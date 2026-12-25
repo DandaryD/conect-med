@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   GLOBAL_WAIT_SECONDS, MAX_CONSECUTIVE_MISSES, OFFER_TTL_SECONDS,
@@ -73,5 +75,26 @@ describe("LGPD e contagem do servidor", () => {
     expect(searchFeedback(0, "pending")).toContain("Aguardando pagamento");
     expect(searchFeedback(1, "waived")).toContain("Chamando médico");
     expect(searchFeedback(3, "paid")).toContain("próximo plantonista");
+  });
+});
+
+describe("migration request_urgent_consultation (regressão ambiguous)", () => {
+  // RETURNS TABLE (payment_status, amount_cents) conflita com as colunas
+  // de appointments se a checagem não qualificar com alias (ap.*) —
+  // foi o erro "column reference payment_status is ambiguous" em produção.
+  const read = (name: string) =>
+    readFileSync(join(process.cwd(), "supabase/migrations", name), "utf8");
+  it("checagem de busca em andamento usa colunas qualificadas", () => {
+    for (const file of [
+      read("20261225021000_plantao_despacho_fila.sql"),
+      read("20261225022400_fix_request_urgent_ambiguous.sql"),
+    ]) {
+      // Só o corpo de request_urgent_consultation (outras funções sem
+      // RETURNS TABLE payment_status podem usar a coluna sem alias).
+      const start = file.indexOf("function public.request_urgent_consultation");
+      const sql = file.slice(start, file.indexOf("$$;", start));
+      expect(sql).toContain("ap.payment_status in ('pending','paid','waived')");
+      expect(sql).not.toMatch(/^\s+and payment_status in/m);
+    }
   });
 });

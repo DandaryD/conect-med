@@ -1,5 +1,19 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Correção: consulta agora travava com erro no banco
+
+- Ao clicar **Realizar consulta agora**, o paciente via
+  `column reference "payment_status" is ambiguous` e não saía da tela.
+  Causa: `request_urgent_consultation` retorna
+  `TABLE (appointment_id, payment_status, amount_cents)` e a checagem de
+  busca em andamento referenciava a coluna `payment_status` sem
+  qualificar, conflitando com a variável de saída da função.
+- Correção na raiz: colunas qualificadas com alias (`ap.payment_status`)
+  na migration original e migration corretiva
+  `20261225022400_fix_request_urgent_ambiguous.sql` para produção
+  (rodar no SQL Editor do Supabase). Teste de regressão em
+  `tests/dispatch.test.ts`.
+
 ## 2026-12-25 — Plantão médico e despacho sequencial da consulta agora
 
 - Novo módulo de plantão: profissional aprovado liga o switch **Ativar

@@ -350,10 +350,12 @@ begin
   v_waived := coalesce(v_waived, false);
 
   perform public.sweep_dispatch();
-  if exists (select 1 from public.appointments
-              where patient_id = v_patient_id and kind = 'urgent'
-                and status = 'waiting'
-                and payment_status in ('pending','paid','waived')) then
+  -- Colunas qualificadas (ap.*): payment_status/amount_cents também são
+  -- nomes das variáveis de saída desta função (senão: ambiguous).
+  if exists (select 1 from public.appointments ap
+              where ap.patient_id = v_patient_id and ap.kind = 'urgent'
+                and ap.status = 'waiting'
+                and ap.payment_status in ('pending','paid','waived')) then
     raise exception 'você já tem uma busca de consulta agora em andamento';
   end if;
 
