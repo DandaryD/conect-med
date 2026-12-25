@@ -1,5 +1,30 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Prescrição médica eletrônica
+
+- Módulo de prescrição adaptado ao Connect Med real (Next.js + Supabase,
+  RPCs + RLS, sem Express/Socket.IO): rascunho durante a consulta (sala de
+  vídeo e painel do profissional) ou após concluir, invisível ao paciente;
+  busca fuzzy no catálogo de medicamentos (`pg_trgm`) com autocomplete +
+  item livre/exames; posologia de referência da bula editável com revisão
+  manual obrigatória; CID manual; optimistic locking no rascunho.
+- Assinatura ao finalizar: PDF gerado no servidor com `pdf-lib` + QR Code
+  de verificação, `SignatureProvider` plugável — provedor local só para
+  teste, marcado "SEM VALIDADE JURÍDICA" no PDF/metadados, e bloqueado em
+  produção salvo ligação explícita `SIGNATURE_PROVIDER=dev_local`;
+  ICP-Brasil (PAdES) é o ponto de extensão para validade jurídica.
+  SHA-256 dos bytes finais gravado; fluxo draft -> signing -> signed com
+  rollback e auditoria em `prescription_audit_events`.
+- Assinada é imutável no banco (trigger): correção = revogar (com motivo)
+  e emitir nova. Paciente vê/baixa em "Minhas receitas" só após assinar.
+  Verificação pública `/verificar/<código>` sem PII (status, data,
+  conselho, iniciais, hash parcial), com rate-limit na API.
+- Catálogo: tabela `medications_catalog` + importador CLI idempotente
+  `scripts/import-anvisa-catalog.mjs` (CSV/JSON oficial da Anvisa, upsert
+  por registro, sem dados inventados; fixture de teste rotulada).
+- Migration `20261225040000_prescricoes.sql` (rodar no SQL Editor).
+  Testes 69/69, typecheck limpo, build verde.
+
 ## 2026-12-25 — Painel do paciente sem saudação
 
 - Removido, a pedido de Sudo, o bloco de saudação do painel do paciente

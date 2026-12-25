@@ -7,6 +7,7 @@ import { fetchAppointmentById } from "@/lib/appointments";
 import { isPaymentCleared } from "@/lib/booking";
 import { getSupabase } from "@/lib/supabase";
 import { finishConsultation } from "@/lib/dispatch-client";
+import PrescriptionPanel from "@/components/PrescriptionPanel";
 import {
   callChannelName, callStatusLabel, iceServers, isPolitePeer, parseSignal,
   IceCandidateQueue, type CallRole, type SignalMessage,
@@ -447,6 +448,11 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
         <button className="btn !bg-red-600 hover:!bg-red-700" onClick={end}>📞 Encerrar consulta</button>
       </div>
       <p className="text-xs text-slate-400 text-center mt-4">Motivo informado: {apt.reason}. A gravação só ocorre com consentimento, conforme a LGPD.</p>
+      {myRole === "professional" && (
+        <section className="card mt-6">
+          <PrescriptionPanel appointmentId={apt.id} appointmentStatus={apt.status} />
+        </section>
+      )}
     </div>
   );
 }

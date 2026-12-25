@@ -53,10 +53,35 @@ espera 300s, heartbeat 90s, 3 misses). O sweeper roda a cada polling das
 telas; opcionalmente, `pg_cron` chamando `select public.sweep_dispatch();`
 como rede de segurança.
 
+## Prescrição médica
+
+Rascunho durante a consulta (sala de vídeo/painel do profissional),
+invisível ao paciente, com busca fuzzy no catálogo de medicamentos
+(`pg_trgm`) + item livre/exames e revisão manual obrigatória. Ao assinar,
+o PDF é gerado no servidor (`pdf-lib`, QR de verificação) e a receita fica
+imutável (correção = revogar + nova). Paciente baixa em "Minhas receitas";
+verificação pública em `/verificar/<código>` sem dados sensíveis.
+Assinatura plugável: `SIGNATURE_PROVIDER=dev_local` é só teste (PDF marcado
+sem validade jurídica); validade real exige provedor ICP-Brasil a plugar.
+Migration: `supabase/migrations/20261225040000_prescricoes.sql`.
+
+Catálogo Anvisa (importador idempotente, sem dados inventados):
+
+```bash
+SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
+node scripts/import-anvisa-catalog.mjs --file medicamentos.csv \
+  --source-version anvisa-AAAA-MM [--encoding latin1] [--map '{...}']
+```
+
+Atualizações periódicas usam upsert por `anvisa_registry`; itens que saem
+da fonte são desativados (`is_active=false`), nunca apagados.
+
 ## API routes
 
 `GET /api/health` · `GET /api/specialties` · `GET /api/professionals` ·
-`POST /api/payments/checkout` · `GET /api/admin/overview`
+`POST /api/payments/checkout` · `GET /api/admin/overview` ·
+`GET /api/medicamentos/busca` · `POST /api/prescricoes/:id/assinar` ·
+`GET /api/prescricoes/:id/pdf` · `GET /api/prescricoes/verificar/:code`
 
 ## Ligar produção (tudo por variáveis — ver `.env.example`)
 

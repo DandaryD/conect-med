@@ -16,17 +16,22 @@ const API_RULES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/api/admin", roles: ["admin"] },
   { prefix: "/api/payments/checkout", roles: ["patient"] },
   { prefix: "/api/appointments", roles: ["patient", "professional", "admin"] },
+  { prefix: "/api/prescricoes", roles: ["patient", "professional"] },
+  { prefix: "/api/medicamentos", roles: ["professional"] },
 ];
 
 const AUTH_PATHS = ["/entrar", "/cadastrar"];
-const PUBLIC_PATHS = ["/", "/especialidades", "/redefinir-senha",
-  "/api/health", "/api/specialties", "/api/professionals"];
+const PUBLIC_PATHS = ["/", "/especialidades", "/redefinir-senha", "/verificar",
+  "/api/health", "/api/specialties", "/api/professionals",
+  "/api/prescricoes/verificar"];
 
 function matches(pathname: string, prefix: string) {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
 export function rolesForPath(pathname: string): Role[] | null {
+  // Verificação pública da receita (QR Code): sem login, sem PII.
+  if (matches(pathname, "/api/prescricoes/verificar")) return null;
   const rules = pathname.startsWith("/api/") ? API_RULES : PAGE_RULES;
   return rules.find((rule) => matches(pathname, rule.prefix))?.roles ?? null;
 }

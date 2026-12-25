@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
 import ShiftPanel from "@/components/ShiftPanel";
+import PrescriptionPanel from "@/components/PrescriptionPanel";
 import { sanitizeComplaintSummary } from "@/lib/dispatch";
 import { finishConsultation } from "@/lib/dispatch-client";
 import { professionalStatusInfo } from "@/lib/registration";
@@ -77,6 +78,17 @@ export default function Profissional() {
     return () => { active = false; clearInterval(t); };
   }, [me?.id, me?.approved]);
   const mine = remoteAppointments;
+  const [pendingPrescriptions, setPendingPrescriptions] = useState(0);
+  useEffect(() => {
+    if (!me?.approved) return;
+    const sb = getSupabase();
+    if (!sb) return;
+    sb.rpc("list_my_prescriptions").then(({ data }) => {
+      if (Array.isArray(data)) {
+        setPendingPrescriptions(data.filter((r: { status: string }) => r.status === "draft").length);
+      }
+    });
+  }, [me?.id, me?.approved]);
   const urgentWaiting = mine.filter((a) => canProfessionalAccept(a.kind, a.status, a.paymentStatus));
 
   async function respondUrgent(id: string, accept: boolean) {
@@ -92,7 +104,6 @@ export default function Profissional() {
   const [selectedId, setSelectedId] = useState("");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
   const [record, setRecord] = useState("");
-  const [prescription, setPrescription] = useState("");
   const earned = mine.filter((a) => a.status === "completed" && a.paymentStatus === "paid")
     .reduce((sum, a) => sum + splitPayment(a.amountCents ?? 0).professionalCents, 0);
 
@@ -147,15 +158,11 @@ export default function Profissional() {
           { appointment_id: selected.id, professional_id: me.id, notes: record.trim(), updated_at: new Date().toISOString() },
           { onConflict: "appointment_id" });
       }
-      if (prescription.trim()) {
-        await sb.from("prescriptions").insert(
-          { appointment_id: selected.id, professional_id: me.id, content: prescription.trim() });
-      }
     }
     // Finalizar libera o plantonista e varre a fila (só o médico da consulta).
     finishConsultation(selected.id).catch(() => {});
     setRemoteAppointments((rows) => rows.map((a) => a.id === selected.id
-      ? { ...a, record: record || a.record, prescription: prescription || a.prescription, status: "completed" } : a));
+      ? { ...a, record: record || a.record, status: "completed" } : a));
   }
 
   return (
@@ -175,6 +182,12 @@ export default function Profissional() {
       </div>
 
       <ShiftPanel />
+      {pendingPrescriptions > 0 && (
+        <p className="card mt-6 !border-amber-200 bg-amber-50/60 text-sm">
+          <strong>Prescrição pendente:</strong> {pendingPrescriptions} rascunho(s) aguardando
+          assinatura. Selecione a consulta na agenda para revisar e assinar.
+        </p>
+      )}
 
       {urgentWaiting.length > 0 && (
         <section className="card mt-8 !border-emerald-200 bg-emerald-50/60">
@@ -201,7 +214,7 @@ export default function Profissional() {
           <h2 className="text-xl font-extrabold">Minha agenda</h2>
           <div className="grid gap-3 mt-4">
             {mine.map((a) => (
-              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-violet-100" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); setPrescription(a.prescription ?? ""); }}>
+              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-violet-100" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); }}>
                 <div className="flex items-start gap-3">
                   <div className="flex-1">
                     <strong>{a.patientName}</strong>
@@ -225,23 +238,10 @@ export default function Profissional() {
               <p className="text-sm text-slate-600 mt-1">Paciente: <strong>{selected.patientName}</strong> · {formatDateBR(selected.date)} às {selected.time}</p>
               <div className="mt-5"><label className="label">Evolução / prontuário (sigiloso)</label>
                 <textarea className="input" rows={4} value={record} onChange={(e) => setRecord(e.target.value)} placeholder="Queixa, exame, hipótese diagnóstica, conduta…" /></div>
-              <div className="mt-4"><label className="label">Receita digital</label>
-                <textarea className="input" rows={3} value={prescription} onChange={(e) => setPrescription(e.target.value)} placeholder={"Ex.: Dipirona 500mg — 1 comprimido de 6/6h por 3 dias"} /></div>
               <div className="flex flex-wrap gap-2.5 mt-5">
                 <button className="btn !py-2.5 text-sm" onClick={saveClinical}>Salvar e concluir consulta</button>
-                <button className="btn-ghost !py-2.5 text-sm" onClick={() => window.print()}>🖨️ Imprimir / salvar PDF</button>
               </div>
-
-              {/* Documento imprimível (receita) — CSS @media print mostra só esta área */}
-              <div className="print-area card !shadow-none mt-6">
-                <p className="font-display font-extrabold text-lg">Connect <span className="text-brand">Med</span> <span className="text-sm font-sans font-medium text-slate-500">· Receita digital</span></p>
-                <hr className="border-violet-100 my-4" />
-                <p className="text-sm"><strong>Paciente:</strong> {selected.patientName}<br />
-                <strong>Profissional:</strong> {me.name} — {me.council}<br />
-                <strong>Data:</strong> {formatDateBR(selected.date)} às {selected.time}</p>
-                <p className="mt-4 whitespace-pre-line min-h-16">{prescription || selected.prescription || "— receita a preencher —"}</p>
-                <p className="text-xs text-slate-400 mt-8">Documento gerado eletronicamente pelo Connect Med. Assinatura digital do profissional conforme ICP-Brasil em produção.</p>
-              </div>
+              <PrescriptionPanel key={selected.id} appointmentId={selected.id} appointmentStatus={selected.status} />
             </>
           ) : <p className="text-slate-500 mt-3">Selecione uma consulta da agenda.</p>}
         </section>

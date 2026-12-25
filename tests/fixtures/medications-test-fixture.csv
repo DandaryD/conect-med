@@ -1,0 +1,3 @@
+anvisa_registry;commercial_name;active_ingredient;presentation;manufacturer;therapeutic_class;recipe_type;default_dosage_reference
+TEST-FIXTURE-001;Medicamento Teste A;Princípio Ativo Teste;500 mg comprimido;Laboratório de Teste;;simple;1 comprimido de 6/6h (fixture de teste)
+TEST-FIXTURE-002;Medicamento Teste B;Outro Princípio Teste;10 mg/mL gotas;Laboratório de Teste;;simple;
