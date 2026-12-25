@@ -49,7 +49,7 @@ export default function Profissional() {
           category: row.category ?? undefined,
           status: row.status ?? (row.approved ? "approved" : "pending"),
           createdAt: row.created_at,
-          modalities: row.modalities ?? ["video"],
+          modalities: ["video", "chat"],
           reviewNote: row.review_note ?? undefined,
         });
       }
@@ -105,7 +105,7 @@ export default function Profissional() {
           <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
             <div><dt className="font-bold">E-mail</dt><dd className="text-slate-600">{me.email ?? "—"}</dd></div>
             <div><dt className="font-bold">Telefone / WhatsApp</dt><dd className="text-slate-600">{me.phone ?? "—"}</dd></div>
-            <div><dt className="font-bold">Modalidades</dt><dd className="text-slate-600">{(me.modalities ?? ["video"]).map((item) => item === "video" ? "Vídeo" : item === "chat" ? "Chat" : item).join(", ")}</dd></div>
+            <div><dt className="font-bold">Modalidades</dt><dd className="text-slate-600">Videochamada e chat</dd></div>
             <div><dt className="font-bold">Cadastro enviado em</dt><dd className="text-slate-600">{me.createdAt ? new Date(me.createdAt).toLocaleString("pt-BR") : "—"}</dd></div>
           </dl>
           {me.bio && <div className="mt-6"><h2 className="font-extrabold">Resumo profissional</h2><p className="mt-1 text-slate-600">{me.bio}</p></div>}

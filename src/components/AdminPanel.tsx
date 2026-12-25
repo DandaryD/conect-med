@@ -304,7 +304,7 @@ function RegisterProfessional({ onDone }: { onDone: (p: Professional) => void })
   return <form className="card mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-3" onSubmit={(e)=>{e.preventDefault();
     onDone({ id: uid("prof"), name, email, council, specialtyId, bio:"", rating:0, reviews:0,
       priceCents: Math.round(Number(price.replace(",","."))*100)||0, approved:false, online:false,
-      nextSlots:[], status:"pending", createdAt:new Date().toISOString(), modalities:["video"] }); setName("");setEmail("");setCouncil("");}}>
+      nextSlots:[], status:"pending", createdAt:new Date().toISOString(), modalities:["video","chat"] }); setName("");setEmail("");setCouncil("");}}>
     <h2 className="font-extrabold sm:col-span-2 lg:col-span-3">Cadastrar profissional (entra pendente de aprovação)</h2>
     <input className="input" required placeholder="Nome completo" value={name} onChange={e=>setName(e.target.value)} />
     <input className="input" required type="email" placeholder="E-mail" value={email} onChange={e=>setEmail(e.target.value)} />

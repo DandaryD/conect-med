@@ -29,13 +29,12 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
     category: CATEGORIES[0], specialtyId: "clinica-geral", councilType: "CRM",
     councilNumber: "", councilState: "SP", bio: "",
   });
-  const [modalities, setModalities] = useState<string[]>(["video"]);
+  // Modalidades fixas da plataforma: videochamada e chat em toda consulta.
+  const modalities = ["video", "chat"];
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
-  const toggleModality = (value: string) =>
-    setModalities((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -206,17 +205,7 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
                     {UFS.map((uf) => <option key={uf}>{uf}</option>)}
                   </select></div>
               </div>
-              <fieldset className="sm:col-span-2">
-                <legend className="label">Modalidades de atendimento</legend>
-                <div className="flex flex-wrap gap-3">
-                  {[["video", "Vídeo"], ["chat", "Chat"]].map(([value, label]) => (
-                    <label key={value} className="flex cursor-pointer items-center gap-2 rounded-full bg-brand-soft px-4 py-2.5 text-sm font-semibold text-brand-dark">
-                      <input type="checkbox" checked={modalities.includes(value)} onChange={() => toggleModality(value)} />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <p className="rounded-2xl bg-brand-soft px-4 py-2.5 text-sm font-semibold text-brand-dark sm:col-span-2">Atendimento sempre por videochamada e chat durante a consulta.</p>
               <div className="sm:col-span-2"><label className="label">Resumo profissional</label>
                 <textarea className="input" rows={4} value={form.bio} onChange={(e) => set("bio", e.target.value)} placeholder="Experiência, áreas de atuação e abordagem de atendimento" /></div>
             </>

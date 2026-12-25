@@ -26,7 +26,7 @@ export function mapRemoteAdmin(rows: RemoteAdminRows): Omit<DemoState, "user" | 
       priceCents: Number(p.price_cents ?? 0), approved: Boolean(p.approved),
       online: Boolean(p.online), nextSlots: [], category: p.category ?? undefined,
       status: p.status ?? (p.approved ? "approved" : "pending"),
-      createdAt: p.created_at, modalities: p.modalities ?? ["video"], reviewNote: p.review_note ?? undefined,
+      createdAt: p.created_at, modalities: ["video", "chat"], reviewNote: p.review_note ?? undefined,
     };
   });
   const patientRows = rows.patients ?? [];

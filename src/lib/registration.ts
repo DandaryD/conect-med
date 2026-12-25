@@ -11,7 +11,7 @@ export interface PatientRegistration {
 export interface ProfessionalRegistration {
   name: string; email: string; password: string; phone: string;
   category: string; specialtyId: string; councilType: string;
-  councilNumber: string; councilState: string; modalities: string[]; bio: string;
+  councilNumber: string; councilState: string; modalities?: string[]; bio: string;
 }
 
 const digits = (value: string) => value.replace(/\D/g, "");
@@ -42,7 +42,6 @@ export function validateProfessionalRegistration(form: ProfessionalRegistration)
   if (!form.councilType.trim() || digits(form.councilNumber).length < 3 || form.councilState.trim().length !== 2) {
     return "Informe o conselho, o número de registro e a UF.";
   }
-  if (form.modalities.length === 0) return "Escolha pelo menos uma modalidade de atendimento.";
   if (form.bio.trim().length < 20) return "Escreva um resumo profissional com pelo menos 20 caracteres.";
   return null;
 }

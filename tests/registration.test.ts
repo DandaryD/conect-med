@@ -15,7 +15,7 @@ const professional = {
   name: "Profissional Teste", email: "profissional@exemplo.com", password: "senha-segura",
   phone: "(85) 99999-9999", category: "Médico(a)", specialtyId: "clinica-geral",
   councilType: "CRM", councilNumber: "123.456", councilState: "CE",
-  modalities: ["video"], bio: "Experiência em atendimento clínico online.",
+  modalities: ["video", "chat"], bio: "Experiência em atendimento clínico online.",
 };
 
 describe("cadastros separados", () => {
@@ -28,7 +28,7 @@ describe("cadastros separados", () => {
   it("profissional exige categoria, especialidade, registro e resumo", () => {
     expect(validateProfessionalRegistration(professional)).toBeNull();
     expect(validateProfessionalRegistration({ ...professional, councilNumber: "" })).toMatch(/registro/);
-    expect(validateProfessionalRegistration({ ...professional, modalities: [] })).toMatch(/modalidade/);
+    expect(validateProfessionalRegistration({ ...professional, modalities: [] })).toBeNull(); // modalidades fixas: vídeo + chat
     expect(councilLabel(professional)).toBe("CRM-CE 123.456");
   });
 

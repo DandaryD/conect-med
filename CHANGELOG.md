@@ -2,6 +2,11 @@
 
 ## 2026-12-25 — Erro de cadastro: limite de e-mail de confirmação
 
+- Profissional não escolhe modalidades: a plataforma sempre oferece
+  videochamada e chat durante a consulta. Opção removida do cadastro e
+  migration `20261225001000_modalidades_fixas.sql` fixa
+  `modalities = {video,chat}` para profissionais existentes e novos.
+
 - Causa raiz do “Não foi possível criar a conta” em paciente/profissional:
   confirmação de e-mail ligada no Supabase Auth com o e-mail embutido do
   plano gratuito; ao estourar o limite de envio, o cadastro retorna
