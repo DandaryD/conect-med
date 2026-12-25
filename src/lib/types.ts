@@ -11,14 +11,14 @@ export interface Professional {
   id: string; name: string; specialtyId: string; specialtyIds?: string[]; council: string; // ex.: CRM-SP 123456
   bio: string; rating: number; reviews: number; priceCents: number;
   approved: boolean; online: boolean; nextSlots: string[];
-  email?: string; phone?: string; category?: string; status?: ProfessionalStatus;
+  email?: string; phone?: string; category?: string; rqeNumber?: string; status?: ProfessionalStatus;
   createdAt?: string; modalities?: string[]; documents?: string[]; reviewNote?: string;
 }
 export interface PatientRecord { id:string; name:string; email:string; phone?:string; cpf?:string; createdAt:string; lastAccess?:string; status:"active"|"suspended"|"inactive"; plan?:string; }
 export type TicketStatus="open"|"in_progress"|"waiting_user"|"waiting_internal"|"resolved"|"closed";
 export interface SupportTicket { id:string; protocol:string; requesterName:string; requesterEmail:string; requesterType:"patient"|"professional"; category:string; subject:string; description:string; priority:"low"|"normal"|"high"|"critical"; status:TicketStatus; assignee?:string; createdAt:string; updatedAt:string; messages:{author:string; body:string; internal?:boolean; createdAt:string}[]; }
 export interface AuditEntry { id:string; actor:string; action:string; entity:string; entityId:string; justification?:string; result:string; createdAt:string; }
-export type AdminRole="superadmin"|"operations"|"registration"|"finance"|"support"|"manager"|"technical";
+export type AdminRole="superadmin"; // 3 perfis: paciente, médico (professional) e Superadministradora
 export interface Appointment {
   id: string; patientName: string; patientEmail: string; professionalId: string;
   specialtyId: string; date: string; time: string; status: AppointmentStatus;

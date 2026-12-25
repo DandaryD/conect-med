@@ -18,9 +18,9 @@ export default function Cadastrar() {
         </Link>
         <Link href="/cadastrar/profissional" className="card block transition hover:-translate-y-0.5 hover:border-brand">
           <span className="text-[#6e25d4]"><Icon name="stethoscope" className="size-10" /></span>
-          <h2 className="mt-4 text-2xl font-extrabold">Sou profissional</h2>
-          <p className="mt-2 text-slate-600">Envie seus dados e registro profissional para aprovação e acompanhe o status na sua tela.</p>
-          <span className="btn mt-6">Cadastrar como profissional</span>
+          <h2 className="mt-4 text-2xl font-extrabold">Sou médico</h2>
+          <p className="mt-2 text-slate-600">Envie seus dados e CRM/RQE para aprovação e acompanhe o status na sua tela.</p>
+          <span className="btn mt-6">Cadastrar como médico</span>
         </Link>
       </div>
       <p className="mt-7 text-center text-sm">Já tem conta? <Link href="/entrar" className="font-semibold text-brand">Entrar</Link></p>

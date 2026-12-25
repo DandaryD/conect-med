@@ -1,13 +1,13 @@
 
 // Backoffice separado: RBAC próprio, deny-by-default. Papéis legados do
 // users.admin_role são mapeados; médico/paciente nunca têm permissão admin.
-export const BACKOFFICE_ROLES=["SUPER_ADMIN","OPS_SUPPORT","MEDICAL_REVIEWER","CONTENT_EDITOR","FINANCE_ANALYST"] as const;
+export const BACKOFFICE_ROLES=["SUPER_ADMIN"] as const; // perfil único: Superadministradora
 export type BackofficeRole=typeof BACKOFFICE_ROLES[number];
 export const BACKOFFICE_PERMISSIONS=["ops:read","users:read","editorial:read","editorial:write","editorial:approve","catalog:read","catalog:write","prescriptions:read","audit:read","finance:read"] as const;
 export type BackofficePermission=typeof BACKOFFICE_PERMISSIONS[number];
-const MAP:Record<string,BackofficeRole>={superadmin:"SUPER_ADMIN",operations:"OPS_SUPPORT",support:"OPS_SUPPORT",registration:"OPS_SUPPORT",manager:"OPS_SUPPORT",technical:"OPS_SUPPORT",finance:"FINANCE_ANALYST",SUPER_ADMIN:"SUPER_ADMIN",OPS_SUPPORT:"OPS_SUPPORT",MEDICAL_REVIEWER:"MEDICAL_REVIEWER",CONTENT_EDITOR:"CONTENT_EDITOR",FINANCE_ANALYST:"FINANCE_ANALYST"};
+const MAP:Record<string,BackofficeRole>={superadmin:"SUPER_ADMIN",SUPER_ADMIN:"SUPER_ADMIN"};
 export const backofficeRoleOf=(r?:string|null):BackofficeRole|null=>r?MAP[r]??null:null;
-const PERMS:Record<BackofficeRole,BackofficePermission[]>={SUPER_ADMIN:[...BACKOFFICE_PERMISSIONS],OPS_SUPPORT:["ops:read","users:read","catalog:read","prescriptions:read"],MEDICAL_REVIEWER:["editorial:read","editorial:approve","catalog:read"],CONTENT_EDITOR:["editorial:read","editorial:write","catalog:read"],FINANCE_ANALYST:["finance:read","audit:read"]};
+const PERMS:Record<BackofficeRole,BackofficePermission[]>={SUPER_ADMIN:[...BACKOFFICE_PERMISSIONS]};
 export const hasBackofficePermission=(role:BackofficeRole|null,p:BackofficePermission)=>!!role&&PERMS[role].includes(p);
 export const maskEmail=(e?:string|null)=>{if(!e||!e.includes("@"))return"—";const[a,b]=e.split("@");return `${a.slice(0,2)}***@${b}`};
 export const maskPhone=(v?:string|null)=>{const d=(v??"").replace(/\D/g,"");return d.length>=8?`***${d.slice(-4)}`:"—"};

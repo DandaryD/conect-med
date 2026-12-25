@@ -32,6 +32,10 @@ describe("cadastros separados", () => {
     expect(validateProfessionalRegistration({ ...professional, specialtyIds: ["pediatria", "clinica-geral", "dermatologia"] })).toBeNull();
     expect(validateProfessionalRegistration({ ...professional, modalities: [] })).toBeNull(); // modalidades fixas: vídeo + chat
     expect(councilLabel(professional)).toBe("CRM-CE 123.456");
+    expect(validateProfessionalRegistration({ ...professional, councilType: "CRO" })).toMatch(/CRM/);
+    expect(validateProfessionalRegistration({ ...professional, category: "Psicólogo(a)" })).toMatch(/médicos/);
+    expect(validateProfessionalRegistration({ ...professional, rqeNumber: "12345" })).toBeNull();
+    expect(validatePatientRegistration({ ...patient, lgpdConsent: false })).toMatch(/LGPD/);
   });
 
   it("status do profissional só libera atendimento quando aprovado", () => {

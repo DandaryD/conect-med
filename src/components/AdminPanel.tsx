@@ -16,9 +16,9 @@ import ProfileSidebar from "@/components/ProfileSidebar";
 import BackofficePanel from "@/components/BackofficePanel";
 
 const SECTIONS = [
-  ["overview", "Visão geral", "home"], ["professionals", "Profissionais", "stethoscope"], ["approvals", "Pré-cadastros", "inbox"],
+  ["overview", "Visão geral", "home"], ["professionals", "Médicos", "stethoscope"], ["approvals", "Aprovação de médicos", "inbox"],
   ["patients", "Pacientes", "users"], ["appointments", "Consultas e agenda", "calendar"], ["availability", "Disponibilidade", "clock"],
-  ["support", "Central de suporte", "headset"], ["audit", "Auditoria", "file"], ["staff", "Administradores e permissões", "key"],
+  ["support", "Central de suporte", "headset"], ["audit", "Auditoria", "file"], ["staff", "Superadministradora", "key"],
   ["settings", "Configurações", "settings"], ["ops", "Operação ao vivo", "activity"], ["editorial", "Conteúdo clínico", "file"], ["catalog", "Catálogo Anvisa", "pill"], ["prescriptions", "Prescrições (metadados)", "file"], ["backoffice-audit", "Auditoria backoffice", "key"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
@@ -104,7 +104,7 @@ export default function AdminPanel() {
 
   if (state.user?.role !== "admin") {
     return <div className="py-14 max-w-lg mx-auto card"><h1 className="text-2xl font-extrabold">Administração</h1>
-      <p className="text-slate-600 mt-2">Acesso restrito a administradores. Entre com a conta administrativa.</p>
+      <p className="text-slate-600 mt-2">Acesso restrito à Superadministradora.</p>
       <a className="btn mt-5" href="/admin/entrar">Entrar</a></div>;
   }
 
@@ -121,9 +121,9 @@ export default function AdminPanel() {
       <ProfileSidebar title="Administração"
         items={SECTIONS.map(([id, label, icon]) => ({ id, label, icon }))}
         active={section} onSelect={(id) => setSection(id as Section)}
-        profileName={state.user?.name ?? "Administrador"}
+        profileName={state.user?.name ?? "Superadministradora"}
         profileSubtitle={ADMIN_ROLE_LABEL[role]}
-        footer="Financeiro completo, planos e relatórios: Etapa 2. Avaliações e monitoramento: Etapa 3." />
+        footer="Backoffice concentrado na Superadministradora. Sem ações clínicas de paciente ou médico." />
 
       <section className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-3">
@@ -133,7 +133,7 @@ export default function AdminPanel() {
         <div>          <p className={`text-sm mt-2 rounded-2xl px-4 py-2.5 ${remoteError ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">
             {remoteLoading ? "Fonte: Supabase — carregando dados reais…"
               : remoteError ? <>Fonte: Supabase (produção). Leitura bloqueada em {remoteError}. Nenhum dado fictício é exibido — aplique <code>supabase/fix-admin-rls.sql</code> no SQL Editor.</>
-              : <>Fonte: Supabase — dados reais da plataforma (RLS). {state.professionals.length} profissional(is) · {state.patients.length} paciente(s) · {state.appointments.length} consulta(s).</>}
+              : <>Fonte: Supabase — dados reais da plataforma (RLS). {state.professionals.length} médico(s) · {state.patients.length} paciente(s) · {state.appointments.length} consulta(s).</>}
           </p>
         </div>
         {feedback && <p className={`text-sm mt-3 rounded-2xl px-4 py-2.5 ${feedback.startsWith("Não foi possível") ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`} role="status">{feedback}</p>}
@@ -166,9 +166,9 @@ export default function AdminPanel() {
         </>}
 
         {(section === "professionals" || section === "approvals") && <>
-          {section === "professionals" && can(role, "professionals.edit") && (<div className="card mt-5 text-sm text-slate-600">Cadastro real de profissional entra pelo cadastro em <strong>/cadastrar/profissional</strong> e é aprovado aqui em <strong>Pré-cadastros</strong>. Nenhum registro fictício é criado em produção.</div>)}
+          {section === "professionals" && can(role, "professionals.edit") && (<div className="card mt-5 text-sm text-slate-600">Cadastro real de médico (CRM/RQE) entra pelo cadastro em <strong>/cadastrar/profissional</strong> e é aprovado aqui em <strong>Aprovação de médicos</strong>. Nenhum registro fictício é criado em produção.</div>)}
           <div className="card !p-0 overflow-x-auto mt-5"><table className="w-full text-sm min-w-[820px]">
-            <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Profissional","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
+            <thead><tr className="text-left text-slate-500 border-b border-violet-100">{["Médico","Especialidade","Registro","Cadastro","Disponibilidade","Status","Consultas","Avaliação","Ações"].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead>
             <tbody>{(section==="approvals"?pending:professionals).map((p) => <tr key={p.id} className="border-b border-violet-50">
               <td className="p-4 font-semibold">{p.name}<br /><span className="font-normal text-slate-500">{p.email ?? "—"}</span></td>
               <td className="p-4">{professionalSpecialtyNames(p)}<br />{formatBRL(p.priceCents)}</td>
@@ -185,7 +185,7 @@ export default function AdminPanel() {
                 {can(role,"professionals.edit") && p.status==="suspended" && <button className="text-brand font-semibold" onClick={()=>setProfessional(p,"approved")}>Reativar</button>}
                 {p.email && <button className="font-semibold" onClick={()=>sendPasswordReset(p.email!)}>Redefinir senha</button>}
               </div></td></tr>)}
-              {(section==="approvals"?pending:professionals).length===0 && <tr><td className="p-4 text-slate-500" colSpan={9}>Nenhum profissional nesta lista.</td></tr>}
+              {(section==="approvals"?pending:professionals).length===0 && <tr><td className="p-4 text-slate-500" colSpan={9}>Nenhum médico nesta lista.</td></tr>}
             </tbody></table></div>
           <p className="text-xs text-slate-500 mt-3">Documentação: anexos ficam no Supabase Storage (bucket privado) após a migration da Etapa 1; a verificação no conselho é registrada na justificativa/auditoria. Só aprovados aparecem para agendamento.</p>
         </>}
@@ -256,10 +256,10 @@ export default function AdminPanel() {
           </tbody></table></div>}
 
         {section === "staff" && <div className="grid gap-4 mt-5">
-          {(Object.keys(ADMIN_ROLE_LABEL) as (keyof typeof ADMIN_ROLE_LABEL)[]).map((r)=>
-            <article key={r} className="card !p-5"><strong>{ADMIN_ROLE_LABEL[r]}</strong>
-              <p className="text-sm text-slate-600 mt-1">{PERMISSIONS[r].join(" · ")}</p></article>)}
-          <p className="text-sm text-slate-600">Atribuição de função: coluna <code>users.admin_role</code> (migration Etapa 1). A autorização é aplicada por RLS/backend; ocultar botão não é a proteção.</p>
+          <article className="card !p-5"><strong>Superadministradora</strong>
+            <p className="text-sm text-slate-600 mt-1">Perfil administrativo único: concentra configurações, credenciamento de médicos, operação, suporte, financeiro, compliance e auditoria.</p>
+            <p className="text-sm text-slate-600 mt-2">Não agenda/paga como paciente, não entra em plantão, não atende, não prescreve e não edita prontuário.</p></article>
+          <p className="text-sm text-slate-600">MFA aal2: pendente de enrollment no Supabase Auth, sem bypass. Auditoria append-only registra as ações.</p>
         </div>}
 
         {["ops","editorial","catalog","prescriptions","backoffice-audit"].includes(section) && <BackofficePanel view={section as never} />}

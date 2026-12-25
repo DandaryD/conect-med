@@ -2,22 +2,10 @@
 import type { AdminRole, Appointment, AppState, Payment } from "./types";
 import { splitPayment } from "./utils";
 
-export const ADMIN_ROLE_LABEL: Record<AdminRole, string> = {
-  superadmin: "Superadministrador", operations: "Administrador operacional",
-  registration: "Analista de cadastro", finance: "Financeiro", support: "Suporte",
-  manager: "Gestor", technical: "Responsável técnico",
-};
+export const ADMIN_ROLE_LABEL: Record<AdminRole, string> = { superadmin: "Superadministradora" };
 export type Permission = "overview.view"|"professionals.view"|"professionals.approve"|"professionals.edit"|"patients.view"|"patients.edit"|"appointments.view"|"appointments.edit"|"support.view"|"support.reply"|"finance.view"|"audit.view"|"staff.manage"|"settings.manage"|"data.export";
 const ALL: Permission[] = ["overview.view","professionals.view","professionals.approve","professionals.edit","patients.view","patients.edit","appointments.view","appointments.edit","support.view","support.reply","finance.view","audit.view","staff.manage","settings.manage","data.export"];
-export const PERMISSIONS: Record<AdminRole, Permission[]> = {
-  superadmin: ALL,
-  operations: ["overview.view","professionals.view","professionals.edit","patients.view","patients.edit","appointments.view","appointments.edit","support.view"],
-  registration: ["overview.view","professionals.view","professionals.approve","professionals.edit"],
-  finance: ["overview.view","finance.view","data.export"],
-  support: ["overview.view","patients.view","appointments.view","support.view","support.reply"],
-  manager: ["overview.view","professionals.view","patients.view","appointments.view","finance.view","audit.view","data.export"],
-  technical: ["overview.view","audit.view","settings.manage"],
-};
+export const PERMISSIONS: Record<AdminRole, Permission[]> = { superadmin: ALL };
 export const can = (role: AdminRole, permission: Permission) => PERMISSIONS[role].includes(permission);
 // Sem admin_role cadastrado, o admin atual (role=admin) atua como superadministrador.
 // A autorização real continua no backend/RLS; isto só organiza a interface.

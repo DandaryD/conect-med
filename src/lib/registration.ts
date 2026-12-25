@@ -6,12 +6,14 @@ import { isValidEmail } from "./utils";
 export interface PatientRegistration {
   name: string; email: string; password: string; phone: string;
   birthDate: string; cpf: string; allergies: string;
+  lgpdConsent?: boolean; telemedicineConsent?: boolean;
 }
 
 export interface ProfessionalRegistration {
   name: string; email: string; password: string; phone: string;
   category: string; specialtyIds: string[]; councilType: string;
-  councilNumber: string; councilState: string; modalities?: string[];
+  councilNumber: string; councilState: string; rqeNumber?: string; modalities?: string[];
+  lgpdConsent?: boolean; termsConsent?: boolean;
 }
 
 const digits = (value: string) => value.replace(/\D/g, "");
@@ -31,17 +33,21 @@ export function validatePatientRegistration(form: PatientRegistration): string |
   const birth = new Date(`${form.birthDate}T12:00:00`);
   if (Number.isNaN(birth.getTime()) || birth > new Date()) return "Informe uma data de nascimento válida.";
   if (form.cpf && digits(form.cpf).length !== 11) return "O CPF precisa ter 11 números.";
+  if (form.lgpdConsent === false) return "Aceite o consentimento LGPD para continuar.";
+  if (form.telemedicineConsent === false) return "Aceite o consentimento de telemedicina para continuar.";
   return null;
 }
 
 export function validateProfessionalRegistration(form: ProfessionalRegistration): string | null {
   const base = validateBase(form);
   if (base) return base;
-  if (!form.category.trim()) return "Informe sua categoria profissional.";
+  if (form.category && !/médic/i.test(form.category)) return "O perfil médico do Connect Med é exclusivo para médicos (CRM/RQE).";
   if (!form.specialtyIds?.length) return "Escolha pelo menos uma especialidade em que você atua.";
-  if (!form.councilType.trim() || digits(form.councilNumber).length < 3 || form.councilState.trim().length !== 2) {
-    return "Informe o conselho, o número de registro e a UF.";
+  if (form.councilType.trim().toUpperCase() !== "CRM" || digits(form.councilNumber).length < 3 || form.councilState.trim().length !== 2) {
+    return "Informe o CRM, o número de registro e a UF. Outros conselhos não são aceitos neste perfil.";
   }
+  if (form.rqeNumber && digits(form.rqeNumber).length < 3) return "Confira o número do RQE informado.";
+  if (form.lgpdConsent === false || form.termsConsent === false) return "Aceite os termos e o consentimento LGPD para continuar.";
   return null;
 }
 

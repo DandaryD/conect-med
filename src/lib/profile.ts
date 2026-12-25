@@ -26,7 +26,7 @@ export function userFromProfile(id: string, email: string, profile: ProfileRow):
     email: profile.email ?? email,
     name: profile.name?.trim() || email.split("@")[0],
     role,
-    adminRole: role === "admin" ? ((profile.admin_role as AdminRole | null) ?? undefined) : undefined,
+    adminRole: role === "admin" ? "superadmin" : undefined,
   };
 }
 

@@ -15,8 +15,7 @@ import { updateState } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
 
 const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
-const CATEGORIES = ["Médico(a)", "Psicólogo(a)", "Nutricionista", "Fisioterapeuta", "Fonoaudiólogo(a)", "Enfermeiro(a)", "Outro profissional de saúde"];
-const COUNCILS = ["CRM", "CRP", "CRN", "CREFITO", "CRFa", "COREN", "CRO", "Outro"];
+// Perfil médico exclusivo: CRM + RQE opcional. Sem outros conselhos.
 
 // Cadastro separado por perfil. O banco cria paciente ativo (sem aprovação)
 // ou profissional pendente; nunca cria administrador a partir do cliente.
@@ -26,8 +25,9 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
   const [form, setForm] = useState({
     name: "", email: "", password: "", phone: "",
     birthDate: "", cpf: "", allergies: "",
-    category: CATEGORIES[0], councilType: "CRM",
-    councilNumber: "", councilState: "SP",
+    category: "Médico(a)", councilType: "CRM",
+    councilNumber: "", councilState: "SP", rqeNumber: "",
+    lgpdConsent: false, telemedicineConsent: false, termsConsent: false,
   });
   // Modalidades fixas da plataforma: videochamada e chat em toda consulta.
   const modalities = ["video", "chat"];
@@ -66,7 +66,10 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
           birth_date: professional ? null : form.birthDate,
           cpf: professional ? null : (form.cpf.replace(/\D/g, "") || null),
           allergies: professional ? null : (form.allergies.trim() || null),
-          category: professional ? form.category : null,
+          category: professional ? "Médico(a)" : null,
+          rqe_number: professional ? (form.rqeNumber.trim() || null) : null,
+          lgpd_consent: form.lgpdConsent, telemedicine_consent: professional ? null : form.telemedicineConsent,
+          terms_consent: professional ? form.termsConsent : null, consent_version: "2026-12-25-v1",
           specialty_id: professional ? specialty.id : null,
           specialty_ids: professional ? specialtyIds.join(",") : null,
           council: professional ? council : null,
@@ -97,7 +100,7 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
       await sb.from("users").update({ phone: form.phone.trim() }).eq("id", data.user.id);
       if (professional) {
         await sb.from("professionals").update({
-          category: form.category, council, modalities,
+          category: "Médico(a)", council, modalities,
           specialty_id: specialty.id, specialty_ids: specialtyIds,
           council_type: form.councilType, council_number: form.councilNumber.trim(),
           council_state: form.councilState,
@@ -127,14 +130,14 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
     <div className="mx-auto max-w-2xl py-14">
       <div className="card">
         <p className="text-sm font-bold uppercase tracking-wider text-brand">
-          {professional ? "Cadastro profissional" : "Cadastro de paciente"}
+          {professional ? "Cadastro de médico" : "Cadastro de paciente"}
         </p>
         <h1 className="mt-2 text-3xl font-extrabold">
-          {professional ? "Trabalhe no Connect Med" : "Crie sua conta de paciente"}
+          {professional ? "Trabalhe como médico no Connect Med" : "Crie sua conta de paciente"}
         </h1>
         <p className="mt-2 text-slate-600">
           {professional
-            ? "Preencha seus dados profissionais. Você poderá entrar e acompanhar a aprovação; os atendimentos são liberados somente após a aprovação da administração."
+            ? "Perfil exclusivo para médicos com CRM (RQE opcional). Você acompanha a aprovação; atendimentos só após aprovação da Superadministradora."
             : "Preencha seus dados e entre direto: paciente não precisa de aprovação."}
         </p>
 
@@ -161,10 +164,6 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
 
           {professional && (
             <>
-              <div><label className="label">Categoria profissional</label>
-                <select className="input" value={form.category} onChange={(e) => set("category", e.target.value)}>
-                  {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
-                </select></div>
               <div className="sm:col-span-2">
                 <span className="label">Especialidades em que você atua</span>
                 <p className="text-sm text-slate-500 mb-2">Escolha uma ou mais. Depois da aprovação, você aparece em cada especialidade escolhida.</p>
@@ -181,13 +180,12 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
                   })}
                 </div>
               </div>
-              <div><label className="label">Conselho</label>
-                <select className="input" value={form.councilType} onChange={(e) => set("councilType", e.target.value)}>
-                  {COUNCILS.map((council) => <option key={council}>{council}</option>)}
-                </select></div>
+              <div><label className="label">Conselho</label><input className="input" value="CRM" readOnly aria-label="Conselho CRM" /></div>
               <div className="grid grid-cols-[1fr_92px] gap-3">
                 <div><label className="label">Número do registro</label>
                   <input className="input" value={form.councilNumber} onChange={(e) => set("councilNumber", e.target.value)} placeholder="123.456" /></div>
+                <div><label className="label">RQE (opcional)</label>
+                  <input className="input" value={form.rqeNumber} onChange={(e) => set("rqeNumber", e.target.value)} placeholder="Registro de especialista" /></div>
                 <div><label className="label">UF</label>
                   <select className="input" value={form.councilState} onChange={(e) => set("councilState", e.target.value)}>
                     {UFS.map((uf) => <option key={uf}>{uf}</option>)}
@@ -196,6 +194,9 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
             </>
           )}
 
+          <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.lgpdConsent} onChange={(e)=>setForm(c=>({...c,lgpdConsent:e.target.checked}))} /> Aceito o consentimento LGPD (versão 2026-12-25-v1).</label>
+          {!professional && <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.telemedicineConsent} onChange={(e)=>setForm(c=>({...c,telemedicineConsent:e.target.checked}))} /> Aceito o consentimento de telemedicina.</label>}
+          {professional && <label className="flex gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.termsConsent} onChange={(e)=>setForm(c=>({...c,termsConsent:e.target.checked}))} /> Aceito os termos de uso e políticas da plataforma.</label>}
           {error && <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-600 sm:col-span-2">{error}</p>}
           {info && <p className="rounded-2xl bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700 sm:col-span-2">{info}</p>}
           <button className="btn w-full sm:col-span-2" disabled={busy}>
@@ -207,7 +208,7 @@ export default function RegisterForm({ kind }: { kind: "patient" | "professional
           Já tem conta? <Link href="/entrar" className="font-semibold text-brand">Entrar</Link>
           {" · "}
           <Link href={professional ? "/cadastrar/paciente" : "/cadastrar/profissional"} className="font-semibold text-brand">
-            {professional ? "Sou paciente" : "Sou profissional"}
+            {professional ? "Sou paciente" : "Sou médico"}
           </Link>
         </p>
       </div>

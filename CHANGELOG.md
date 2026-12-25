@@ -1,3 +1,6 @@
+## 2026-12-25 — 3 perfis fechados
+- Paciente, Médico CRM/RQE e Superadministradora única; RBAC múltiplo removido, consentimentos versionados e migration `20261225070000_tres_perfis.sql`.
+
 # Changelog — Connect Med
 
 ## 2026-12-25 — Login administrativo separado
