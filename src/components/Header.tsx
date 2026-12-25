@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { updateState, useDemoState } from "@/lib/store";
+import { loadState, updateState, useDemoState } from "@/lib/store";
+import { getSupabase } from "@/lib/supabase";
+import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
 
-// Cabeçalho flutuante do conect.MED: container arredondado translúcido com
+// Cabeçalho flutuante do Connect Med: container arredondado translúcido com
 // blur, logo própria à esquerda, navegação em pílulas e botão Entrar rosa.
 const NAV_LINKS = [
   { href: "/cadastrar", label: "Para Empresas" },
@@ -44,8 +46,29 @@ export default function Header() {
     };
   }, [open, closeNotifications]);
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
+  // Corrige sessão já aberta com papel errado (ex.: admin gravado como
+  // paciente no localStorage): relê o perfil do Supabase e atualiza o
+  // estado, para o botão "Olá" abrir o painel certo (/admin).
+  useEffect(() => {
+    const sb = getSupabase(); if (!sb) return;
+    let alive = true;
+    (async () => {
+      const { data } = await sb.auth.getUser();
+      if (!alive || !data.user?.email) return;
+      try {
+        const profile = await fetchProfile(sb as never, data.user.id, data.user.email);
+        if (!alive || !profile) return;
+        const user = userFromProfile(data.user.id, data.user.email, profile);
+        const current = loadState().user;
+        if (!current || current.id !== user.id || current.role !== user.role || current.name !== user.name) {
+          updateState((s) => ({ ...s, user }));
+        }
+      } catch { /* mantém o estado atual; login mostra o erro */ }
+    })();
+    return () => { alive = false; };
+  }, []);
   const unread = state.notifications.filter((n) => !n.read).length;
-  const panelHref = state.user?.role === "admin" ? "/admin" : state.user?.role === "professional" ? "/profissional" : "/paciente";
+  const panelHref = panelHrefFor(state.user?.role);
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
@@ -53,11 +76,11 @@ export default function Header() {
         aria-label="Navegação principal"
         className="mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[32px] border border-white/40 bg-white/70 px-4 shadow-[0_0.602px_0.602px_-1.25px_rgba(77,110,130,0.07),0_2.289px_2.289px_-2.5px_rgba(77,110,130,0.06),0_10px_10px_-3.75px_rgba(77,110,130,0.03)] backdrop-blur-[8px] sm:px-6"
       >
-        {/* Lado esquerdo: logo própria do conect.MED */}
-        <Link href="/" aria-label="conect.MED — página inicial" className="flex shrink-0 items-center gap-2">
+        {/* Lado esquerdo: logo própria do Connect Med */}
+        <Link href="/" aria-label="Connect Med — página inicial" className="flex shrink-0 items-center gap-2">
           <span className="grid size-9 place-items-center rounded-2xl bg-brand text-lg text-white">✚</span>
           <span className="font-display text-xl font-extrabold tracking-tight text-[rgb(16,39,64)]">
-            conect<span className="text-brand">.MED</span>
+            Connect <span className="text-brand">Med</span>
           </span>
         </Link>
 
@@ -128,7 +151,7 @@ export default function Header() {
               </Link>
               <button
                 className="cursor-pointer px-1 text-sm font-medium text-[rgb(60,90,120)] transition-colors duration-150 hover:text-brand"
-                onClick={() => updateState((s) => ({ ...s, user: null }))}
+                onClick={async () => { await getSupabase()?.auth.signOut(); updateState((s) => ({ ...s, user: null })); }}
               >
                 Sair
               </button>
