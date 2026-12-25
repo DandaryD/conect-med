@@ -1,8 +1,6 @@
 "use client";
-// Sidebar lateral dos três perfis (paciente, profissional, admin), no
-// estilo pedido: clara, bem arredondada, item ativo em tint magenta suave,
-// perfil embaixo. Desktop: abre/fecha recolhendo para trilho de ícones.
-// Mobile: gaveta lateral sobre o conteúdo, com fundo escurecido.
+// Sidebar lateral limpa no estilo Afya iClinic: fundo branco sólido,
+// borda direita fina (#e2e8f0), item ativo em azul suave (#ebf4ff / #0066cc).
 import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
 
@@ -32,43 +30,57 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
 
   const nav = (rail: boolean, close: () => void) => (
     <div className="flex h-full flex-col">
-      <div className={`flex items-center gap-2 px-2 pt-1 ${rail ? "justify-center" : "justify-between"}`}>
+      <div className={`flex items-center gap-2 px-2 pb-3 mb-2 border-b border-[#e2e8f0] ${rail ? "justify-center" : "justify-between"}`}>
         {!rail && (
-          <strong className="font-display leading-tight">Connect Med<br />
-            <span className="text-brand text-sm">{title}</span></strong>
+          <strong className="font-display text-base font-semibold text-[#1e293b]">{title}</strong>
         )}
-        <button type="button" onClick={close}
+        <button
+          type="button"
+          onClick={close}
           aria-label={rail ? "Abrir menu lateral" : "Fechar menu lateral"}
           aria-expanded={!rail}
-          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-white transition hover:bg-brand">
+          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md border border-[#e2e8f0] bg-white text-[#475569] transition hover:bg-[#f1f5f9]"
+        >
           {rail ? "›" : "‹"}
         </button>
       </div>
-      <nav className="mt-5 grid gap-1" aria-label={title}>
+      <nav className="grid gap-0.5" aria-label={title}>
         {items.map((item) => {
           const isActive = active === item.id;
           return (
-            <button key={item.id} type="button" title={item.label}
+            <button
+              key={item.id}
+              type="button"
+              title={item.label}
               aria-current={isActive ? "page" : undefined}
               onClick={() => { onSelect(item.id); setDrawer(false); }}
-              className={`flex cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-semibold transition ${rail ? "justify-center !px-0" : ""} ${isActive ? "bg-[#fff2f5] text-[#ce0058]" : "text-[#75787b] hover:bg-[#fff2f5] hover:text-[#910048]"}`}>
-              <Icon name={item.icon} className="size-5" />
-              {!rail && <span className="flex-1">{item.label}</span>}
+              className={`flex cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition ${rail ? "justify-center !px-0" : ""} ${
+                isActive
+                  ? "bg-[#ebf4ff] text-[#0066cc] font-semibold"
+                  : "text-[#334155] font-medium hover:bg-[#f1f5f9] hover:text-[#0f172a]"
+              }`}
+            >
+              <Icon name={item.icon} className="size-4 shrink-0" />
+              {!rail && <span className="flex-1 truncate">{item.label}</span>}
               {!rail && !!item.badge && (
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${isActive ? "bg-white text-[#ce0058]" : "bg-brand text-white"}`}>{item.badge}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${isActive ? "bg-white text-[#0066cc]" : "bg-[#0066cc] text-white"}`}>
+                  {item.badge}
+                </span>
               )}
             </button>
           );
         })}
       </nav>
-      <div className="mt-auto pt-6">
-        {!rail && footer && <div className="px-2 pb-4 text-xs text-slate-500">{footer}</div>}
-        <div className={`flex items-center gap-3 rounded-[1.6rem] bg-[#fff2f5] border border-[#fbd4da] p-3 ${rail ? "justify-center !p-2" : ""}`}>
-          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-sm font-extrabold text-white">{initials}</span>
+      <div className="mt-auto pt-4 border-t border-[#e2e8f0]">
+        {!rail && footer && <div className="px-2 pb-3 text-xs text-[#64748b]">{footer}</div>}
+        <div className={`flex items-center gap-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] p-2.5 ${rail ? "justify-center !p-1.5" : ""}`}>
+          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#93c5fd] text-xs font-bold text-[#0f172a]">
+            {initials}
+          </span>
           {!rail && (
             <span className="min-w-0">
-              <strong className="block truncate text-sm">{profileName}</strong>
-              <span className="block truncate text-xs text-slate-500">{profileSubtitle}</span>
+              <strong className="block truncate text-xs font-semibold text-[#1e293b]">{profileName}</strong>
+              <span className="block truncate text-[11px] text-[#64748b]">{profileSubtitle}</span>
             </span>
           )}
         </div>
@@ -78,23 +90,34 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
 
   return (
     <>
-      {/* Mobile: barra com botão que abre a gaveta lateral. */}
       <div className="mb-4 flex items-center gap-3 lg:hidden">
-        <button type="button" onClick={() => setDrawer(true)} aria-label="Abrir menu lateral" aria-expanded={drawer}
-          className="grid size-11 cursor-pointer place-items-center rounded-full bg-ink text-lg text-white shadow-lg shadow-black/20"><Icon name="menu" className="size-5" /></button>
-        <strong className="font-display">{items.find((i) => i.id === active)?.label ?? title}</strong>
+        <button
+          type="button"
+          onClick={() => setDrawer(true)}
+          aria-label="Abrir menu lateral"
+          aria-expanded={drawer}
+          className="grid size-9 cursor-pointer place-items-center rounded-md border border-[#cbd5e1] bg-white text-[#1e293b]"
+        >
+          <Icon name="menu" className="size-4" />
+        </button>
+        <strong className="font-display text-sm text-[#1e293b]">
+          {items.find((i) => i.id === active)?.label ?? title}
+        </strong>
       </div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={title}>
-          <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)}
-            className="absolute inset-0 cursor-pointer bg-black/40" />
-          <aside className="overflow-y-auto bg-white border border-[#e5e7eb] shadow-[0_1px_3px_rgba(4,30,66,0.04)] absolute inset-y-3 left-3 w-[min(300px,86vw)] rounded-[2rem] p-4">
+          <button
+            type="button"
+            aria-label="Fechar menu"
+            onClick={() => setDrawer(false)}
+            className="absolute inset-0 cursor-pointer bg-slate-900/35"
+          />
+          <aside className="overflow-y-auto bg-white border-r border-[#e2e8f0] absolute inset-y-0 left-0 w-[min(260px,82vw)] p-4">
             {nav(false, () => setDrawer(false))}
           </aside>
         </div>
       )}
-      {/* Desktop: lateral fixa que recolhe para trilho de ícones. */}
-      <aside className={`overflow-y-auto bg-white border border-[#e5e7eb] shadow-[0_1px_3px_rgba(4,30,66,0.04)] sticky top-24 hidden max-h-[calc(100dvh-7rem)] rounded-[2rem] p-4 transition-[width] duration-300 lg:block ${collapsed ? "w-[76px]" : "w-[260px]"}`}>
+      <aside className={`overflow-y-auto bg-white border border-[#e2e8f0] rounded-lg sticky top-20 hidden max-h-[calc(100dvh-6rem)] p-3.5 transition-[width] duration-200 lg:block ${collapsed ? "w-[68px]" : "w-[236px]"}`}>
         {nav(collapsed, () => setCollapsed(!collapsed))}
       </aside>
     </>

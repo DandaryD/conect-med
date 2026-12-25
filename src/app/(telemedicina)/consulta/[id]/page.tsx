@@ -497,7 +497,7 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
     <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
       <button className="btn-ghost !py-2.5 !px-4 sm:!px-6 text-sm" onClick={toggleMic}>{mic ? "Mudo" : "Ligar microfone"}</button>
       <button className="btn-ghost !py-2.5 !px-4 sm:!px-6 text-sm" onClick={toggleCam}>{cam ? "Desligar câmera" : "Ligar câmera"}</button>
-      <button className="btn !py-2.5 !px-4 sm:!px-6 text-sm !bg-red-600 hover:!bg-red-700" onClick={end}>Encerrar consulta</button>
+      <button className="btn-danger !py-2.5 !px-4 sm:!px-6 text-sm" onClick={end}>Finalizar atendimento</button>
     </div>
   );
 
@@ -510,8 +510,8 @@ export default function Consulta({ params }: { params: Promise<{ id: string }> }
             : `${specialtyById(apt.specialtyId)?.name} · ${profName}`}
         </h1>
         <span className="chip"><span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" />{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span>
-        <span className="chip !bg-white border border-[#fbd4da]">Conexão segura</span>
-        <span className="chip !bg-white border border-[#fbd4da]">{callStatusLabel(status)}</span>
+        <span className="chip">Conexão segura</span>
+        <span className="chip">{callStatusLabel(status)}</span>
       </div>
       {mediaError && <p className="mt-2.5 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5">{mediaError}</p>}
 
