@@ -30,6 +30,17 @@
   parcial no SQL Editor. A corretiva garante tabela/colunas antes de
   índices/policies/funções e é reexecutável em qualquer estado parcial;
   rodar ela inteira, de uma vez, no lugar da original.
+- Corretiva 2 `20261225042000_fix_prescricoes_schema_divergente.sql`: a
+  conferência no banco mostrou schema divergente do código publicado
+  (colunas extras como `prescription_number`/`signature_hash`/
+  `revoke_reason`, faltando `pdf_sha256`, `signature_provider`,
+  `clinical_notes`, `cid_code`, `version`, `revoked_reason`, e funções/
+  triggers com outros nomes). A corretiva é idempotente, não apaga dados
+  (colunas/tabelas extras ficam, com mapeamento para as do código),
+  remove só triggers/policies/constraints/funções divergentes e recria
+  tabelas, colunas, RLS e RPCs conforme o código publicado. Rodar
+  inteira, de uma vez, no SQL Editor; conferência final lista colunas e
+  as 12 funções.
 
 ## 2026-12-25 — Painel do paciente sem saudação
 

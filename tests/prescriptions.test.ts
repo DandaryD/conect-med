@@ -21,6 +21,10 @@ const fixMigration = readFileSync(
   new URL("../supabase/migrations/20261225041000_fix_prescricoes_colunas.sql", import.meta.url),
   "utf8",
 );
+const divergentFixMigration = readFileSync(
+  new URL("../supabase/migrations/20261225042000_fix_prescricoes_schema_divergente.sql", import.meta.url),
+  "utf8",
+);
 
 const sample: Prescription = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -150,6 +154,25 @@ describe("prescrição — migration (regras no banco)", () => {
     }
     expect(fixMigration).toContain("create table if not exists public.prescriptions");
     expect(fixMigration).toContain("drop trigger if exists prescriptions_immutable");
+  });
+  it("corretiva 2 reconcilia schema divergente sem apagar dados", () => {
+    // Banco ficou com colunas extras (prescription_number etc.) e sem as
+    // do código publicado; a corretiva adiciona as faltantes, mapeia as
+    // divergentes e recria funções/triggers/policies do código.
+    for (const col of ["pdf_sha256", "signature_provider", "clinical_notes",
+      "cid_code", "version", "revoked_reason"]) {
+      expect(divergentFixMigration).toContain(`add column if not exists ${col}`);
+    }
+    expect(divergentFixMigration).toContain("signature_hash");
+    expect(divergentFixMigration).toContain("revoke_reason");
+    expect(divergentFixMigration).toContain("prescriptions_guard_immutable");
+    expect(divergentFixMigration).toContain("drop function if exists %s cascade");
+    expect(divergentFixMigration).not.toMatch(/drop table|truncate/i);
+    for (const fn of ["search_medications", "get_prescription",
+      "list_my_prescriptions", "begin_sign_prescription",
+      "fail_sign_prescription", "record_prescription_download"]) {
+      expect(divergentFixMigration).toContain(`create or replace function public.${fn}`);
+    }
   });
   it("rascunho só do médico da consulta, em atendimento ou concluída", () => {
     expect(migration).toContain("v_apt.status not in ('in_progress','completed')");
