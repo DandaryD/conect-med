@@ -26,8 +26,20 @@ export interface OfferPayload {
   specialtyId: string;
   complaintSummary: string;
   attemptNumber: number;
-  expiresAt: string;
+  /** Null = oferta persistente (único elegível): não expira. */
+  expiresAt: string | null;
+  isPersistent: boolean;
   serverNow: string;
+}
+
+/**
+ * Único profissional elegível: a notificação fica aberta até o paciente
+ * cancelar, o médico aceitar ou recusar explicitamente (sem 25s/5min).
+ * Com 2+ elegíveis vale a fila sequencial normal. A regra de verdade é
+ * do banco; aqui é o espelho para a tela/testes.
+ */
+export function shouldPersistOffer(eligibleCount: number): boolean {
+  return eligibleCount === 1;
 }
 
 /** Resumo da queixa sanitizado: remove CPF/telefone/e-mail e corta em 120. */
@@ -103,9 +115,20 @@ export function shouldAutoPause(consecutiveMisses: number): boolean {
 }
 
 /** Texto de espera do paciente conforme a busca avança na fila. */
-export function searchFeedback(attempts: number, paymentStatus: string): string {
+export function searchFeedback(
+  attempts: number,
+  paymentStatus: string,
+  activeOfferPersistent = false,
+  searchPersistent = false,
+): string {
   if (paymentStatus !== "paid" && paymentStatus !== "waived") {
     return "Aguardando pagamento — o médico só é chamado depois da confirmação.";
+  }
+  if (activeOfferPersistent) {
+    return "O único profissional disponível foi chamado — a notificação fica aberta para ele até você cancelar a busca.";
+  }
+  if (searchPersistent) {
+    return "Busca aberta sem prazo, até você cancelar: chamamos um profissional assim que houver um disponível.";
   }
   if (attempts <= 1) return "Chamando médico disponível…";
   return "Aguardando próximo plantonista…";

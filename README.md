@@ -40,18 +40,23 @@ reais (banco com RLS); nada fictício é exibido nem aprovado sem cobrança.
 
 ## Plantão e despacho da consulta agora
 
-Profissional aprovado ativa o **plantão** em `/profissional` (heartbeat a cada
-30s). O paciente pede **Realizar consulta agora** em `/pronto-atendimento` sem
-escolher médico; após pagamento confirmado (ou perfil isento de pagamento), o
-Postgres despacha ofertas sequenciais de 25s aos plantonistas elegíveis da
-especialidade, longest-idle-first, com espera global de 5 minutos, recusa com
-redistribuição imediata, auto-pausa após 3 alertas sem resposta e auditoria em
-`consultation_dispatch_events`. O alerta pré-aceite não traz nome/CPF/telefone
-do paciente (LGPD). Constantes na migration
-`supabase/migrations/20261225021000_plantao_despacho_fila.sql` (oferta 25s,
-espera 300s, heartbeat 90s, 3 misses). O sweeper roda a cada polling das
-telas; opcionalmente, `pg_cron` chamando `select public.sweep_dispatch();`
-como rede de segurança.
+Profissional aprovado ativa o **plantão** (global, em qualquer tela;
+heartbeat a cada 10s, polling da oferta a cada 1s + Realtime). O paciente pede
+**Realizar consulta agora** em `/pronto-atendimento` sem escolher médico; após
+pagamento confirmado (ou perfil isento de pagamento), o Postgres despacha
+ofertas sequenciais de 25s aos plantonistas elegíveis da especialidade,
+longest-idle-first, com espera global de 5 minutos, recusa com redistribuição
+imediata, auto-pausa após 3 alertas sem resposta e auditoria em
+`consultation_dispatch_events`. **Exceção do único profissional:** se só
+houver um elegível, a notificação dele fica aberta sem prazo (sem 25s/5min,
+sem miss/auto-pausa) até o paciente cancelar, ele aceitar ou recusar
+explicitamente; se outro elegível entrar, volta a fila normal. O alerta
+pré-aceite não traz nome/CPF/telefone do paciente (LGPD). Migrations
+`20261225021000_plantao_despacho_fila.sql`,
+`20261225050000_plantao_tempo_real.sql` e
+`20261225053000_unico_profissional_notificacao_persistente.sql`. O sweeper
+roda a cada polling das telas; opcionalmente, `pg_cron` chamando
+`select public.sweep_dispatch();` como rede de segurança.
 
 ## Prescrição médica
 

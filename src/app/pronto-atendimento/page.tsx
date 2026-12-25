@@ -18,6 +18,8 @@ import { formatBRL } from "@/lib/utils";
 // Consulta agora com fila sequencial: o paciente NÃO escolhe o médico.
 // Depois do pagamento confirmado (ou perfil isento liberado), o banco
 // chama os plantonistas da especialidade um a um (25s cada, até 5 min).
+// Se só houver um elegível, a notificação dele fica aberta sem prazo,
+// até o paciente cancelar, ele aceitar ou recusar explicitamente.
 export default function ProntoAtendimento() {
   const router = useRouter();
   const state = useAppState();
@@ -103,7 +105,12 @@ export default function ProntoAtendimento() {
         ) : (
           <>
             <p className="text-brand-dark bg-brand-soft rounded-2xl px-4 py-3 mt-4 text-sm font-semibold" aria-live="polite">
-              {searchFeedback(search?.attempts ?? 0, search?.paymentStatus ?? (paymentExempt ? "waived" : "pending"))}
+              {searchFeedback(
+                search?.attempts ?? 0,
+                search?.paymentStatus ?? (paymentExempt ? "waived" : "pending"),
+                search?.activeOfferPersistent ?? false,
+                search?.searchPersistent ?? false,
+              )}
             </p>
             {search && search.paymentStatus === "pending" && (
               <p className="text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-3 text-sm">
@@ -112,8 +119,9 @@ export default function ProntoAtendimento() {
               </p>
             )}
             <p className="text-xs text-slate-400 mt-3">
-              Chamamos um médico de plantão por vez, por até 25 segundos cada.
-              Ao aceitar, você entra direto na sala de vídeo.
+              {search?.activeOfferPersistent
+                ? "Sem prazo de expiração enquanto ele for o único disponível. Ao aceitar, você entra direto na sala de vídeo."
+                : "Chamamos um médico de plantão por vez, por até 25 segundos cada. Ao aceitar, você entra direto na sala de vídeo."}
             </p>
           </>
         )}
@@ -156,7 +164,7 @@ export default function ProntoAtendimento() {
         </div>
         <p className="text-sm text-slate-600 mt-5">
           {onlineCount > 0
-            ? <><span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-emerald-500 align-middle" /><strong>{onlineCount}</strong> profissional(is) de plantão em {spec?.name} agora.</>
+            ? <><span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full bg-emerald-500 align-middle" /><strong>{onlineCount}</strong> profissional(is) de plantão em {spec?.name} agora.{onlineCount === 1 && " Como é o único disponível, a notificação fica aberta para ele até você cancelar."}</>
             : <>Nenhum plantonista online em {spec?.name} neste momento — a busca dura até {Math.round(GLOBAL_WAIT_SECONDS / 60)} minutos e chama quem entrar de plantão.</>}
         </p>
         <div className="mt-6"><label className="label">O que você está sentindo?</label>

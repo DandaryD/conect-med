@@ -97,15 +97,28 @@ export function ShiftProvider({ children }: { children: ReactNode }) {
   const poll = useCallback(() => fetchMyOffer()
     .then((next) => {
       setError("");
-      if (next && next.offerId !== offerIdRef.current) {
+      if (next) {
+        const isNew = next.offerId !== offerIdRef.current;
         offerIdRef.current = next.offerId;
-        setOffer({ ...next, receivedAtMs: Date.now() });
-        if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+        // Mesma oferta pode virar persistente (sobrou só você) ou voltar
+        // a ter prazo (outro elegível entrou): atualiza sem reiniciar o
+        // som/contagem quando nada mudou.
+        setOffer((current) => {
+          if (current && current.offerId === next.offerId
+              && current.expiresAt === next.expiresAt
+              && current.isPersistent === next.isPersistent
+              && current.attemptNumber === next.attemptNumber
+              && current.complaintSummary === next.complaintSummary) {
+            return current;
+          }
+          return { ...next, receivedAtMs: Date.now() };
+        });
+        if (isNew && typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
           new Notification("Connect Med — consulta agora", {
             body: `${specialtyById(next.specialtyId)?.name ?? "Consulta"} aguardando aceite.`,
           });
         }
-      } else if (!next) {
+      } else {
         offerIdRef.current = null;
         setOffer(null);
       }
@@ -150,12 +163,18 @@ export function ShiftProvider({ children }: { children: ReactNode }) {
   }, [professionalId, poll]);
 
   // Som em loop + contagem regressiva sincronizada pelo servidor.
+  // Oferta persistente (único elegível) não tem contagem: o modal fica
+  // aberto e o som repete mais espaçado até aceitar/recusar/cancelar.
   useEffect(() => {
     if (!offer) return;
     beep();
-    const sound = setInterval(beep, 1200);
+    const sound = setInterval(beep, offer.isPersistent ? 5000 : 1200);
+    if (offer.isPersistent || !offer.expiresAt) {
+      return () => { clearInterval(sound); };
+    }
+    const expiresAt = offer.expiresAt;
     const tick = () => setSecondsLeft(
-      offerSecondsLeft(offer.expiresAt, offer.serverNow, offer.receivedAtMs, Date.now()),
+      offerSecondsLeft(expiresAt, offer.serverNow, offer.receivedAtMs, Date.now()),
     );
     tick();
     const timer = setInterval(tick, 250);
@@ -242,11 +261,23 @@ export function ShiftProvider({ children }: { children: ReactNode }) {
                 <strong>Queixa resumida:</strong> {offer.complaintSummary}
               </p>
             )}
-            <p className={`font-display text-5xl font-extrabold mt-5 ${secondsLeft <= 5 ? "text-red-600" : "text-brand"}`}>
-              {secondsLeft}s
-            </p>
+            {offer.isPersistent ? (
+              <>
+                <p className="font-display text-3xl font-extrabold mt-5 text-brand">
+                  Aguardando sua resposta
+                </p>
+                <p className="text-sm text-slate-600 mt-2">
+                  Você é o único profissional disponível agora. Esta notificação
+                  fica aberta até você aceitar, recusar ou o paciente cancelar.
+                </p>
+              </>
+            ) : (
+              <p className={`font-display text-5xl font-extrabold mt-5 ${secondsLeft <= 5 ? "text-red-600" : "text-brand"}`}>
+                {secondsLeft}s
+              </p>
+            )}
             <p className="text-xs text-slate-400 mt-1">Dados do paciente aparecem só depois do aceite.</p>
-            <button className="btn w-full mt-5 text-base" disabled={busy || secondsLeft === 0}
+            <button className="btn w-full mt-5 text-base" disabled={busy || (!offer.isPersistent && secondsLeft === 0)}
               onClick={() => respond(true)}>
               Aceitar consulta
             </button>
@@ -295,7 +326,7 @@ export function ShiftCard() {
           <h2 className="text-xl font-extrabold">Plantão — consulta agora</h2>
           <p className="text-sm text-slate-600 mt-1">
             {shiftStateLabel(state)}
-            {shift?.isOnCall && !shift.isBusy && " · você entra na fila das suas especialidades; cada alerta dura 25 segundos e abre em qualquer tela do sistema."}
+            {shift?.isOnCall && !shift.isBusy && " · você entra na fila das suas especialidades; cada alerta abre em qualquer tela do sistema e dura 25 segundos — se você for o único disponível, ele fica aberto até você responder ou o paciente cancelar."}
             {state === "paused_absence" && " · 3 alertas sem resposta pausaram o plantão. Ative de novo quando voltar."}
           </p>
           {error && <p className="text-sm text-red-600 mt-2">{error}</p>}

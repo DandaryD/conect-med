@@ -53,7 +53,7 @@ export async function fetchMyOffer(): Promise<OfferPayload | null> {
   const row = (Array.isArray(data) ? data[0] : data) as {
     offer_id: string; appointment_id: string; specialty_id: string;
     complaint_summary: string; attempt_number: number;
-    expires_at: string; server_now: string;
+    expires_at: string | null; is_persistent?: boolean; server_now: string;
   } | null;
   if (!row) return null;
   return {
@@ -62,7 +62,8 @@ export async function fetchMyOffer(): Promise<OfferPayload | null> {
     specialtyId: row.specialty_id,
     complaintSummary: row.complaint_summary ?? "",
     attemptNumber: Number(row.attempt_number ?? 1),
-    expiresAt: row.expires_at,
+    expiresAt: row.expires_at ?? null,
+    isPersistent: Boolean(row.is_persistent) || row.expires_at == null,
     serverNow: row.server_now,
   };
 }
@@ -109,6 +110,8 @@ export interface UrgentStatus {
   professionalName: string | null;
   attempts: number;
   searchExpiresAt: string | null;
+  searchPersistent: boolean;
+  activeOfferPersistent: boolean;
   serverNow: string;
 }
 
@@ -122,7 +125,8 @@ export async function fetchUrgentStatus(appointmentId: string): Promise<UrgentSt
   const row = (Array.isArray(data) ? data[0] : data) as {
     status: string; payment_status: string; end_reason: string | null;
     professional_name: string | null; attempts: number;
-    search_expires_at: string | null; server_now: string;
+    search_expires_at: string | null; search_persistent?: boolean;
+    active_offer_persistent?: boolean; server_now: string;
   } | null;
   if (!row) return null;
   return {
@@ -132,6 +136,8 @@ export async function fetchUrgentStatus(appointmentId: string): Promise<UrgentSt
     professionalName: row.professional_name,
     attempts: Number(row.attempts ?? 0),
     searchExpiresAt: row.search_expires_at,
+    searchPersistent: Boolean(row.search_persistent),
+    activeOfferPersistent: Boolean(row.active_offer_persistent),
     serverNow: row.server_now,
   };
 }

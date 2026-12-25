@@ -1,5 +1,25 @@
 # Changelog — Connect Med
 
+## 2026-12-25 — Único profissional: notificação fica aberta
+
+- Regra nova: se só houver um profissional elegível para a consulta
+  agora, a oferta/modal dele não expira em 25s e a busca do paciente
+  não encerra em 5min — a notificação fica aberta até o paciente
+  cancelar, o médico aceitar ou recusar explicitamente, sem miss nem
+  auto-pausa. Modal mostra "Aguardando sua resposta" sem contagem.
+- Condição dinâmica, reconciliada a cada sweep: outro elegível entra
+  e a oferta volta a ser normal (25s, espera global 300s) ou é
+  redistribuída se o médico atual saiu/ocupou; os outros saem/recusam
+  e sobra só o médico da oferta, ela vira persistente antes de expirar.
+- Recusa explícita encerra a oferta daquele médico e redistribui; sem
+  outro elegível, a busca continua aberta até o paciente cancelar ou
+  outro entrar. Desligar o plantão esconde o modal persistente e ele
+  volta ao religar. Com 2+ elegíveis, a fila sequencial não muda.
+- Migration `20261225053000_unico_profissional_notificacao_persistente.sql`
+  (`search_persistent`/`is_persistent`, `expires_at` anulável,
+  dispatcher/sweeper/aceite/recusa/plantão e status do paciente).
+  Rodar no SQL Editor; o front novo tolera o banco antigo até lá.
+
 ## 2026-12-25 — Plantão em tempo real (correção: janela não abria)
 
 - Causa raiz: o painel de plantão só existia na seção "Início" do

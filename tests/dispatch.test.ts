@@ -5,7 +5,7 @@ import {
   GLOBAL_WAIT_SECONDS, HEARTBEAT_INTERVAL_SECONDS, HEARTBEAT_WINDOW_SECONDS,
   MAX_CONSECUTIVE_MISSES, OFFER_TTL_SECONDS,
   isEligibleForOffer, longestIdleFirst, offerSecondsLeft,
-  sanitizeComplaintSummary, searchFeedback, shouldAutoPause,
+  sanitizeComplaintSummary, searchFeedback, shouldAutoPause, shouldPersistOffer,
   type ShiftCandidate,
 } from "@/lib/dispatch";
 
@@ -76,6 +76,14 @@ describe("LGPD e contagem do servidor", () => {
     expect(searchFeedback(0, "pending")).toContain("Aguardando pagamento");
     expect(searchFeedback(1, "waived")).toContain("Chamando médico");
     expect(searchFeedback(3, "paid")).toContain("próximo plantonista");
+    expect(searchFeedback(1, "waived", true, true)).toContain("único profissional");
+    expect(searchFeedback(1, "waived", true, true)).toContain("até você cancelar");
+    expect(searchFeedback(2, "paid", false, true)).toContain("sem prazo");
+  });
+  it("só um elegível mantém a notificação; 0 ou 2+ seguem a fila normal", () => {
+    expect(shouldPersistOffer(1)).toBe(true);
+    expect(shouldPersistOffer(0)).toBe(false);
+    expect(shouldPersistOffer(2)).toBe(false);
   });
 });
 
@@ -125,5 +133,36 @@ describe("plantão em tempo real (regressão: janela não abria)", () => {
     expect(sql).toContain("alter publication supabase_realtime add table public.consultation_offers");
     expect(sql).toContain("ap.status = 'in_progress'");
     expect(sql).toContain("ap.payment_status in ('paid','waived')");
+  });
+});
+
+describe("único profissional: notificação persistente", () => {
+  const readSrc = (path: string) =>
+    readFileSync(join(process.cwd(), path), "utf8");
+  const sql = readSrc(
+    "supabase/migrations/20261225053000_unico_profissional_notificacao_persistente.sql");
+  it("migration: oferta persistente sem expiração e busca sem prazo", () => {
+    expect(sql).toContain("search_persistent boolean not null default false");
+    expect(sql).toContain("is_persistent boolean not null default false");
+    expect(sql).toContain("alter column expires_at drop not null");
+    expect(sql).toContain("v_persistent := v_count = 1");
+    expect(sql).toContain("search_persistent = true, search_expires_at = null");
+    // Sweeper nunca expira/conta miss de oferta persistente.
+    expect(sql).toContain("where status = 'pending' and not is_persistent");
+    expect(sql).toContain("expires_at is not null and expires_at <= now()");
+    // Outro elegível entra: volta 25s/300s; sobrou só ele: persiste.
+    expect(sql).toContain("expires_at = now() + interval '25 seconds'");
+    expect(sql).toContain("search_expires_at = now() + interval '300 seconds'");
+    expect(sql).toContain("v_other_count = 0");
+    // Aceite sem expiração e recusa explícita redistribui.
+    expect(sql).toContain("v_offer.expires_at is not null and v_offer.expires_at <= now()");
+    expect(sql).toContain("perform public.dispatch_next_doctor(v_appointment_id)");
+  });
+  it("modal fica aberto sem contagem e atualiza se a oferta mudar de tipo", () => {
+    const panel = readSrc("src/components/ShiftPanel.tsx");
+    expect(panel).toContain("Aguardando sua resposta");
+    expect(panel).toContain("único profissional disponível agora");
+    expect(panel).toContain("current.isPersistent === next.isPersistent");
+    expect(panel).toContain("!offer.isPersistent && secondsLeft === 0");
   });
 });
