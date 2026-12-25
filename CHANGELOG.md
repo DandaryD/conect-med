@@ -24,6 +24,12 @@
   por registro, sem dados inventados; fixture de teste rotulada).
 - Migration `20261225040000_prescricoes.sql` (rodar no SQL Editor).
   Testes 69/69, typecheck limpo, build verde.
+- Corretiva `20261225041000_fix_prescricoes_colunas.sql`: o erro relatado
+  ("patient_id does not exist") é incompatível com a migration executada
+  integralmente (a coluna é criada antes dos índices) — provável colagem
+  parcial no SQL Editor. A corretiva garante tabela/colunas antes de
+  índices/policies/funções e é reexecutável em qualquer estado parcial;
+  rodar ela inteira, de uma vez, no lugar da original.
 
 ## 2026-12-25 — Painel do paciente sem saudação
 

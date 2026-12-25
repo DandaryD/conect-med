@@ -17,6 +17,10 @@ const migration = readFileSync(
   new URL("../supabase/migrations/20261225040000_prescricoes.sql", import.meta.url),
   "utf8",
 );
+const fixMigration = readFileSync(
+  new URL("../supabase/migrations/20261225041000_fix_prescricoes_colunas.sql", import.meta.url),
+  "utf8",
+);
 
 const sample: Prescription = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -136,6 +140,16 @@ describe("prescrição — migration (regras no banco)", () => {
     expect(migration).toContain("verify_prescription");
     expect(migration).toContain("patientInitials");
     expect(migration).not.toMatch(/verify_prescription[\s\S]{0,2000}clinical_notes/);
+  });
+  it("corretiva garante patient_id antes do índice e é reexecutável", () => {
+    // Erro relatado ("patient_id does not exist") não ocorre executando o
+    // arquivo inteiro: a coluna nasce antes de qualquer índice nas duas.
+    for (const sql of [migration, fixMigration]) {
+      expect(sql.indexOf("add column if not exists patient_id"))
+        .toBeLessThan(sql.indexOf("prescriptions_patient_idx"));
+    }
+    expect(fixMigration).toContain("create table if not exists public.prescriptions");
+    expect(fixMigration).toContain("drop trigger if exists prescriptions_immutable");
   });
   it("rascunho só do médico da consulta, em atendimento ou concluída", () => {
     expect(migration).toContain("v_apt.status not in ('in_progress','completed')");
