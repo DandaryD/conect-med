@@ -1,3 +1,10 @@
+## 2026-12-25 — Logout não trava mais no guard
+- Sair de qualquer perfil (paciente, médico, Superadministradora) vai
+  direto à tela de login correspondente (`/entrar` ou `/admin/entrar`)
+  com navegação direta (`lib/sign-out.ts`, timeout + saída local de
+  reserva). Antes, `router.replace` + `router.refresh` brigavam com o
+  AuthGuard e a tela ficava travada em "Conferindo seu acesso…".
+
 ## 2026-12-25 — 3 perfis fechados
 - Paciente, Médico CRM/RQE e Superadministradora única; RBAC múltiplo removido, consentimentos versionados e migration `20261225070000_tres_perfis.sql`.
 

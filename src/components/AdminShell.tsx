@@ -1,22 +1,25 @@
 "use client";
 // Casca exclusiva do painel administrativo, separada da telemedicina:
 // sem cabeçalho/rodapé do paciente, sem ECG e sem plantão médico.
-import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import { updateState, useAppState } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
+import { performSignOut } from "@/lib/sign-out";
+import { ADMIN_LOGIN_PATH } from "@/lib/routes";
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const { user } = useAppState();
 
   async function signOut() {
-    const sb = getSupabase();
-    const { error } = await sb?.auth.signOut({ scope: "global" }) ?? { error: null };
-    if (error) await sb?.auth.signOut({ scope: "local" });
-    updateState((s) => ({ ...s, user: null, notifications: [] }));
-    router.replace("/admin/entrar");
-    router.refresh();
+    // Superadministradora sai direto para /admin/entrar, com navegação
+    // direta: router.replace + router.refresh travava o guard em
+    // "Conferindo seu acesso…" (ver lib/sign-out.ts).
+    await performSignOut({
+      client: getSupabase(),
+      loginPath: ADMIN_LOGIN_PATH,
+      clearLocalUser: () =>
+        updateState((s) => ({ ...s, user: null, notifications: [] })),
+    });
   }
 
   return (

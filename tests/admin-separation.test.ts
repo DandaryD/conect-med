@@ -18,7 +18,10 @@ describe("painel administrativo separado da telemedicina", () => {
     expect(existsSync(join(process.cwd(), "src/app/(admin)/admin/entrar/page.tsx"))).toBe(true);
     expect(read("src/app/(admin)/admin/entrar/page.tsx")).toContain('audience="admin"');
     expect(read("src/app/(telemedicina)/entrar/page.tsx")).toContain('audience="clinical"');
-    expect(read("src/components/AdminShell.tsx")).toContain('"/admin/entrar"');
+    // Sair do admin vai direto ao login administrativo (constante de rota,
+    // navegação direta via performSignOut — sem travar no guard).
+    expect(read("src/components/AdminShell.tsx")).toContain("ADMIN_LOGIN_PATH");
+    expect(read("src/components/AdminShell.tsx")).toContain("performSignOut");
     expect(existsSync(join(process.cwd(), "src/app/layout.tsx"))).toBe(false);
   });
 

@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { loadState, updateState } from "@/lib/store";
 import { getSupabase } from "@/lib/supabase";
 import { fetchProfile, panelHrefFor, userFromProfile } from "@/lib/profile";
+import { performSignOut } from "@/lib/sign-out";
+import { CLINICAL_LOGIN_PATH } from "@/lib/routes";
 import type { User } from "@/lib/types";
 
 // Cabeçalho sem botões Para Empresas/Profissionais/Pacientes. A escolha do
@@ -85,16 +87,17 @@ export default function Header() {
     pathname !== "/entrar" && !pathname.startsWith("/cadastrar");
 
   async function signOut() {
-    const sb = getSupabase();
-    // Global revoga os refresh tokens da conta; local é a segunda tentativa
-    // para limpar os cookies deste navegador se a rede falhar.
-    const { error } = await sb?.auth.signOut({ scope: "global" }) ?? { error: null };
-    if (error) await sb?.auth.signOut({ scope: "local" });
-    updateState((s) => ({ ...s, user: null, notifications: [] }));
     setVerifiedUser(null);
     setChecking(false);
-    router.replace("/entrar");
-    router.refresh();
+    // Paciente e médico saem direto para /entrar, com navegação direta:
+    // router.replace + router.refresh travava o guard em
+    // "Conferindo seu acesso…" (ver lib/sign-out.ts).
+    await performSignOut({
+      client: getSupabase(),
+      loginPath: CLINICAL_LOGIN_PATH,
+      clearLocalUser: () =>
+        updateState((s) => ({ ...s, user: null, notifications: [] })),
+    });
   }
 
   return (
