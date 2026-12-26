@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { professionalSpecialtyNames, specialtyById } from "@/lib/data";
-import { ShiftCard } from "@/components/ShiftPanel";
+import { ShiftSidebarButton } from "@/components/ShiftPanel";
 import PrescriptionPanel from "@/components/PrescriptionPanel";
 import { sanitizeComplaintSummary } from "@/lib/dispatch";
 import { finishConsultation } from "@/lib/dispatch-client";
@@ -79,18 +79,20 @@ export default function Profissional() {
     return () => { active = false; clearInterval(t); };
   }, [me?.id, me?.approved]);
   const mine = remoteAppointments;
-  const [pendingPrescriptions, setPendingPrescriptions] = useState(0);
+  type MyPrescription = { id: string; appointmentId: string; status: string; recipeType?: string; patientName?: string; createdAt?: string; signedAt?: string; itemsCount?: number };
+  const [myPrescriptions, setMyPrescriptions] = useState<MyPrescription[]>([]);
+  const pendingPrescriptions = myPrescriptions.filter((r) => r.status === "draft").length;
   useEffect(() => {
     if (!me?.approved) return;
     const sb = getSupabase();
     if (!sb) return;
     sb.rpc("list_my_prescriptions").then(({ data }) => {
-      if (Array.isArray(data)) {
-        setPendingPrescriptions(data.filter((r: { status: string }) => r.status === "draft").length);
-      }
+      if (Array.isArray(data)) setMyPrescriptions(data as MyPrescription[]);
     });
   }, [me?.id, me?.approved]);
   const urgentWaiting = mine.filter((a) => canProfessionalAccept(a.kind, a.status, a.paymentStatus));
+  // Agenda: só consultas marcadas/agendadas — sem consulta agora nem encerradas.
+  const scheduledOnly = mine.filter((a) => a.kind === "scheduled" && (a.status === "scheduled" || a.status === "waiting"));
 
   async function respondUrgent(id: string, accept: boolean) {
     setRespondError("");
@@ -103,6 +105,8 @@ export default function Profissional() {
       ? { ...a, status: accept ? "in_progress" : "cancelled" } : a));
   }
   const [selectedId, setSelectedId] = useState("");
+  // Prontuário abre na LISTA de pacientes; a prescrição só abre ao clicar.
+  const [recordOpen, setRecordOpen] = useState(false);
   const [section, setSection] = useState("inicio");
   const selected = mine.find((a) => a.id === selectedId) ?? mine[0];
   const [record, setRecord] = useState("");
@@ -175,21 +179,21 @@ export default function Profissional() {
     <div className="py-8 lg:flex gap-6 items-start">
       <ProfileSidebar title="Profissional"
         items={[
-          { id: "inicio", label: "Início e plantão", icon: "home" },
+          { id: "inicio", label: "Início", icon: "home" },
           { id: "agenda", label: "Minha agenda", icon: "calendar", badge: urgentWaiting.length },
           { id: "prontuario", label: "Prontuário e receita", icon: "pill", badge: pendingPrescriptions },
           { id: "financeiro", label: "Financeiro", icon: "card" },
         ]}
-        active={section} onSelect={setSection}
+        active={section} onSelect={(id) => { setSection(id); setRecordOpen(false); }}
         profileName={me.name}
-        profileSubtitle={`${professionalSpecialtyNames(me)}${me.council ? ` · ${me.council}` : ""}`} />
+        profileSubtitle={`${professionalSpecialtyNames(me)}${me.council ? ` · ${me.council}` : ""}`}
+        action={(rail) => <ShiftSidebarButton rail={rail} />} />
       <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1">
           <h1 className="text-3xl font-extrabold">{me.name}</h1>
           <p className="text-slate-600 mt-1">{professionalSpecialtyNames(me)} · {me.council} · Nota {me.rating.toFixed(1).replace(".", ",")} ({me.reviews})</p>
         </div>
-        <span className="chip !bg-emerald-100 !text-emerald-800">{statusInfo.label}</span>
       </div>
 
       {section === "inicio" && <>
@@ -199,11 +203,10 @@ export default function Profissional() {
         ))}
       </div>
 
-      <ShiftCard />
       {pendingPrescriptions > 0 && (
         <p className="card mt-6 !border-amber-200 bg-amber-50/60 text-sm">
           <strong>Prescrição pendente:</strong> {pendingPrescriptions} rascunho(s) aguardando
-          assinatura. Selecione a consulta na agenda para revisar e assinar.
+          assinatura. Abra em Prontuário e receita, na lista de pendentes, para revisar e assinar.
         </p>
       )}
 
@@ -241,8 +244,8 @@ export default function Profissional() {
         <section>
           <h2 className="text-xl font-extrabold">Minha agenda</h2>
           <div className="grid gap-3 mt-4">
-            {mine.map((a) => (
-              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-[#fbd4da]" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); setSection("prontuario"); }}>
+            {scheduledOnly.map((a) => (
+              <article key={a.id} className={`card !p-5 cursor-pointer transition ${selected?.id === a.id ? "!border-brand ring-4 ring-[#fbd4da]" : ""}`} onClick={() => { setSelectedId(a.id); setRecord(a.record ?? ""); setRecordOpen(false); setSection("prontuario"); }}>
                 <div className="flex items-start gap-3">
                   <div className="flex-1">
                     <strong>{a.patientName}</strong>
@@ -255,12 +258,76 @@ export default function Profissional() {
                 )}
               </article>
             ))}
-            {mine.length === 0 && <div className="card text-slate-600">Nenhuma consulta na sua agenda ainda.</div>}
+            {scheduledOnly.length === 0 && <div className="card text-slate-600">Nenhuma consulta marcada na sua agenda.</div>}
           </div>
         </section>
         )}
-        {section === "prontuario" && (
+        {section === "prontuario" && !recordOpen && (() => {
+          const attended = mine.filter((a) => a.status === "completed" || a.status === "in_progress");
+          const prescribed = myPrescriptions.filter((r) => r.status === "signed");
+          const drafts = myPrescriptions.filter((r) => r.status === "draft");
+          const withPrescription = new Set(myPrescriptions.map((r) => r.appointmentId));
+          const pendingAppointments = attended.filter((a) => !withPrescription.has(a.id));
+          const openRecord = (appointmentId: string) => {
+            const appt = mine.find((a) => a.id === appointmentId);
+            setSelectedId(appointmentId); setRecord(appt?.record ?? ""); setRecordOpen(true);
+          };
+          const row = (key: string, title: string, subtitle: string, chip: string, appointmentId: string) => (
+            <article key={key} className="card !p-4 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-48">
+                <strong>{title}</strong>
+                <p className="text-sm text-slate-600">{subtitle}</p>
+              </div>
+              <span className="chip">{chip}</span>
+              <button type="button" className="btn-ghost !py-2 text-sm" onClick={() => openRecord(appointmentId)}>
+                Abrir prontuário
+              </button>
+            </article>
+          );
+          const fmt = (iso?: string) => iso ? new Date(iso).toLocaleString("pt-BR") : "";
+          return (
+          <section className="grid gap-8">
+            <div>
+              <h2 className="text-xl font-extrabold">Pendentes de receita/exame ({drafts.length + pendingAppointments.length})</h2>
+              <div className="grid gap-3 mt-3">
+                {drafts.map((r) => row(r.id, r.patientName || "Paciente",
+                  `Rascunho de ${r.recipeType === "exam_request" ? "exame" : "receita"} · ${r.itemsCount ?? 0} item(ns) · ${fmt(r.createdAt)}`,
+                  "Rascunho pendente", r.appointmentId))}
+                {pendingAppointments.map((a) => row(a.id, a.patientName,
+                  `${formatDateBR(a.date)} às ${a.time} · ${a.reason}`,
+                  "Sem receita/exame", a.id))}
+                {drafts.length + pendingAppointments.length === 0 && (
+                  <div className="card text-slate-600">Nenhum paciente pendente de receita ou exame.</div>)}
+              </div>
+            </div>
+            <div>
+              <h2 className="text-xl font-extrabold">Prescritos ({prescribed.length})</h2>
+              <div className="grid gap-3 mt-3">
+                {prescribed.map((r) => row(r.id, r.patientName || "Paciente",
+                  `${r.recipeType === "exam_request" ? "Exame solicitado" : "Receita emitida"} · ${r.itemsCount ?? 0} item(ns) · assinado em ${fmt(r.signedAt)}`,
+                  "Assinado", r.appointmentId))}
+                {prescribed.length === 0 && (
+                  <div className="card text-slate-600">Nenhuma receita ou exame assinado ainda.</div>)}
+              </div>
+            </div>
+            <div>
+              <h2 className="text-xl font-extrabold">Pacientes atendidos ({attended.length})</h2>
+              <div className="grid gap-3 mt-3">
+                {attended.map((a) => row(a.id, a.patientName,
+                  `${formatDateBR(a.date)} às ${a.time} · ${a.reason}`,
+                  a.status === "completed" ? "Atendido" : "Em atendimento", a.id))}
+                {attended.length === 0 && (
+                  <div className="card text-slate-600">Nenhum paciente atendido ainda.</div>)}
+              </div>
+            </div>
+          </section>
+          );
+        })()}
+        {section === "prontuario" && recordOpen && (
         <section className="card">
+          <button type="button" className="btn-ghost !py-2 text-sm mb-4" onClick={() => setRecordOpen(false)}>
+            Voltar à lista de pacientes
+          </button>
           <h2 className="text-xl font-extrabold">Prontuário e receita</h2>
           {selected ? (
             <>
@@ -272,7 +339,7 @@ export default function Profissional() {
               </div>
               <PrescriptionPanel key={selected.id} appointmentId={selected.id} appointmentStatus={selected.status} />
             </>
-          ) : <p className="text-slate-500 mt-3">Selecione uma consulta da agenda.</p>}
+          ) : <p className="text-slate-500 mt-3">Selecione um paciente da lista.</p>}
         </section>
         )}
       </div>

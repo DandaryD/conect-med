@@ -27,7 +27,7 @@ describe("painel administrativo separado da telemedicina", () => {
 
   it("telemedicina mantém sua raiz com ECG, cabeçalho, rodapé e plantão", () => {
     const layout = read("src/app/(telemedicina)/layout.tsx");
-    for (const expected of ["EcgBackground", "<Header />", "<Footer />", "ShiftProvider", "<ShiftPanel />"]) {
+    for (const expected of ["EcgBackground", "<Header />", "<Footer />", "ShiftProvider", "ShiftProvider"]) {
       expect(layout).toContain(expected);
     }
     expect(layout).not.toContain("AdminShell");

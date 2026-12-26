@@ -1,5 +1,5 @@
 "use client";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import {
   createContext, useCallback, useContext, useEffect, useRef, useState,
@@ -297,65 +297,39 @@ export function ShiftProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function ShiftSwitch() {
-  const { shift, busy, toggleShift } = useContext(ShiftContext);
+/**
+ * Botão do plantão no painel lateral do médico (sem pílula flutuante):
+ * liga/desliga e mostra o estado. O heartbeat, o polling e o modal de
+ * oferta continuam no ShiftProvider global, em qualquer tela.
+ */
+export function ShiftSidebarButton({ rail = false }: { rail?: boolean }) {
+  const { isProfessional, shift, state, error, busy, toggleShift } = useContext(ShiftContext);
+  if (!isProfessional) return null;
+  const on = Boolean(shift?.isOnCall);
   return (
-    <>
+    <div className={rail ? "" : "px-1"}>
       <button
+        type="button"
         role="switch"
-        aria-checked={Boolean(shift?.isOnCall)}
+        aria-checked={on}
+        aria-label={on ? "Desativar plantão" : "Ativar plantão"}
+        title={error ? "Plantão: reconectando…" : shiftStateLabel(state)}
         disabled={busy}
         onClick={() => { void toggleShift(); }}
-        className={`relative h-9 w-16 shrink-0 rounded-full transition cursor-pointer ${shift?.isOnCall ? "bg-emerald-500" : "bg-slate-300"}`}
-        aria-label="Ativar plantão"
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-semibold transition disabled:opacity-60 ${rail ? "justify-center !px-0" : ""} ${on ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "text-[#75787b] hover:bg-[#fff2f5] hover:text-[#910048] border border-transparent"}`}
       >
-        <span className={`absolute top-1 size-7 rounded-full bg-white shadow transition-all ${shift?.isOnCall ? "left-8" : "left-1"}`} />
+        <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${on && !shift?.isBusy ? "bg-emerald-500 animate-pulse" : shift?.isBusy ? "bg-amber-500" : "bg-slate-300"}`} />
+        {!rail && <span className="flex-1">{busy ? "Aguarde…" : on ? "Plantão ativo" : "Ativar plantão"}</span>}
+        {!rail && (
+          <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-emerald-500" : "bg-slate-300"}`}>
+            <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
+          </span>
+        )}
       </button>
-      <span className="text-sm font-bold">{shift?.isOnCall ? "Plantão ativo" : "Ativar plantão"}</span>
-    </>
-  );
-}
-
-/** Card do plantão na tela do profissional (estado vem do provider global). */
-export function ShiftCard() {
-  const { shift, state, error } = useContext(ShiftContext);
-  return (
-    <section className="card mt-8 bg-white !border-[#e5e7eb]">
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex-1 min-w-56">
-          <h2 className="text-xl font-extrabold">Plantão — consulta agora</h2>
-          <p className="text-sm text-slate-600 mt-1">
-            {shiftStateLabel(state)}
-            {shift?.isOnCall && !shift.isBusy && " · você entra na fila das suas especialidades; cada alerta abre em qualquer tela do sistema e dura 25 segundos — se você for o único disponível, ele fica aberto até você responder ou o paciente cancelar."}
-            {state === "paused_absence" && " · 3 alertas sem resposta pausaram o plantão. Ative de novo quando voltar."}
-          </p>
-          {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
-        </div>
-        <ShiftSwitch />
-      </div>
-    </section>
-  );
-}
-
-/**
- * Pílula flutuante do plantão (todas as telas do médico, exceto a sala):
- * prova visível de que o plantão segue ativo fora da seção "Início" e
- * permite ligar/desligar de qualquer lugar.
- */
-export default function ShiftPanel() {
-  const pathname = usePathname();
-  const { isProfessional, shift, state, error } = useContext(ShiftContext);
-  if (!isProfessional) return null;
-  if (pathname.startsWith("/consulta") || pathname === "/entrar"
-      || pathname.startsWith("/cadastrar") || pathname === "/") return null;
-  return (
-    <div className="rounded-full bg-white border border-[#e5e7eb] shadow-[0_1px_3px_rgba(4,30,66,0.04)] fixed bottom-4 right-4 z-[90] flex items-center gap-3 py-2 pl-4 pr-3"
-      role="status" aria-label="Estado do plantão">
-      <span aria-hidden className={`size-2.5 rounded-full ${shift?.isOnCall && !shift.isBusy ? "bg-emerald-500 animate-pulse" : shift?.isBusy ? "bg-amber-500" : "bg-slate-300"}`} />
-      <span className="text-xs font-bold text-slate-700">
-        {error ? "Plantão: reconectando…" : shiftStateLabel(state)}
-      </span>
-      <ShiftSwitch />
+      {!rail && error && <p className="px-4 pt-1 text-xs text-red-600">{error}</p>}
+      {!rail && state === "paused_absence" && (
+        <p className="px-4 pt-1 text-xs text-amber-700">3 alertas sem resposta pausaram o plantão. Ative de novo quando voltar.</p>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import EcgBackground from "@/components/EcgBackground";
-import ShiftPanel, { ShiftProvider } from "@/components/ShiftPanel";
+import { ShiftProvider } from "@/components/ShiftPanel";
 import { supabaseConfigured } from "@/lib/supabase";
 import "../globals.css";
 
@@ -27,7 +27,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         )}</main>
         <Footer />
-        <ShiftPanel />
         </ShiftProvider>
       </body>
     </html>

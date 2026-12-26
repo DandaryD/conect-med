@@ -118,7 +118,8 @@ describe("plantão em tempo real (regressão: janela não abria)", () => {
   it("provider do plantão vive no layout (todas as telas), não numa seção", () => {
     const layout = readSrc("src/app/(telemedicina)/layout.tsx");
     expect(layout).toContain("ShiftProvider");
-    expect(layout).toContain("<ShiftPanel />");
+    expect(layout).not.toContain("<ShiftPanel />");
+    expect(readSrc("src/app/(telemedicina)/profissional/page.tsx")).toContain("ShiftSidebarButton");
     const panel = readSrc("src/components/ShiftPanel.tsx");
     // Polling da oferta incondicional de 1s + Realtime como gatilho.
     expect(panel).toContain("setInterval(() => { void poll(); }, 1000)");

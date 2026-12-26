@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 export type SidebarItem = { id: string; label: string; icon: string; badge?: number };
 
-export default function ProfileSidebar({ title, items, active, onSelect, profileName, profileSubtitle, footer }: {
+export default function ProfileSidebar({ title, items, active, onSelect, profileName, profileSubtitle, footer, action }: {
   title: string;
   items: SidebarItem[];
   active: string;
@@ -14,6 +14,7 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
   profileName: string;
   profileSubtitle: string;
   footer?: React.ReactNode;
+  action?: (rail: boolean) => React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -71,6 +72,7 @@ export default function ProfileSidebar({ title, items, active, onSelect, profile
           );
         })}
       </nav>
+      {action && <div className="mt-4">{action(rail)}</div>}
       <div className="mt-auto pt-4 border-t border-[#e2e8f0]">
         {!rail && footer && <div className="px-2 pb-3 text-xs text-[#64748b]">{footer}</div>}
         <div className={`flex items-center gap-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] p-2.5 ${rail ? "justify-center !p-1.5" : ""}`}>
